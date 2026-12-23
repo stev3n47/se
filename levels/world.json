@@ -1,0 +1,293 @@
+{
+  "shapes": {
+    "climb": "Tall. Start at the bottom, finish at the top",
+    "crossing": "Wide. Travel sideways, often over water",
+    "open": "A big space with three jobs you can do in any order",
+    "dive": "Go down first, then find another way up",
+    "rooms": "A chain of one-screen puzzles. Each door stays open behind you",
+    "loop": "Change something at the far end, then come back through the same place, now different",
+    "ride": "The ground moves and you keep up with it"
+  },
+  "worlds": [
+    {
+      "id": "sea-stack",
+      "name": "The Sea Stack",
+      "colours": "slate rock, grass, morning to night",
+      "levels": [
+        {
+          "id": "tide-line",
+          "name": "Tide Line",
+          "shape": "climb",
+          "part": "rope",
+          "also": [],
+          "idea": "Anchor, swing, reel each other in",
+          "status": "draft map"
+        },
+        {
+          "id": "the-nets",
+          "name": "The Nets",
+          "shape": "open",
+          "part": "net",
+          "also": [
+            "lift"
+          ],
+          "idea": "Find three weights to start the big lift",
+          "status": "planned"
+        },
+        {
+          "id": "gull-ledges",
+          "name": "Gull Ledges",
+          "shape": "climb",
+          "part": "plank",
+          "also": [
+            "ring"
+          ],
+          "idea": "Things that break, and holding on in mid-air",
+          "status": "planned"
+        },
+        {
+          "id": "the-arch",
+          "name": "The Arch",
+          "shape": "crossing",
+          "part": "own-ring",
+          "also": [
+            "ring"
+          ],
+          "idea": "Rings that belong to one of you, over open water",
+          "status": "draft map"
+        },
+        {
+          "id": "the-hollow",
+          "name": "The Hollow",
+          "shape": "dive",
+          "part": "carry",
+          "also": [
+            "net"
+          ],
+          "idea": "Go down into the dark with one lantern",
+          "status": "planned"
+        },
+        {
+          "id": "the-windlass",
+          "name": "The Windlass",
+          "shape": "rooms",
+          "part": "linked-lift",
+          "also": [
+            "crate",
+            "lift"
+          ],
+          "idea": "When you go down, your partner goes up",
+          "status": "planned"
+        },
+        {
+          "id": "the-light",
+          "name": "The Light",
+          "shape": "climb",
+          "part": "rope",
+          "also": [
+            "net",
+            "plank",
+            "ring",
+            "own-ring",
+            "carry"
+          ],
+          "idea": "Everything together, then the ending",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "the-wreck",
+      "name": "The Wreck",
+      "colours": "deep teal, wet wood, brass",
+      "levels": [
+        {
+          "id": "broken-bow",
+          "name": "Broken Bow",
+          "shape": "crossing",
+          "part": "slippery",
+          "also": [
+            "net"
+          ],
+          "idea": "A tilted deck where only an anchor stops the slide",
+          "status": "planned"
+        },
+        {
+          "id": "cargo-hold",
+          "name": "Cargo Hold",
+          "shape": "rooms",
+          "part": "cord",
+          "also": [
+            "crate"
+          ],
+          "idea": "One holds the cord so the other can pass",
+          "status": "planned"
+        },
+        {
+          "id": "flooded-deck",
+          "name": "The Flooded Deck",
+          "shape": "open",
+          "part": "water-wheel",
+          "also": [
+            "cord"
+          ],
+          "idea": "Raise and lower the water to float things into place",
+          "status": "planned"
+        },
+        {
+          "id": "engine-room",
+          "name": "The Engine Room",
+          "shape": "loop",
+          "part": "turning-wheel",
+          "also": [
+            "linked-lift"
+          ],
+          "idea": "Start the engine, then climb back out while it all moves",
+          "status": "planned"
+        },
+        {
+          "id": "the-masts",
+          "name": "The Masts",
+          "shape": "climb",
+          "part": "wind",
+          "also": [
+            "bounce"
+          ],
+          "idea": "Steady wind that makes swings longer one way and shorter the other",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "harbour-town",
+      "name": "Harbour Town",
+      "colours": "warm roofs, washing, paper lanterns",
+      "levels": [
+        {
+          "id": "washing-lines",
+          "name": "Washing Lines",
+          "shape": "crossing",
+          "part": "line",
+          "also": [
+            "bounce"
+          ],
+          "idea": "Lines sag where you stand, so your partner's ground moves too",
+          "status": "planned"
+        },
+        {
+          "id": "night-market",
+          "name": "The Night Market",
+          "shape": "open",
+          "part": "carry",
+          "also": [
+            "line",
+            "plank"
+          ],
+          "idea": "Three soup ingredients, one cook, and no free hands",
+          "status": "planned"
+        },
+        {
+          "id": "the-tram",
+          "name": "The Tram",
+          "shape": "ride",
+          "part": "tram",
+          "also": [
+            "ring"
+          ],
+          "idea": "Climb over a moving tram as the town goes by",
+          "status": "planned"
+        },
+        {
+          "id": "bell-tower",
+          "name": "The Bell Tower",
+          "shape": "climb",
+          "part": "bell",
+          "also": [
+            "cord"
+          ],
+          "idea": "Swing on a bell and it swings the next one",
+          "status": "planned"
+        },
+        {
+          "id": "fireworks-barge",
+          "name": "The Fireworks Barge",
+          "shape": "rooms",
+          "part": "bounce",
+          "also": [
+            "cord",
+            "crate"
+          ],
+          "idea": "Launch each other, then light the finale together",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "id": "the-glasshouse",
+      "name": "The Glasshouse",
+      "colours": "bright green, white iron, warm fog",
+      "levels": [
+        {
+          "id": "lily-pond",
+          "name": "The Lily Pond",
+          "shape": "crossing",
+          "part": "pad",
+          "also": [
+            "bounce"
+          ],
+          "idea": "Pads sink slowly, and faster with two on them",
+          "status": "planned"
+        },
+        {
+          "id": "the-roots",
+          "name": "The Roots",
+          "shape": "dive",
+          "part": "knot",
+          "also": [
+            "own-ring"
+          ],
+          "idea": "Posts that make your rope shorter or longer",
+          "status": "planned"
+        },
+        {
+          "id": "sprinkler-works",
+          "name": "Sprinkler Works",
+          "shape": "rooms",
+          "part": "water-wheel",
+          "also": [
+            "grow",
+            "turning-wheel"
+          ],
+          "idea": "Water a plant and it becomes your next ledge",
+          "status": "planned"
+        },
+        {
+          "id": "the-hive",
+          "name": "The Hive",
+          "shape": "open",
+          "part": "grow",
+          "also": [
+            "carry",
+            "wind"
+          ],
+          "idea": "Carry pollen to wake up three giant flowers",
+          "status": "planned"
+        },
+        {
+          "id": "the-crown",
+          "name": "The Crown",
+          "shape": "climb",
+          "part": "rope",
+          "also": [
+            "knot",
+            "grow",
+            "wind",
+            "bell"
+          ],
+          "idea": "Everything together, up through the glass roof",
+          "status": "planned"
+        }
+      ]
+    }
+  ]
+}

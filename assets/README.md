@@ -51,6 +51,10 @@ Lights are optional. Everything looks right without them.
 - Draw from the bottom row up. Collision is a plain 24 px box. Climbers stand on its top edge.
 - `net.png`: three 32 x 24 pieces (middle, left edge, right edge). Draw each 4 px to the left of its tile.
 
+## Rings
+
+`mooring_ring` can be held by anyone. `ring_one` has one long ribbon and only player one can hold it. `ring_two` has two short ribbons and belongs to player two. Each has four frames, one per vest colour: yellow, red, teal, violet. The ribbon count means nobody has to rely on colour.
+
 ## Everything else
 
 `sheets.json` gives frame size, count, speed and foot point for each strip.

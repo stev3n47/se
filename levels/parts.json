@@ -1,0 +1,23 @@
+[
+  {"id": "rope", "name": "The rope", "does": "Anchor, swing, reel in", "together": "One is the anchor, the other is the swing", "art": "-", "code": "phase 1"},
+  {"id": "net", "letter": "N", "name": "Net", "does": "Hold on to a wall for a short time", "together": "Take turns resting", "art": "ready", "code": "to do"},
+  {"id": "lift", "letter": "L", "name": "Lift", "does": "Comes when you stand beside it", "together": "One rides up and reels in the other", "art": "ready", "code": "to do"},
+  {"id": "plank", "letter": "P", "name": "Crumbling plank", "does": "Breaks a moment after you step on it", "together": "The first one breaks the path for the second", "art": "ready", "code": "to do"},
+  {"id": "ring", "letter": "O", "name": "Ring", "does": "Hold it in mid-air for as long as you like", "together": "One hangs, the other swings from them", "art": "ready", "code": "to do"},
+  {"id": "own-ring", "letter": "1", "letters": ["1", "2"], "name": "Your ring", "does": "Only the player with that ribbon can hold it. 1 has one long ribbon, 2 has two short ones", "together": "You must take turns leading", "art": "ready", "code": "to do"},
+  {"id": "carry", "letter": "K", "name": "Something to carry", "does": "A lantern, a chick, a soup pot. The carrier can jump but can't hold", "together": "One has the thing, so the other has to be the anchor", "art": "to draw", "code": "to do"},
+  {"id": "linked-lift", "letter": "W", "name": "Linked lifts", "does": "Two lifts on one pulley", "together": "Your weight lifts your partner", "art": "to draw", "code": "to do"},
+  {"id": "crate", "letter": "X", "name": "Crate", "does": "Push it, stand on it, or use it as a weight", "together": "Do together what one can't", "art": "ready", "code": "to do"},
+  {"id": "slippery", "letter": "S", "name": "Kelp", "does": "You slide unless someone anchors", "together": "One anchors, the other crosses", "art": "to draw", "code": "to do"},
+  {"id": "cord", "letter": "T", "name": "Pull cord", "does": "Opens a gate or a ledge while someone holds it", "together": "One holds, the other goes, then you find a way to swap", "art": "to draw", "code": "to do"},
+  {"id": "water-wheel", "letter": "V", "name": "Water wheel", "does": "Turns to raise or lower the water", "together": "One turns it, the other rides what floats", "art": "to draw", "code": "to do"},
+  {"id": "turning-wheel", "letter": "R", "name": "Turning wheel", "does": "Ledges on a slow wheel", "together": "Anchor on it and it carries your partner", "art": "to draw", "code": "to do"},
+  {"id": "wind", "letter": "U", "name": "Steady wind", "does": "Always blows the same way. Never gusts", "together": "It changes who should swing", "art": "to draw", "code": "to do"},
+  {"id": "bounce", "letter": "Y", "name": "Stretched sail", "does": "Throws you higher if you jump as it springs back", "together": "One lands, the other flies", "art": "to draw", "code": "to do"},
+  {"id": "line", "letter": "J", "name": "Washing line", "does": "Sags where you stand", "together": "Your weight moves your partner's ground", "art": "to draw", "code": "to do"},
+  {"id": "tram", "letter": "H", "name": "Moving cart", "does": "Follows a track and never stops", "together": "Get the slower one back on board", "art": "to draw", "code": "to do"},
+  {"id": "bell", "letter": "D", "name": "Bell", "does": "A heavy swing that keeps going", "together": "Time it together and it reaches the next one", "art": "to draw", "code": "to do"},
+  {"id": "pad", "letter": "Q", "name": "Lily pad", "does": "Sinks slowly, faster with two on it", "together": "Don't stand together for long", "art": "to draw", "code": "to do"},
+  {"id": "knot", "letter": "E", "name": "Knot post", "does": "Makes the rope shorter or longer until the next post", "together": "Short means close and careful. Long means huge swings", "art": "to draw", "code": "easy: one number"},
+  {"id": "grow", "letter": "G", "name": "Thirsty plant", "does": "Grows into a ledge when watered", "together": "One waters, the other climbs as it grows", "art": "to draw", "code": "to do"}
+]

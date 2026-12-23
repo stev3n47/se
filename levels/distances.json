@@ -1,0 +1,14 @@
+{
+  "note": "Tiles. These are guesses until your rope test. Change them here, run: node tools/levels.mjs check, and every level is tested against your real numbers.",
+  "measured": false,
+  "jumpUp": 3,
+  "jumpAcross": 3,
+  "rope": 4,
+  "swingAcross": 9,
+  "swingUp": 3,
+  "ringReach": 4,
+  "ringToRing": 4,
+  "ringToRingUp": 1,
+  "ringToLedge": 5,
+  "headroom": 3
+}

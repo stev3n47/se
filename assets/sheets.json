@@ -110,6 +110,32 @@
   ],
   "normals": true
  },
+ "props/ring_one": {
+  "frame": [
+   28,
+   50
+  ],
+  "frames": 4,
+  "fps": 0,
+  "foot": [
+   14,
+   28
+  ],
+  "normals": true
+ },
+ "props/ring_two": {
+  "frame": [
+   28,
+   50
+  ],
+  "frames": 4,
+  "fps": 0,
+  "foot": [
+   14,
+   28
+  ],
+  "normals": true
+ },
  "props/rope_coil": {
   "frame": [
    44,

@@ -78,6 +78,19 @@ def ring():
     for sx in (-1,1):
         for sz in (-1,1): b.ell((sx*2.4,-2.4,9+sz*2.8),(.7,.5,.7),M['metal'],g=1)
     b.ell((0,-2.6,8.6),(1.3,1.3,1.2),M['metal'],g=2); b.tor((0,-3.6,5.0),3.6,3.9,.95,M['metal'],g=3,R=rotm(0,0,pi/2-.18)); return draw(b,0,28,36,(14,28))
+VESTS=('yellow','red','teal','violet')
+def tagring(k,col):
+    """a ring that belongs to one player: k=1 has one long ribbon, k=2 has two short ones, in that player's vest colour"""
+    b=Body(); b.box((0,-1.2,9),(3.6,1.3,4.0),.9,M['iron'])
+    for sx in (-1,1):
+        for sz in (-1,1): b.ell((sx*2.4,-2.4,9+sz*2.8),(.7,.5,.7),M['metal'],g=1)
+    b.ell((0,-2.6,8.6),(1.3,1.3,1.2),M['metal'],g=2); b.tor((0,-3.6,5.0),3.6,3.9,.95,M['metal'],g=3,R=rotm(0,0,pi/2-.18)); im,nm=draw(b,0,28,50,(14,28)); r=RAMPS[M[col]]
+    tail=(' oooooo ','o5543322o','o6554322o','oo55432oo',' o54432o ',' o65432o ',' o65432o ',' o55432o ',' o54432o ',' o65432o ',' o65432o ',' o55432o ',' o5oo32o ',' oo  oo  ') if k==1 else (' oooooo ','o5543322o','o6554322o','oo54432oo','o543oo32o','o654oo432o','o654 o432o','o543 o321o','o65o  o32o','ooo    ooo')
+    for j,row in enumerate(tail):
+        for i,c in enumerate(row):
+            if c==' ': continue
+            y,x=29+j,14-len(tail[1])//2+i; im[y,x,:3]=INK if c=='o' else r[int(c)]; im[y,x,3]=255; nm[y,x]=VIEW
+    return im,nm
 def coil():
     b=Body(); tw=lambda q,m,t:(m,t-.20*((np.arctan2(q[:,1],q[:,0])*3.4+q[:,2]*.6)%1<.34)+.05)
     for l in range(4): r=6.0-.35*l; b.tor((.25*(-1)**l,.2*(-1)**l,1.15+2.0*l),r,r,1.2,M['rope'],g=l,paint=tw)
