@@ -1,6 +1,32 @@
 # More levels, more variety
 
-World 1 has seven levels. This page is how the game can keep growing without every level feeling like the last one, and a list of ideas for three more worlds.
+There are two kinds of world, and they work together.
+
+- **The story world** is made by hand: the seven levels in [`levels.md`](levels.md), with an ending.
+- **Seeded worlds** are made from a word. Type anything and you get six levels. There is no end to them.
+
+[`premium.md`](premium.md) is the standard for both.
+
+## Seeded worlds
+
+Open [`preview/seed.html`](../preview/seed.html) and type a word. The same word gives the same world on every phone, so in the game you only need to share the word.
+
+| What changes | Choices |
+|---|---|
+| Land | Sea stack, wreck, harbour town, glasshouse. Each has its own ground, sky, distance and objects |
+| Shape | Climb, crossing, dive, switchback. Never the same shape twice in a row |
+| Light | Dawn, day, gold, dusk, night, in that order through a world |
+| Moves | Hops, swings, ring runs, nets and planks, in a mix that depends on the land |
+| Difficulty | Rises from level 1 to level 6 |
+
+**How it stays playable.** The generator builds a level one move at a time and keeps the air each move needs clear. If it reaches a dead end it steps back. Then it runs the same check as the hand-made maps, and starts again if anything fails. In a test of 1,500 levels, all 1,500 passed, all were different, and the slowest took about a tenth of a second on the test computer. It also uses your real distances: with much shorter jumps all 150 test levels passed, because an easier shape steps in when one won't work.
+
+**What it can't do.** It can't tell if a level is fun, and it doesn't know surprises, jokes or stories. Nobody has played one yet. When it makes a level you love, keep it and polish it by hand:
+
+    node tools/levels.mjs seed "midnight ramen"
+    node tools/levels.mjs keep "midnight ramen" 3 copper-rise
+
+If you change the generator or your distances, every word makes a new world. Once you have a favourite, keep its levels as files.
 
 ## What Bread & Fred does
 
@@ -18,7 +44,7 @@ Two things not to borrow. One reviewer said the gusting wind turns the second ha
 
 Borrow these ideas, not the characters, art, names or maps.
 
-## Seven level shapes
+## Eight level shapes
 
 | Shape | What it feels like | World 1 |
 |---|---|---|
@@ -29,6 +55,7 @@ Borrow these ideas, not the characters, art, names or maps.
 | Rooms | A chain of one-screen puzzles. Each door stays open behind you | The Windlass |
 | Loop | Change something at the far end, then come back through the same place, now different | Later worlds |
 | Ride | The ground moves and you keep up with it | Later worlds |
+| Switchback | Floors stacked up. Cross one, climb through the gap at its end, and come back the other way | Seeded worlds |
 
 ## The parts box
 
@@ -81,7 +108,7 @@ If you fall, whatever you're carrying waits at the last campfire.
 
 ## Ideas for three more worlds
 
-These are ideas, not promises. Change the names, the order, or all of it.
+The ground, skies and first objects for all three are drawn, in [`../assets/lands`](../assets/lands). The levels below are ideas for hand-made ones. Change the names, the order, or all of it.
 
 ### World 2: The Wreck
 
@@ -124,8 +151,7 @@ That is 22 levels in all. The full list the game reads is [`../levels/world.json
 ## What order to build in
 
 1. World 1, Level 1, with a simple ending.
-2. World 1, Level 2, then the rest in order.
-3. After Level 5: jobs. After Level 7: runs and twists. Both reuse maps you already have.
-4. World 2, only if you both still want more. Start with one level, not five.
-
-New worlds need new rock, sky and props. The [art scripts](../art-source) can recolour the rock and sky quickly. New objects take longer.
+2. **Seeds next.** They only need hops, swings, rings, nets, planks and pools, so they give you many levels early. Turn on one move at a time as you build it.
+3. The rest of World 1, in order.
+4. After Level 5: jobs. After Level 7: runs and twists.
+5. Hand-made levels for the other lands, only if you both still want more. Start from a seeded level you kept.

@@ -12,12 +12,14 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 |---|---|
 | [`docs/plan.md`](docs/plan.md) | The research and the plan: rope, controls, online play, design, and seven phases |
 | [`docs/levels.md`](docs/levels.md) | World 1: seven levels, screen by screen, with two of them drawn |
-| [`docs/more-worlds.md`](docs/more-worlds.md) | How the game grows: level shapes, a box of parts, and ideas for three more worlds |
+| [`docs/more-worlds.md`](docs/more-worlds.md) | How the game grows: worlds made from a word, level shapes, a box of parts, and three more lands |
+| [`docs/premium.md`](docs/premium.md) | What makes it feel premium, and the check every level has to pass |
 | [`levels`](levels) | The level list, the parts list and the maps, with how to add a level |
 | [`tools`](tools) | Checks a level, starts a new one, and draws a map with the real art |
 | [`assets`](assets) | All the sprites, with notes on how to load them |
 | [`art-source`](art-source) | The code that draws the sprites |
-| [`preview/index.html`](preview/index.html) | The art moving. Download it and open it in a browser |
+| [`preview/seed.html`](preview/seed.html) | Type a word and watch two climbers cross the world it makes. Download it and open it in a browser |
+| [`preview/index.html`](preview/index.html) | The sprites moving, up close |
 
 ## Next step
 
@@ -31,5 +33,6 @@ Phase 1 of the plan is a rope test: two plain boxes, one rope, one screen, with 
 - **Three actions:** move, jump, hold. Hold anchors on the ground and grips on walls.
 - **Phones are held upright,** with a square view of about 390 x 390 pixels on top and the buttons below.
 - **Levels are files, not code.** A level is a folder with a text map, listed in `levels/world.json`.
+- **A word makes a world.** Seeded levels come from `levels/lib/seed.mjs` and pass the same check as the hand-made ones.
 
 This repo is public, so keep personal photos and private jokes out of it. The plan explains where to put them.

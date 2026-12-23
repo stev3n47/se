@@ -79,6 +79,16 @@ def world():
     save('background/sky.png',sky()); save('background/sky_evening.png',sky(SKE)); save('background/clouds.png',clouds()); save('background/clouds_evening.png',clouds(CLE))
     for tag,pal in (('',SK),('_evening',SKE)): print('far colors',save(f'background/stacks_far{tag}.png',snapcolors(far(FAR,.60,pal=pal,lvl=.55 if not tag else .60),40)),save(f'background/stacks_near{tag}.png',snapcolors(far(NEAR,.36,h=330,pal=pal,lvl=.5 if not tag else .45),48)))
     json.dump(man,open(f'{OUT}/sheets.json','w'),indent=1)
+def lands():
+    """ground, sky, distance and signature objects for the later worlds"""
+    import lands2,scenes2,props3; info={}
+    for k in ('wreck','town','glass'):
+        a,b,c,d=lands2.landset(k); save(f'lands/{k}/ground.png',a); save(f'lands/{k}/ground_n.png',nenc(b,a[...,3])); save(f'lands/{k}/inside.png',c); save(f'lands/{k}/inside_n.png',nenc(d,c[...,3]))
+        save(f'lands/{k}/sky.png',sky(scenes2.SKY3[k])); save(f'lands/{k}/clouds.png',clouds(scenes2.CLOUD3[k])); f,n=scenes2.scene(k); save(f'lands/{k}/far.png',f); save(f'lands/{k}/near.png',n)
+        if k=='glass': save('lands/glass/roof.png',scenes2.ribs())
+        for n,(L,ft,fps) in props3.SETS[k].items(): strip(f'lands/{k}/{n}',L,ft,fps)
+    for n in [m for m in man if m.startswith('lands/')]: info[n]=man.pop(n)
+    json.dump(info,open(f'{OUT}/lands/lands.json','w'),indent=1); print('lands',len(info))
 def outfits():
     """vest colours, baked with sprite-gen recolor (exact palette swap)"""
     SG=os.environ.get('SPRITE_GEN','sprite-gen'); hx=lambda c:'#%02x%02x%02x'%tuple(int(v) for v in c); allv={}
@@ -91,7 +101,7 @@ def outfits():
         for v in V: save(f"climbers/outfits/{v['name']}.png",np.array(Image.open(f"/tmp/_var_{n}/{v['name']}.png").convert('RGBA'))); allv[v['name']]=v['map']
     json.dump(allv,open(f'{OUT}/climbers/outfits/outfits.json','w'),indent=1); print(len(allv),'outfits')
 if __name__=='__main__':
-    for d in ('climbers','stacks','tiles','props','effects','buttons','background'): shutil.rmtree(os.path.join(OUT,d),ignore_errors=True)
+    for d in ('climbers','stacks','tiles','props','effects','buttons','background','lands'): shutil.rmtree(os.path.join(OUT,d),ignore_errors=True)
     t=time.time()
     with Pool(2) as p: climbers(p)
-    print(round(time.time()-t)); print({k:v['layers'] for k,v in stacks().items()},round(time.time()-t)); world(); outfits(); print(len(man),round(time.time()-t))
+    print(round(time.time()-t)); print({k:v['layers'] for k,v in stacks().items()},round(time.time()-t)); world(); lands(); outfits(); print(len(man),round(time.time()-t))

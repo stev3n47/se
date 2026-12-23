@@ -7,8 +7,10 @@ Each level is a folder with two files. The game should load them from here, so a
 | [`world.json`](world.json) | Every world and level in order, with shape, main part and status |
 | [`parts.json`](parts.json) | Every obstacle, its letter, and whether its art and code exist |
 | [`distances.json`](distances.json) | How far you two can really jump and swing |
+| [`lib/core.mjs`](lib/core.mjs) | The rules: where you can stand, which moves are possible, whether a level can be finished |
+| [`lib/seed.mjs`](lib/seed.mjs) | Turns a word into a world. `makeWorld(word)` gives the plan, `makeLevel(plan, distances)` gives a map |
 | `<level>/map.txt` | The map. One letter per tile, and the first line is the top |
-| `<level>/level.json` | Sky, screen names, the main route, props, and lift paths |
+| `<level>/level.json` | Land, light, screen names, the main route, props, things that hang, and lift paths |
 
 ## Add a level
 
@@ -18,6 +20,12 @@ Each level is a folder with two files. The game should load them from here, so a
 4. `node tools/levels.mjs check sunken-bell` tests it.
 5. `python3 tools/draw-level.py sunken-bell` draws it with the real art.
 6. Play it. A map can pass every check and still not be fun.
+
+## Grow a level instead
+
+`node tools/levels.mjs seed "any words"` shows the world those words make. `node tools/levels.mjs keep "any words" 3 my-level` saves its third level here as files, ready to edit.
+
+Both files in `lib` are plain JavaScript with no packages, so the game can import them as they are. Seeds use only whole-number maths, which is why an iPhone and an Android get the same world.
 
 ## What the check looks for
 

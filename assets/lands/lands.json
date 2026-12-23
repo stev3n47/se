@@ -1,0 +1,197 @@
+{
+ "lands/wreck/lantern": {
+  "frame": [
+   30,
+   46
+  ],
+  "frames": 8,
+  "fps": 7,
+  "foot": [
+   15,
+   5
+  ],
+  "normals": true
+ },
+ "lands/wreck/anchor": {
+  "frame": [
+   58,
+   58
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   28,
+   48
+  ],
+  "normals": true
+ },
+ "lands/wreck/chest": {
+  "frame": [
+   58,
+   50
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   29,
+   40
+  ],
+  "normals": true
+ },
+ "lands/wreck/coral": {
+  "frame": [
+   48,
+   44
+  ],
+  "frames": 2,
+  "fps": 0,
+  "foot": [
+   24,
+   37
+  ],
+  "normals": true
+ },
+ "lands/wreck/helm": {
+  "frame": [
+   48,
+   58
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   24,
+   50
+  ],
+  "normals": true
+ },
+ "lands/town/paper_lantern": {
+  "frame": [
+   32,
+   52
+  ],
+  "frames": 24,
+  "fps": 7,
+  "foot": [
+   16,
+   5
+  ],
+  "normals": true
+ },
+ "lands/town/flower_pot": {
+  "frame": [
+   36,
+   42
+  ],
+  "frames": 2,
+  "fps": 0,
+  "foot": [
+   18,
+   35
+  ],
+  "normals": true
+ },
+ "lands/town/bell": {
+  "frame": [
+   44,
+   50
+  ],
+  "frames": 8,
+  "fps": 8,
+  "foot": [
+   22,
+   5
+  ],
+  "normals": true
+ },
+ "lands/town/chimney": {
+  "frame": [
+   34,
+   54
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   17,
+   44
+  ],
+  "normals": true
+ },
+ "lands/town/washing": {
+  "frame": [
+   44,
+   40
+  ],
+  "frames": 32,
+  "fps": 7,
+  "foot": [
+   22,
+   6
+  ],
+  "normals": true
+ },
+ "lands/glass/fern": {
+  "frame": [
+   84,
+   46
+  ],
+  "frames": 16,
+  "fps": 6,
+  "foot": [
+   42,
+   40
+  ],
+  "normals": true
+ },
+ "lands/glass/tall_flower": {
+  "frame": [
+   34,
+   60
+  ],
+  "frames": 24,
+  "fps": 6,
+  "foot": [
+   17,
+   52
+  ],
+  "normals": true
+ },
+ "lands/glass/watering_can": {
+  "frame": [
+   46,
+   40
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   20,
+   33
+  ],
+  "normals": true
+ },
+ "lands/glass/mushroom": {
+  "frame": [
+   36,
+   38
+  ],
+  "frames": 2,
+  "fps": 0,
+  "foot": [
+   18,
+   31
+  ],
+  "normals": true
+ },
+ "lands/glass/hanging_pot": {
+  "frame": [
+   38,
+   52
+  ],
+  "frames": 8,
+  "fps": 6,
+  "foot": [
+   19,
+   5
+  ],
+  "normals": true
+ }
+}

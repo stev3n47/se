@@ -6,7 +6,8 @@
     "dive": "Go down first, then find another way up",
     "rooms": "A chain of one-screen puzzles. Each door stays open behind you",
     "loop": "Change something at the far end, then come back through the same place, now different",
-    "ride": "The ground moves and you keep up with it"
+    "ride": "The ground moves and you keep up with it",
+    "switchback": "Floors stacked up. Cross one, climb through the gap at its end, and come back the other way"
   },
   "worlds": [
     {

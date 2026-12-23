@@ -195,10 +195,10 @@ Spelunky's creator advises getting a game playable from start to finish before p
 **Phase 5: Personal layer.** Add notes, photos, jokes, and a summit scene with a tally of falls and rescues.
 *Go* if nothing private opens without the room password. *Stop* and move it if anything does.
 
-**Phase 6: Polish and grow.** Add effects, then the next level from [`levels.md`](levels.md), one at a time. Jobs, runs and more worlds are in [`more-worlds.md`](more-worlds.md).
+**Phase 6: Polish and grow.** Add effects, then the next level from [`levels.md`](levels.md), one at a time. Seeded worlds, jobs and runs are in [`more-worlds.md`](more-worlds.md), and [`premium.md`](premium.md) is the standard every level has to meet.
 *Go* only if you both want more. Otherwise, call it finished.
 
-Leave out accounts, matchmaking, extra players, a level editor, random levels and combat.
+Leave out accounts, matchmaking, extra players, a level editor and combat. Levels grown from a word are in, see [`more-worlds.md`](more-worlds.md).
 
 ## Still to decide
 

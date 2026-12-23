@@ -8,6 +8,8 @@ These scripts draw everything in [`../assets`](../assets). Each climber and prop
 | `moves2.py` | Poses and timing for the sixteen moves |
 | `props2.py`, `fx2.py` | Props and the campfire flame |
 | `world2.py` | Rock and grass tiles |
+| `lands2.py` | Ground for the wreck, harbour town and glasshouse |
+| `scenes2.py`, `props3.py` | Skies, distance and objects for those three |
 | `bg2.py` | Sky, clouds, sea, effects, touch buttons |
 | `paint2.py`, `core.py`, `march.c` | The renderer: light, fur, outlines |
 
@@ -19,6 +21,7 @@ Needs Python with numpy, opencv-python and Pillow, plus gcc. It writes temporary
     gcc -O3 -march=native -ffast-math -shared -fPIC march.c -o march.so -lm
     python3 export2.py            # replaces the images in ../assets, about 2 minutes
     python3 preview/build.py      # updates ../preview/index.html
+    python3 ../preview/seed/build.py   # updates ../preview/seed.html
 
 `export2.py` also runs two outside tools. Install them, then point to them if they aren't on your PATH:
 

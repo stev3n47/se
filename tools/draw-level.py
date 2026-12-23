@@ -23,8 +23,9 @@ data = json.loads(subprocess.check_output(['node', os.path.join(ROOT, 'tools', '
 G, S, STEPS, NODES = data['rows'], data['set'], data['steps'], data['nodes']
 H, W = len(G), len(G[0]); PW, PH = W * T, H * T
 art = lambda p: Image.open(os.path.join(ART, p)).convert('RGBA')
-SHEET = json.load(open(os.path.join(ART, 'sheets.json')))
-night = '_evening' if S.get('look') == 'evening' else ''
+SHEET = json.load(open(os.path.join(ART, 'sheets.json'))); SHEET.update(json.load(open(os.path.join(ART, 'lands/lands.json'))))
+LAND = S.get('land', 'sea'); land = None if LAND == 'sea' else f'lands/{LAND}/'
+night = '_evening' if S.get('look') in ('evening', 'dusk', 'night') and not land else ''
 at = lambda x, h: ('#' if 0 <= x < W and G[0][x] == '#' else '.') if h >= H else '#' if x < 0 or x >= W or h < 0 else G[H - 1 - h][x]
 rock = lambda x, h: at(x, h) == '#'
 Y = lambda h: PH - h * T
@@ -42,14 +43,14 @@ def frame(name, f=0):
 
 
 def prop(name, x, h, f=0, dy=0):
-    i, foot = frame('props/' + name, f); stamp(i, (x + .5) * T - foot[0], Y(h) + dy - foot[1])
+    i, foot = frame(name if '/' in name else 'props/' + name, f); stamp(i, (x + .5) * T - foot[0], Y(h) + dy - foot[1])
 
 
 # sky, far stacks, sea
-sky = art(f'background/sky{night}.png').crop((0, 420, 480, 1080)).resize((480, PH), Image.NEAREST)
+sky = art(land + 'sky.png' if land else f'background/sky{night}.png').crop((0, 420, 480, 1080)).resize((480, PH), Image.NEAREST)
 for x in range(0, PW, 480): im.paste(sky, (x, 0))
 plain = np.array(im).astype(float)
-clouds, far, near = art(f'background/clouds{night}.png'), art(f'background/stacks_far{night}.png'), art(f'background/stacks_near{night}.png')
+clouds, far, near = (art(land + k + '.png') for k in ('clouds', 'far', 'near')) if land else (art(f'background/clouds{night}.png'), art(f'background/stacks_far{night}.png'), art(f'background/stacks_near{night}.png'))
 line = PH - water * T if water else PH - 46
 for i, y in enumerate(range(100, max(101, line - 420), 430)):
     for x in range(-(i * 233 % clouds.width), PW, clouds.width): stamp(clouds, x, y)
@@ -60,7 +61,7 @@ for x in range(0, PW, sea.width): stamp(sea, x, line)
 
 
 def rocks(target, solid):
-    grass, inside = art('tiles/ledges_grass.png'), art('tiles/rock_inside.png')
+    grass, inside = (art(land + 'ground.png'), art(land + 'inside.png')) if land else (art('tiles/ledges_grass.png'), art('tiles/rock_inside.png'))
     for h in range(H):
         for x in range(W):
             if not solid(x, h): continue
@@ -96,8 +97,9 @@ busy = {(x, H - 1 - r) for r, row in enumerate(G) for x, c in enumerate(row) if 
 for n in NODES:
     if n['type'] != 'ledge' or n['x1'] - n['x0'] < 2: continue
     for x in (n['x0'], n['x1']):
-        if rnd.random() < .55 and not any((q, n['h']) in busy for q in (x - 1, x, x + 1)): prop(rnd.choice(('grass_a', 'grass_b', 'sea_pinks')), x, n['h'], rnd.randrange(8))
+        if rnd.random() < .55 and not any((q, n['h']) in busy for q in (x - 1, x, x + 1)): not land and 'hang' not in S and prop(rnd.choice(('grass_a', 'grass_b', 'sea_pinks')), x, n['h'], rnd.randrange(8))
 for name, x, h, *f in S.get('props', []): prop(name, x, h, f[0] if f else 0)
+for name, x, h, *f in S.get('hang', []): prop(name, x, h, f[0] if f else 0, 5)
 for n in rings: prop({'one': 'ring_one', 'two': 'ring_two'}.get(n.get('owner'), 'mooring_ring'), n['x0'], n['h'], {'one': 2, 'two': 0}.get(n.get('owner'), 0), 4)
 
 

@@ -1,0 +1,222 @@
+// A word goes in, a world comes out. The same word always gives the same world, on every phone,
+// because it only uses whole-number maths (no Math.random, no Math.sin). Every level is checked before it is returned.
+import { build, check } from './core.mjs'
+
+// ---- dice
+function hash(word) { let h = 1779033703 ^ word.length; for (let i = 0; i < word.length; i++) { h = Math.imul(h ^ word.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19) } h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^ (h >>> 16)) >>> 0 }
+export function dice(word) {
+  let a = hash(word)
+  const next = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0 }
+  const int = (lo, hi) => lo + next() % (hi - lo + 1)
+  return { int, chance: pct => next() % 100 < pct, pick: a => a[next() % a.length], shuffle: list => { const o = [...list]; for (let i = o.length - 1; i > 0; i--) { const k = next() % (i + 1); [o[i], o[k]] = [o[k], o[i]] } return o } }
+}
+export const tidyWord = w => w.normalize('NFKC').trim().toLowerCase().replace(/[\s-]+/g, ' ')
+
+// ---- what each land looks and feels like
+export const LANDS = {
+  sea: { name: 'Sea Stack', first: ['Salt', 'Gull', 'Slate', 'Foam', 'Tern', 'Thrift', 'Storm', 'Pebble'], likes: ['swing', 'ring'], sits: ['props/crate', 'props/barrel', 'props/rope_coil', 'props/gull_peck_R', 'props/gull_peck_L'], hangs: ['props/buoy'], grows: ['props/grass_a', 'props/grass_b', 'props/sea_pinks'] },
+  wreck: { name: 'Wreck', first: ['Brass', 'Tar', 'Coral', 'Hollow', 'Bilge', 'Compass', 'Drowned', 'Kelp'], likes: ['net', 'plank'], sits: ['lands/wreck/anchor', 'lands/wreck/chest', 'lands/wreck/helm', 'lands/wreck/coral', 'props/barrel', 'props/crate'], hangs: ['lands/wreck/lantern'], grows: ['lands/wreck/coral'] },
+  town: { name: 'Harbour Town', first: ['Lantern', 'Copper', 'Bell', 'Linen', 'Cinder', 'Marigold', 'Baker\u2019s', 'Velvet'], likes: ['swing', 'plank'], sits: ['lands/town/flower_pot', 'lands/town/chimney', 'lands/town/flower_pot', 'props/crate'], hangs: ['lands/town/paper_lantern', 'lands/town/paper_lantern', 'lands/town/bell'], grows: ['lands/town/flower_pot'] },
+  glass: { name: 'Glasshouse', first: ['Fern', 'Honey', 'Moss', 'Orchid', 'Dew', 'Clover', 'Lily', 'Thistle'], likes: ['ring', 'net'], sits: ['lands/glass/watering_can', 'lands/glass/mushroom', 'lands/glass/tall_flower', 'lands/glass/fern'], hangs: ['lands/glass/hanging_pot'], grows: ['lands/glass/fern', 'lands/glass/tall_flower', 'lands/glass/mushroom'] }
+}
+export const SHAPES = {
+  climb: { size: [24, 96], last: ['Steps', 'Tower', 'Ladder', 'Rise'] },
+  crossing: { size: [112, 32], last: ['Crossing', 'Reach', 'Span', 'Mile'] },
+  dive: { size: [48, 72], last: ['Deep', 'Well', 'Hollow', 'Shaft'] },
+  switchback: { size: [48, 66], last: ['Switchback', 'Galleries', 'Floors', 'Maze'] }
+}
+const LIGHTS = ['dawn', 'day', 'day', 'gold', 'dusk', 'night']
+const ADJ = ['Quiet', 'Tilted', 'Golden', 'Borrowed', 'Sleeping', 'Crooked', 'Lucky', 'Windward', 'Patient', 'Hidden', 'Paper', 'Seventh'], NOUN = ['Tide', 'Lantern', 'Garden', 'Harbour', 'Kettle', 'Compass', 'Feather', 'Anchor', 'Orchard', 'Letter', 'Lighthouse', 'Thread']
+
+/** The plan for a world: names, lands, shapes and light. Quick, so a menu can show it at once. */
+export function makeWorld(word, count = 6) {
+  word = tidyWord(word); const d = dice('world:' + word), lands = d.shuffle(Object.keys(LANDS)), shapes = d.shuffle(Object.keys(SHAPES)), used = new Set(), levels = []
+  if (shapes[0] === 'dive') shapes.push(shapes.shift()) // never start by going down
+  for (let i = 0; i < count; i++) {
+    const land = lands[i % lands.length], shape = shapes[(i + (i >= shapes.length ? 1 : 0)) % shapes.length]; let name
+    do name = `${d.pick(LANDS[land].first)} ${d.pick(SHAPES[shape].last)}`; while (used.has(name)); used.add(name)
+    levels.push({ n: i + 1, name, land, shape: levels[i - 1]?.shape === shape ? shapes[(i + 2) % shapes.length] : shape, light: LIGHTS[Math.min(LIGHTS.length - 1, Math.round(i * (LIGHTS.length - 1) / Math.max(1, count - 1)))], hard: Math.round(100 * i / Math.max(1, count - 1)), seed: `${word}/${i + 1}` })
+  }
+  return { word, name: `The ${d.pick(ADJ)} ${d.pick(NOUN)}`, levels }
+}
+
+/** One level. Tries again with the next dice until the check has nothing to complain about. */
+export function makeLevel(plan, D) {
+  let last
+  for (const shape of [plan.shape, 'crossing', 'switchback']) for (let t = 0; t < 240; t++) { // a shape that won't work with your distances gives way to an easier one
+    const made = attempt({ ...plan, shape }, D, dice(`${plan.seed}/${shape}#${t}`)); if (!made) continue
+    let r
+    for (let fix = 0; fix < 5; fix++) { // a pit you can't climb out of becomes a pool: fall in and you splash
+      const L = build(made.rows(), made.set, D); r = check(L); if (!r.stuck?.length || !made.flood(r.stuck)) break
+    }
+    last = { shape, rows: made.rows(), set: made.set, tries: t + 1, tell: r.tell, bad: r.bad }
+    if (!r.bad.length) return last
+  }
+  return last
+}
+
+function attempt(plan, D, d) {
+  const [W, H] = SHAPES[plan.shape].size, G = new Uint8Array(W * H), AIR = new Uint8Array(W * H), at = (x, y) => y * W + x // 1 rock, 2 plank
+  const inside = (x, y) => x >= 0 && x < W && y >= 0 && y < H, letters = new Map(), route = [], rings = [], hangers = [], spots = [], gaps = [], drops = []
+  const every = (x0, x1, y0, y1, f) => { for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) if (inside(x, y) && f(x, y) === false) return false; return true }
+  const open = (x0, x1, y0, y1) => every(x0, x1, y0, y1, (x, y) => !G[at(x, y)]), free = (x0, x1, y0, y1) => every(x0, x1, y0, y1, (x, y) => !AIR[at(x, y)] && !G[at(x, y)])
+  const keep = (x0, x1, y0, y1) => every(x0, x1, y0, y1, (x, y) => { AIR[at(x, y)] = 1 })
+  const HEAD = D.headroom - 1, hard = plan.hard / 100, likes = LANDS[plan.land].likes
+  let area, cur, since = 0
+  const fits = (x0, x1, h) => x0 >= area.x0 && x1 <= area.x1 && h >= area.lo && h <= area.hi && every(x0, x1, h - 1, h - 1, (x, y) => !AIR[at(x, y)] && !G[at(x, y)]) && open(x0, x1, h, h + HEAD)
+  const lay = (x0, x1, h, kind = 1) => { every(x0, x1, h - 1, h - 1, (x, y) => { G[at(x, y)] = kind }); keep(x0, x1, h, h + HEAD); return { x0, x1, h, kind } }
+  const go = (n, x = (n.x0 + n.x1) >> 1) => { route.push([x, n.h]); cur = n; since++; spots.push(n); if (n.kind === 1 && n.x1 - n.x0 >= 3 && since >= 5) { letters.set(`${n.x0 + 1},${n.h}`, 'C'); since = 0 } }
+
+  // ---- moves. Each one looks for room, reserves the air it needs, and lays the next place to stand
+  const edge = dir => dir > 0 ? cur.x1 : cur.x0
+  const MOVES = {
+    hop(dir, up) {
+      up = Math.min(up, D.jumpUp); const g = up < -1 ? d.int(1, D.jumpAcross) : d.int(up ? 0 : 1, Math.min(D.jumpAcross, 1 + Math.round(2 * hard))), wide = since >= 4 ? d.int(4, 6) : d.int(2, 5), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + up, top = Math.max(h, cur.h)
+      if (up === D.jumpUp && g >= D.jumpAcross || !fits(x0, x0 + wide - 1, h) || !open(a, a, cur.h, top + HEAD) || !open(a + dir, x, Math.min(h, cur.h), top + HEAD)) return false
+      keep(a, a, cur.h, top + HEAD); if (g) { keep(a + dir, x - dir, Math.min(h, cur.h), top + HEAD); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]) } go(lay(x0, x0 + wide - 1, h)); return true
+    },
+    swing(dir, up) {
+      const most = Math.max(D.jumpAcross + 2, Math.round(D.swingAcross * (.67 + .33 * hard))), g = d.int(Math.min(most, D.jumpAcross + 2), most), wide = d.int(3, 5), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1; up = Math.max(-2, Math.min(D.swingUp, up)); const h = cur.h + up
+      if (g > D.swingAcross || cur.h - D.rope < 1 || !fits(x0, x0 + wide - 1, h) || !open(a + dir, x - dir, cur.h - D.rope, Math.max(h, cur.h) + HEAD)) return false
+      keep(a + dir, x - dir, cur.h - D.rope, Math.max(h, cur.h) + HEAD); keep(a, a, cur.h, Math.max(h, cur.h) + HEAD); gaps.push({ n: cur, dir, x0: a + dir, x1: x - dir, low: cur.h - D.rope }); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]); go(lay(x0, x0 + wide - 1, h)); return true
+    },
+    ring(dir, up) {
+      const n = d.int(1, 1 + Math.round(2 * hard)), low = D.rope + 2, list = []; let x = edge(dir) + dir * d.int(2, D.jumpAcross), y = cur.h + D.ringReach - (up < 0 ? 1 : 0), who = d.chance(50) ? 1 : 2
+      for (let i = 0; i < n; i++) { list.push([x, y]); if (i < n - 1) { x += dir * d.int(Math.min(3, D.ringToRing), D.ringToRing); y += d.int(-1, up > 0 ? D.ringToRingUp : 0) } }
+      const g = d.int(2, Math.min(4, D.ringToLedge)), wide = d.int(3, 5), lx = x + dir * (1 + g), x0 = dir > 0 ? lx : lx - wide + 1, h = y - 1 - d.int(1, 3), xs = list.map(r => r[0]), lo = Math.min(...list.map(r => r[1])) - low, hi = Math.max(...list.map(r => r[1])) + 1, a = edge(dir)
+      if (lo < 1 || !fits(x0, x0 + wide - 1, h) || xs.some(q => q < area.x0 || q > area.x1) || !open(a + dir, lx - dir, lo, hi) || !open(a, a, cur.h, hi)) return false
+      keep(a + dir, lx - dir, lo, hi); keep(a, a, cur.h, hi); gaps.push({ n: cur, dir, x0: a + dir, x1: lx - dir, low: lo }); drops.push([Math.min(a + dir, lx - dir), Math.max(a + dir, lx - dir), cur.h])
+      list.forEach(([q, r], i) => { rings.push([q, r]); letters.set(`${q},${r}`, n > 1 && hard > .2 ? String((who + i - 1) % 2 + 1) : 'O'); route.push([q, r]); since++ }); hangers.push([Math.min(...xs), Math.max(...xs), hi])
+      go(lay(x0, x0 + wide - 1, h)); return true
+    },
+    net(dir, up) {
+      if (up < 1) return false
+      const g = d.int(1, 2), tall = d.int(5, 6 + Math.round(2 * hard)), wide = d.int(3, 4), a = edge(dir), w = a + dir * (1 + g), n = w - dir, x0 = dir > 0 ? w : w - wide + 1, h = cur.h + tall
+      if (!fits(x0, x0 + wide - 1, h) || !free(w, w, cur.h - 2, h - 2) || !open(a, n, cur.h, h + HEAD)) return false
+      keep(a, n, cur.h - 1, h + HEAD); const top = lay(x0, x0 + wide - 1, h); every(w, w, cur.h - 2, h - 2, (x, y) => { G[at(x, y)] = 1 }); for (let y = cur.h + 1; y < h; y++) letters.set(`${n},${y}`, 'N')
+      route.push([n, h - 1]); since++; go(top, w); return true
+    },
+    plank(dir, up) {
+      const n = d.int(2, 3), list = []; let x = edge(dir), h = cur.h; const a = x
+      for (let i = 0; i < n; i++) { const g = d.int(1, 2), s = x + dir * (1 + g), e = s + dir; h += i ? Math.max(-1, Math.min(1, up)) : 0; const x0 = Math.min(s, e); if (!fits(x0, x0 + 1, h) || !open(x + dir, e, h - 1, h + HEAD + 1)) return false; list.push([x0, h, x, e]); x = e }
+      const g = d.int(1, 2), wide = d.int(3, 5), s = x + dir * (1 + g), x0 = dir > 0 ? s : s - wide + 1; if (!fits(x0, x0 + wide - 1, h) || !open(x + dir, s, h, h + HEAD)) return false
+      keep(a, a, cur.h, cur.h + HEAD + 1); for (const [q, y, from, to] of list) { keep(from + dir, to, y, y + HEAD + 1); go(lay(q, q + 1, y, 2)) } keep(x + dir, s - dir, h, h + HEAD); go(lay(x0, x0 + wide - 1, h)); return true
+    }
+  }
+  const BAG = ['hop', 'hop', 'hop', 'swing', ...likes, ...likes, d.pick(['ring', 'net', 'plank', 'swing'])]
+  let before = ''
+  const save = dir => ({ G: G.slice(), AIR: AIR.slice(), letters: new Map(letters), n: [route, rings, hangers, spots, gaps, drops].map(l => l.length), cur, since, dir })
+  const load = o => { G.set(o.G); AIR.set(o.AIR); letters.clear(); for (const [k, v] of o.letters) letters.set(k, v); [route, rings, hangers, spots, gaps, drops].forEach((l, i) => { l.length = o.n[i] }); cur = o.cur; since = o.since; return o.dir }
+  /** Keep moving inside an area until done(). In a dead end, step back and try another way. */
+  const travel = (where, dirs, ups, done, bag = BAG) => {
+    let dir = dirs[0], fails = 0; const past = [save(dir)]
+    for (let i = 0; i < 9000; i++) {
+      if (done()) return true
+      area = where; let kind = d.pick(bag); if (kind !== 'hop' && kind === before) kind = 'hop'
+      const u = typeof ups === 'function' ? ups() : ups
+      if (MOVES[kind](dir, d.int(...u))) { before = kind; fails = 0; if (dirs.length > 1 && d.chance(22)) dir = -dir; past.push(save(dir)) }
+      else if (++fails % 9 === 0) { if (dirs.length > 1) dir = -dir; if (fails > 60) { const back = Math.min(past.length - 1, d.int(1, 4)); past.length -= back; dir = load(past[past.length - 1]); fails = 0 } }
+    }
+    return done()
+  }
+  const start = (x0, x1, h) => { cur = lay(x0, x1, h); spots.push(cur); letters.set(`${x0 + 1},${h}`, 'A'); letters.set(`${x0 + 3},${h}`, 'B'); letters.set(`${x0 + 5},${h}`, 'C'); route.push([x0 + 3, h]) }
+  const finish = () => letters.set(`${(cur.x0 + cur.x1) >> 1},${cur.h}`, 'F')
+  const wide = (dir, w) => { for (let k = 0; k < w; k++) { const x = dir > 0 ? cur.x1 + 1 : cur.x0 - 1; if (x < 0 || x >= W || G[at(x, cur.h - 1)] || AIR[at(x, cur.h - 1)] || !open(x, x, cur.h, cur.h + HEAD)) break; G[at(x, cur.h - 1)] = 1; keep(x, x, cur.h, cur.h + HEAD); if (dir > 0) cur.x1++; else cur.x0-- } }
+
+  let fill = 0, water = 0
+  if (plan.shape === 'climb') {
+    start(2, 9, 2); every(0, W - 1, 0, 1, (x, y) => { G[at(x, y)] = 1 }); cur = { x0: 3, x1: d.int(9, 13), h: 2, kind: 1 }
+    if (!travel({ x0: 0, x1: W - 1, lo: 3, hi: H - 8 }, d.chance(50) ? [1, -1] : [1, -1], [1, 3], () => cur.h >= H - 13)) return null
+    wide(1, 3); wide(-1, 3)
+  } else if (plan.shape === 'crossing') {
+    water = 3; start(1, 8, d.int(6, 9)); let aim = d.int(9, 20)
+    const drift = () => { if (Math.abs(cur.h - aim) < 3) aim = d.int(8, 21) }
+    if (!travel({ x0: 1, x1: W - 2, lo: 6, hi: H - 7 }, [1], () => { if (Math.abs(cur.h - aim) < 3) aim = d.int(8, 21); return cur.h < aim ? [0, 3] : [-3, 0] }, () => cur.x1 >= W - 11)) return null
+    wide(1, 5)
+  } else if (plan.shape === 'dive') {
+    fill = 2; water = 2; const mid = W >> 1; start(1, 8, H - 9)
+    if (!travel({ x0: 1, x1: mid - 4, lo: 7, hi: H - 8 }, [1, -1], [-4, -1], () => cur.h <= 13, ['hop', 'hop', 'hop', 'swing', 'ring', 'plank'])) return null
+    if (!travel({ x0: 1, x1: W - 2, lo: 8, hi: 18 }, [1], [-1, 2], () => cur.x0 >= mid + 1)) return null
+    if (!travel({ x0: mid + 2, x1: W - 2, lo: 8, hi: H - 7 }, [1, -1], [1, 3], () => cur.h >= H - 13)) return null
+    wide(1, 3); wide(-1, 2)
+  } else {
+    fill = 3; const floors = 4, tall = 16; let dir = 1; start(1, 8, 2)
+    for (let f = 0; f < floors; f++) {
+      const b = f * tall, end = f === floors - 1
+      every(0, W - 1, b, b + 1, (x, y) => { if (!AIR[at(x, y)]) G[at(x, y)] = 1 })
+      if (!travel({ x0: 1, x1: W - 2, lo: b + 4, hi: b + 11 }, [dir], [-1, 3], () => dir > 0 ? cur.x1 >= W - 13 : cur.x0 <= 12)) return null
+      if (end) break
+      // up through the gap at the end of the floor, then on to the next one
+      const g0 = dir > 0 ? W - 11 : 1, g1 = dir > 0 ? W - 2 : 10
+      if (!travel({ x0: g0, x1: g1, lo: b + 5, hi: b + 17 }, [dir, -dir], [1, 3], () => cur.h >= b + 18 - D.jumpUp && (dir > 0 ? cur.x0 >= W - 9 && cur.x0 <= W - 4 : cur.x1 <= 8 && cur.x1 >= 3), ['hop'])) return null
+      dir = -dir; const h = b + tall + 2, a = dir > 0 ? cur.x1 : cur.x0; area = { x0: 0, x1: W - 1, lo: 0, hi: H - 5 }
+      const step = [1, 2, 3].slice(0, D.jumpAcross).find(k => { const q = a + dir * k, l = dir > 0 ? q : q - 5; return fits(l, l + 5, h) && open(a, q, cur.h, h + HEAD) }), x = a + dir * (step ?? 9), x0 = dir > 0 ? x : x - 5
+      if (h - cur.h > D.jumpUp || !step) return null
+      keep(a, a, cur.h, h + HEAD); if (Math.abs(x - a) > 1) keep(a, x - dir, cur.h, h + HEAD); go(lay(x0, x0 + 5, h))
+    }
+    wide(dir, 3)
+  }
+  letters.delete(`${cur.x0 + 1},${cur.h}`); finish(); area = { x0: 0, x1: W - 1, lo: 4, hi: H - 6 }
+
+  const caught = []
+  // ---- a long drop gets a ledge to catch you, close enough to climb back from
+  if (plan.shape === 'climb' || plan.shape === 'dive') for (const [x0, x1, h] of drops) for (let c = x0; c <= x1; c++) {
+    const deep = () => { let y = h - 1; while (y > 0 && !G[at(c, y)]) y--; return h - y - 1 }
+    if (deep() <= 17) continue
+    seek: for (let k = 0; k < 90; k++) {
+      const w = d.int(2, 5), a = c - d.int(0, w - 1), t = h - d.int(5, 16); if (!fits(a, a + w - 1, t)) continue
+      for (const m of [...spots, ...caught]) { const g = m.x0 > a + w - 1 ? m.x0 - a - w : a - m.x1 - 1, up = m.h - t; if (m.kind === 1 && g >= 0 && g < D.jumpAcross && up <= D.jumpUp && up >= -4 && (g || up)) { caught.push(lay(a, a + w - 1, t)); break seek } }
+    }
+  }
+
+  // ---- three bottles on small ledges beside the route
+  let bottles = 0
+  if (plan.shape === 'crossing') for (const q of d.shuffle(gaps)) { // a low stump under a big gap: fall to find it, and a net brings you back
+    if (bottles > 1 || q.dir < 0) continue
+    const x0 = q.x0 + d.int(1, Math.max(1, D.jumpAcross - 1)), h = d.int(water + 2, Math.max(water + 2, q.low - 1)), net = q.x0
+    if (x0 + 1 >= q.x1 || h > q.low || q.n.h - h > 14 || q.n.kind !== 1 || !free(x0, x0 + 1, 0, h - 1)) continue
+    every(x0, x0 + 1, 0, h - 1, (x, y) => { G[at(x, y)] = 1 }); keep(x0, x0 + 1, h, h + HEAD); letters.set(`${x0 + 1},${h}`, 'M'); for (let y = h; y < q.n.h; y++) letters.set(`${net},${y}`, 'N'); keep(net, net, h, q.n.h); bottles++
+  }
+  const places = spots.filter(n => n.kind === 1).slice(1, -1)
+  for (const part of [0, 1, 2, 1, 0, 2]) {
+    if (bottles >= 3) break
+    const pool = d.shuffle(places.slice(Math.floor(places.length * part / 3), Math.floor(places.length * (part + 1) / 3)))
+    out: for (const n of pool) for (let k = 0; k < 8; k++) {
+      const dir = d.chance(50) ? 1 : -1, g = d.int(1, D.jumpAcross), up = d.int(-D.jumpUp, D.jumpUp), a = dir > 0 ? n.x1 : n.x0, x = a + dir * (1 + g), x0 = dir > 0 ? x : x - 1, h = n.h + up, top = Math.max(h, n.h)
+      if (Math.abs(up) === D.jumpUp && g >= D.jumpAcross || !fits(x0, x0 + 1, h) || !open(a, a, n.h, top + HEAD) || !open(a + dir, x, Math.min(h, n.h), top + HEAD)) continue
+      keep(a, a, n.h, top + HEAD); keep(a + dir, x - dir, Math.min(h, n.h), top + HEAD); lay(x0, x0 + 1, h); letters.set(`${dir > 0 ? x0 + 1 : x0},${h}`, 'M'); bottles++; break out
+    }
+  }
+  if (bottles < 3) return null
+  for (const [a, b, y] of hangers) { // something for the rings to hang from
+    const t = y + d.int(2, 4); if (t + 1 < H && open(a - 1, b + 1, y + 1, t + 1)) every(a - 1, b + 1, t, t + 1, (x, q) => { if (!AIR[at(x, q)] && (q === t || (x > a - 1 && x < b + 1))) G[at(x, q)] = 1 })
+  }
+
+  // ---- turn thin ledges into solid ground
+  if (fill) { // carve: rock everywhere except near the route
+    const near = (x, y) => { for (let a = -fill; a <= fill; a++) for (let b = -1; b <= 1; b++) if (inside(x + a, y + b) && AIR[at(x + a, y + b)]) return true; return false }, add = []
+    every(0, W - 1, 0, H - 1, (x, y) => { if (!AIR[at(x, y)] && !G[at(x, y)] && (x === 0 || x === W - 1 || y < 1 || (!near(x, y) && y < H - 3))) add.push(at(x, y)) }); for (const i of add) G[i] = 1
+  }
+  const deep = plan.shape === 'crossing' ? H : plan.land === 'town' || plan.land === 'glass' ? 7 : 4
+  for (const n of [...spots]) if (n.kind === 1 && !fill) for (let x = n.x0; x <= n.x1; x++) {
+    const side = Math.min(x - n.x0, n.x1 - x), end = plan.shape === 'crossing' ? H : plan.land === 'sea' || plan.land === 'wreck' ? Math.min(deep, 1 + side + d.int(0, 1)) : deep
+    for (let y = n.h - 2; y >= Math.max(0, n.h - 1 - end); y--) { if (AIR[at(x, y)] || G[at(x, y)]) break; if (plan.shape !== 'crossing' && every(x, x, Math.max(0, y - HEAD - 1), y - 1, (q, r) => !G[at(q, r)]) === false) break; G[at(x, y)] = 1 }
+  }
+
+  // ---- dressing
+  const props = [], hang = [], land = LANDS[plan.land], taken = new Set([...letters.keys()])
+  for (const n of spots) if (n.kind === 1 && n.x1 - n.x0 >= 2) for (const x of [n.x0, n.x1]) {
+    if ([x - 1, x, x + 1].some(q => taken.has(`${q},${n.h}`)) || !d.chance(46)) continue
+    props.push([d.pick(d.chance(45) ? land.sits : land.grows), x, n.h, d.int(0, 23)]); taken.add(`${x},${n.h}`)
+  }
+  if (land.hangs[0] !== 'props/buoy') for (let i = 0, tries = 0; i < 9 && tries < 400; tries++) {
+    const x = d.int(1, W - 2), y = d.int(8, H - 4); if (G[at(x, y)] !== 1 || !open(x - 1, x + 1, y - 3, y - 1) || hang.some(h => Math.abs(h[1] - x) + Math.abs(h[2] - y) < 9)) continue
+    hang.push([d.pick(land.hangs), x, y, d.int(0, 23)]); i++
+  }
+  else if (water) for (let i = 0; i < 3; i++) { const x = d.int(8, W - 8); if (open(x - 1, x + 1, water, water + 2) && !G[at(x, water - 1)]) props.push(['props/buoy', x, water - .25, i * 4]) }
+
+  const pools = new Uint8Array(W * H)
+  const rows = () => Array.from({ length: H }, (_, r) => { let s = ''; for (let x = 0, y = H - 1 - r; x < W; x++) { const g = G[at(x, y)]; s += letters.get(`${x},${y}`) ?? (g === 1 ? '#' : g === 2 ? 'P' : y < water || pools[at(x, y)] ? '~' : '.') } return s })
+  const flood = nodes => { let any = false; for (const n of nodes) { if (n.type !== 'ledge') continue; const shut = x => x < 0 || x >= W || G[at(x, n.h)] || pools[at(x, n.h)]; if (shut(n.x0 - 1) && shut(n.x1 + 1)) { for (let x = n.x0; x <= n.x1; x++) pools[at(x, n.h)] = 1; any = true } else if (fill) { for (let x = n.x0; x <= n.x1; x++) if (!AIR[at(x, n.h)]) { G[at(x, n.h)] = 1; any = true } } } return any }
+  return { rows, flood, set: { land: plan.land, look: plan.light, screens: [], route, props, hang, lifts: [] } }
+}

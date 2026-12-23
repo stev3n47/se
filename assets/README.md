@@ -55,6 +55,16 @@ Lights are optional. Everything looks right without them.
 
 `mooring_ring` can be held by anyone. `ring_one` has one long ribbon and only player one can hold it. `ring_two` has two short ribbons and belongs to player two. Each has four frames, one per vest colour: yellow, red, teal, violet. The ribbon count means nobody has to rely on colour.
 
+## Lands
+
+`lands/wreck`, `lands/town` and `lands/glass` hold the ground, sky and objects for three more places.
+
+- `ground.png` and `inside.png` work exactly like `ledges_grass.png` and `rock_inside.png`: same sizes, same rows, same columns.
+- `sky.png`, `clouds.png`, `far.png` and `near.png` repeat sideways. The glasshouse also has `roof.png`, the arches overhead.
+- Objects are listed in `lands/lands.json`, with frame size, speed and foot point. Hanging things (`lantern`, `paper_lantern`, `bell`, `washing`, `hanging_pot`) have that point at the top.
+- `paper_lantern`, `washing`, `fern` and `tall_flower` hold several versions in one strip, eight frames each.
+- Town ground has windows in it. In the 4 x 4 pattern they sit at (1,1), (3,1), (0,3) and (2,3), so you can put a light there.
+
 ## Everything else
 
 `sheets.json` gives frame size, count, speed and foot point for each strip.
