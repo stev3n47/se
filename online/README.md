@@ -8,9 +8,9 @@ You need two accounts, both free: GitHub, where this repo already is, and [Cloud
 
 1. In Cloudflare, open **Workers & Pages**, choose **Create application**, and connect this GitHub repo.
 2. Name the project `sea-stack-climb`. It has to be the same name as in `wrangler.jsonc`, or the build fails.
-3. Leave the build command empty and the deploy command as `npx wrangler deploy`.
-4. Cloudflare builds the main branch unless told otherwise. If the game is on another branch, open the project's **Settings**, then **Build**, then **Branch control**, pick that branch, and build again.
-5. Open the address it gives you on both phones. From then on, every push to that branch updates the game.
+3. Leave the build command empty and the deploy command as `npx wrangler deploy`. Turn **Enable Preview builds** off, and leave **Protect with Cloudflare Access** off, or your partner may have to sign in.
+4. Press **Deploy**. Cloudflare builds the `main` branch, which is the live version of the game.
+5. Open the address it gives you on both phones. From then on, every push to `main` updates the game.
 
 With a terminal instead: run `npx wrangler deploy` in the main folder of the repo.
 
