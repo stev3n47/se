@@ -1,0 +1,40 @@
+# The online room
+
+Two phones, one rope. One of you opens the game, picks **Two phones** and shares the link or the five letters. The other opens it. No sign-up for either of you.
+
+## Put it online
+
+You need two accounts, both free: GitHub, where this repo already is, and [Cloudflare](https://dash.cloudflare.com/sign-up). Only the person who sets it up needs them.
+
+1. In Cloudflare, open **Workers & Pages**, choose **Create application**, and connect this GitHub repo.
+2. Name the project `sea-stack-climb`. It has to be the same name as in `wrangler.jsonc`, or the build fails.
+3. Leave the build command empty and the deploy command as `npx wrangler deploy`.
+4. Cloudflare builds the main branch unless told otherwise. If the game is on another branch, open the project's **Settings**, then **Build**, then **Branch control**, pick that branch, and build again.
+5. Open the address it gives you on both phones. From then on, every push to that branch updates the game.
+
+With a terminal instead: run `npx wrangler deploy` in the main folder of the repo.
+
+**What it can take for free:** 100,000 requests a day. Two phones send about 10 small messages a second, so if every message counts as a request that is close to 3 hours of play a day. Cloudflare's price list counts 20 messages as one request, but doesn't say if that is also true for the free plan. Over the limit, the room stops until midnight UTC. It doesn't send a bill.
+
+## How it works
+
+| File | What it does |
+|---|---|
+| `match.mjs` | One step of the whole game: the physics, campfires, water, both dying, the end. The room and both phones run this same function |
+| `room.mjs` | The referee. Seats, pausing, and the clock. Knows nothing about Cloudflare |
+| `link.mjs` | The phone's side: guesses ahead, and corrects itself when the room answers |
+| `worker.mjs` | Connects the room to Cloudflare: one Durable Object per room |
+
+- **Your own buttons work at once.** Your phone runs the same step a little ahead of the room and assumes your partner keeps pressing what they pressed last. When the room answers, it starts again from there. Small mistakes glide away instead of jumping.
+- **Presses carry the step they belong to,** and your phone runs just far enough ahead for them to arrive in time. On a very slow line your buttons start to feel late instead.
+- **Gone for a second stops the game for both.** A phone that locks says so right away. If you were gone longer than a moment, you both get a 3, 2, 1 to press Hold again.
+- **The room remembers.** Your level, the last campfire and the exact spot stay in the room when both phones close. A room nobody opens for 60 days is deleted.
+- **Your seat is yours.** A room holds two. Your phone keeps a secret for its seat, so you come back as the same climber. Someone else can only take a seat after it has been empty for a minute.
+
+## Test it
+
+```
+node tools/test-online.mjs            # the room and two pretend phones, over good and bad connections
+npx wrangler dev --port 8787          # the real room, on your own computer
+node tools/play-online.mjs            # plays it in two phone-sized browsers. Needs Playwright
+```

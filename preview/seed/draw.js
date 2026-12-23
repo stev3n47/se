@@ -64,7 +64,7 @@ function draw(time) {
   if (b.sea) { const y = b.Y(3) - cam.y - 6, o = -((cam.x % 96) + 96) % 96; for (let x = o; x < VW; x += 96) g.drawImage(IMG.sea, fr % 12 * 96, 0, 96, 84, Math.round(x), Math.round(y), 96, 84) }
   g.imageSmoothingEnabled = true; g.globalAlpha = b.cave || b.back ? .42 : .24; g.drawImage(b.shadow, 8 - cam.x + head.x * .3, 11 - cam.y, b.shadow.width * 4, b.shadow.height * 4); g.globalAlpha = 1; g.imageSmoothingEnabled = false
   g.drawImage(b.c, Math.round(-cam.x), Math.round(-cam.y))
-  for (const v of b.vines) vine(v); for (const l of b.lines) garland(l); for (const o of b.things) sprite(o, time)
+  for (const v of b.vines) vine(v); for (const l of b.lines) garland(l); for (const o of b.things) o.paint ? o.paint(o, time) : sprite(o, time)
   for (const f of b.fires) { if (!vis(f.x - 34, f.y - 60, 68, 70)) continue; const X = Math.round(f.x - 32 - cam.x), Y = Math.round(f.y - 56 - cam.y); if (f.size < .1) g.drawImage(IMG['props/campfire_out'], X, Y); else { const k = f.size, h = Math.round(56 * k); g.drawImage(IMG['props/campfire_out'], X, Y); g.drawImage(IMG['props/campfire_lit'], (f.f + (calm ? 0 : time * 14 | 0)) % 12 * 64, 0, 64, 56, Math.round(X + 32 - 32 * Math.min(1.15, k)), Y + 56 - h, Math.round(64 * Math.min(1.15, k)), h); g.drawImage(IMG['props/campfire_lit'], (f.f + (calm ? 0 : time * 14 | 0)) % 12 * 64, 56, 64, 12, X, Y + 56, 64, 12) } }
   if (showRoute) for (const [px, py, i] of trace(b)) { const x = px - cam.x | 0, y = py - cam.y | 0; if (x > -4 && x < VW && y > -4 && y < VH) { g.fillStyle = i ? '#9fe3ff' : '#ffd25e'; g.fillRect(x, y, 2, 2) } }
   S.knots.forEach((q, j) => swingRope(b.G.knots[j], q, was.k[j]))

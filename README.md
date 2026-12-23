@@ -2,11 +2,13 @@
 
 A two-player browser game. Two climbers share one rope and climb a sea stack, a tall rock tower in the ocean. One anchors, the other swings, and then they launch together. Fall too far and you die. If your partner lives, they have to drag your body to the end.
 
-**Status:** playable by two people on one screen, with the real art. Open [`game.html`](game.html). Online play isn't built yet.
+**Status:** playable by two people on one screen, or on two phones in an online room. For one screen, open [`game.html`](game.html). For two phones, the game has to be put online once: [`online/README.md`](online/README.md) has the steps.
 
 <img src="docs/game.png" width="300" alt="The game on a phone: a fox and an otter on a grassy cliff, with pixel art buttons below">
 
 **This is the look.** Anything new in the game has to look like this picture, not like plain boxes.
+
+<img src="docs/online.png" width="760" alt="The Start screen with the title on hanging boards, the Room screen with its five-letter code on wooden tiles, and both climbers by the fire">
 
 ## What's here
 
@@ -20,9 +22,10 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 | [`docs/premium.md`](docs/premium.md) | What makes it feel premium, and the check every level has to pass |
 | [`game.html`](game.html) | The game: practice screen, Tide Line, The Arch, and a world from any word. One file, made by `preview/seed/build.py`. Don't edit it by hand |
 | [`preview/seed`](preview/seed) | The drawing, sound and life of the world, shared by the game and the seed page. `game.js` is the game itself |
+| [`online`](online) | The online room: the shared rules, the referee, the phone's side of the connection, and the part that runs on Cloudflare. `wrangler.jsonc` tells Cloudflare how to run it |
 | [`index.html`](index.html) and [`play`](play) | The tuning page: two plain boxes and one rope on one screen, with touch buttons, keys for two, controllers, and a slider for every number in `FEEL` |
 | [`levels`](levels) | The level list, the parts list and the maps, with how to add a level |
-| [`tools`](tools) | Checks a level by having two test climbers play it, and by looking for a way one can finish with a body, starts a new one, and draws a map with the real art. `play-toy.mjs` plays the rope toy in a real browser |
+| [`tools`](tools) | Checks a level by having two test climbers play it, and by looking for a way one can finish with a body, starts a new one, and draws a map with the real art. `play-toy.mjs` plays the rope toy in a real browser. `test-online.mjs` and `play-online.mjs` test the online room over a bad connection |
 | [`assets`](assets) | All the sprites, with notes on how to load them |
 | [`art-source`](art-source) | The code that draws the sprites |
 | [`preview/seed.html`](preview/seed.html) | Type a word and watch two climbers play the world it makes, with the real physics. **One dies** shows a survivor dragging the body. Download it and open it in a browser |
@@ -30,7 +33,7 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 
 ## Next step
 
-Play `game.html` on both phones. Then build Phase 2, the online room, into it.
+Put the game online with the steps in [`online/README.md`](online/README.md), then play it on an iPhone and an Android: first on the same Wi-Fi, then with one of you on mobile data. Go on to Phase 3 if a missed swing feels like your own fault, not the connection's.
 
 - To change the feel, open `index.html` and press **Tune**. **Copy values** gives you a block to paste over `FEEL` in `levels/lib/physics.mjs`. Then run `python3 preview/seed/build.py`, which rebuilds the game.
 - To try it alone, press Hold and then **You**. The climber you leave keeps holding.
@@ -43,6 +46,7 @@ Play `game.html` on both phones. Then build Phase 2, the online room, into it.
 - **Every swing hangs from something real:** a ring, a swing rope, or a partner who is anchored or clinging on.
 - **The rope is short:** 4 tiles, about two body heights, measured from Bread & Fred. The biggest jumps need you both to jump.
 - **One fixed-step function runs the game.** It takes both players' inputs, so the same code works on one screen and in the online room.
+- **The online room is the referee.** It runs both climbers and the rope. Each phone guesses a few steps ahead, so your own buttons work at once, and the room's answer always wins. If one of you is gone, the game stops for both.
 - **Four actions:** move, jump, hold, pull. Hold anchors on the ground, and in the air it grabs a ring, net, swing rope or, for 7 seconds, any rock wall. Pull takes in the rope to bring your partner up. Jump while holding is a launch.
 - **A fall of more than 11 tiles kills.** A big enough drop takes you both, and you restart at the last campfire. If only one of you dies, the body stays on the rope for the rest of the level and the survivor has to haul it to the end.
 - **Phones are held upright,** with a square view of about 390 x 390 pixels on top and the buttons below.

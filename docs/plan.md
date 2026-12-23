@@ -59,6 +59,8 @@ Cloudflare's Durable Objects should be able to do this. The free plan allows 100
 
 **Skip rollback.** That is the method where both devices run the whole game and rewind when a late press arrives. It needs both to calculate exactly the same result. Another game with two joined characters found that its hardest part ([coherence](https://coherence.io/blog/developer-interviews/tentacle-tango), a vendor interview), and your two phones use different browser engines.
 
+**Changed since:** the room is still the referee, but each phone now also guesses a few steps ahead and starts again from the room's answer when it comes in. Only drawing what the room says would have made every button feel as late as the connection. The usual danger, two phones drifting apart, can't happen here: the room's answer always wins, and it sends the full picture twice a second. The constantly running loop was tested first, on Cloudflare's own server software on one computer: 60 steps a second for 24 seconds. See [`online/README.md`](../online/README.md).
+
 **One rule keeps every mode open.** Have the assistant write the game logic as a single function that takes both players' inputs and moves the game forward by one small, fixed slice of time. The laptop and the online room can then run the same code. A fixed slice also keeps the game feeling the same on every screen ([Gaffer on Games](https://gafferongames.com/post/fix_your_timestep/)).
 
 If either player goes silent for a second, pause for both and show "waiting for your partner". Then resume where you were.
@@ -182,7 +184,7 @@ It uses stacked sprites: small 3D shapes cut into flat pixel slices, which gives
 
 ## Seven phases, each with a stop-or-go test
 
-**Where we are:** Phase 1 is done, and the art from Phase 4 was brought forward, so the game already looks like itself. From here on, build everything into `game.html` with the real art. Next is Phase 2.
+**Where we are:** Phase 1 is done, and the art from Phase 4 was brought forward, so the game already looks like itself. Phase 2 is built into `game.html`: the online room and the Start, Room and Pause screens, with the real art. It has been tested with two browsers on one computer and a slow, breaking connection between them, but not yet on two real phones. That is its go test, and it comes next.
 
 No reliable figure was found for how long this takes. Two small gift games took about six months ([Time Extension](https://www.timeextension.com/news/2024/04/random-ex-sea-of-thieves-dev-makes-adorable-playdate-proposal)) and roughly nine ([Every Day The Game](https://hinasakazaki.com/post/everyday/)). Both predate today's AI coding tools, so they are not predictions.
 

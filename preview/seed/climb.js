@@ -11,7 +11,7 @@ function rewind() { S = opening(cur); was = mark(); tk = 0; reel = 0; souls.leng
 function climb(quiet) {
   const run = cur.run, want = Math.min(run.n + OUTRO * 60, Math.max(0, Math.floor((clock - WAIT) * 60)))
   while (tk < want) {
-    const old = S.p.map(p => ({ on: p.on, hold: p.hold, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); was = mark(); pressed = press(run, tk); PX.tick(cur.G, S, pressed); tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
+    const old = S.p.map(p => ({ on: p.on, hold: p.hold, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); PX.tick(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
     S.p.forEach((p, i) => { const up = was.p[i][1] - p.y, m = duo[i]; if (up > 11 && !old[i].on) { m.oy += up; m.ox += was.p[i][0] - p.x; was.p[i] = [p.x, p.y]; m.vault = .2 } else { const dx = p.x - was.p[i][0] - p.vx / 60, dy = p.y - was.p[i][1] - p.vy / 60; if (Math.abs(dx) + Math.abs(dy) > 7 && !p.on) { m.ox -= dx; m.oy -= dy; was.p[i] = [p.x - p.vx / 60, p.y - p.vy / 60] } } }) // over the lip of a ledge: they climb it, they don't pop up
     if (quiet) continue
     const caught = S.p.findIndex((_, i) => PX.hangs(cur.G, S, i) && !before[i] && calmFor > 20); calmFor = S.tight ? 0 : calmFor + 1

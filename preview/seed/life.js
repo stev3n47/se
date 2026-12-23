@@ -14,7 +14,7 @@ const seen = (x, y, m = 80) => x > cam.x - m && x < cam.x + VW + m && y > cam.y 
 const SOUND = [[/bell$/, 'bell'], [/lantern|ring/, 'clink'], [/grass|pinks|fern|flower|pot|coral|mushroom/, 'leaves'], [/./, 'thud']]
 /** push everything near a point. loud: a finger or a landing, not just brushing past */
 function nudge(x, y, r, force, loud) {
-  let hit = 0; for (const o of cur.things) { const cy = o.y + (o.bend < 0 ? 22 : -14), d = Math.hypot(o.x - x, cy - y); if (d > r) continue; const p = 1 - d / r * .6; if (o.bend) o.v += force * p; else if (loud) o.hv -= 60 * p; hit = hit || o }
+  let hit = 0; for (const o of cur.things) { const cy = o.y + (o.bend < 0 ? 22 : -14), d = Math.hypot(Math.max(0, Math.abs(o.x - x) - (o.wide ?? 0)), cy - y); if (d > r) continue; const p = 1 - d / r * .6; if (o.bend) o.v += force * p; else if (loud) o.hv -= 60 * p; hit = hit || o }
   for (const v of cur.vines) if (Math.abs(v.x - x) < r && y > v.y - 8 && y < v.y + v.n * 3 + 14) v.v += force * .8
   for (const l of cur.lines) { const u = (x - l.x0) / (l.x1 - l.x0); if (u > 0 && u < 1 && Math.abs(mix(l.y0, l.y1, u) + l.sag * 4 * u * (1 - u) - y) < r) { l.v += force; hit = hit || { n: 'lantern', x, y } } }
   return hit

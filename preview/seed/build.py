@@ -10,9 +10,9 @@ for k in ('wreck', 'town', 'glass'):
 names = [n for n in sheet if n.startswith('lands/')] + ['props/' + n for n in 'crate barrel rope_coil gull_peck_R gull_peck_L buoy grass_a grass_b sea_pinks mooring_ring ring_one ring_two plank_crumble campfire_lit campfire_out gull_fly_R gull_fly_L bottle_spin'.split()]
 art.update({n: n + '.png' for n in names})
 fox = json.load(open(A + '/climbers/fox.json')); anim = dict(at={k: [v['frame']['x'], v['frame']['y']] for k, v in fox['frames'].items()}, rope=fox['meta']['ropePointFromFoot'], hand=fox['meta']['handPointsFromFoot'])
-def wrap(n):  # each file of the game keeps its own names
-    t = open(f'{R}/levels/lib/{n}.mjs').read(); out = re.findall(r'^export (?:const|function|class) (\w+)', t, flags=re.M)
-    t = re.sub(r"^import \{(.*?)\} from '\./(\w+)\.mjs'.*$", lambda m: 'const {' + m[1].replace(' as ', ': ') + '} = ' + m[2], t, flags=re.M)
+def wrap(n, where='levels/lib'):  # each file of the game keeps its own names
+    t = open(f'{R}/{where}/{n}.mjs').read(); out = re.findall(r'^export (?:const|function|class) (\w+)', t, flags=re.M)
+    t = re.sub(r"^import \{(.*?)\} from '(\./|\.\./levels/lib/)(\w+)\.mjs'.*$", lambda m: 'const {' + m[1].replace(' as ', ': ') + '} = ' + ('LIB.' if m[2] != './' else '') + m[3], t, flags=re.M)
     return f'const {n} = (() => {{\n' + re.sub(r'^export ', '', t, flags=re.M) + f'\nreturn {{ {", ".join(out)} }}\n}})()\n'
 code = 'function library() {\n' + ''.join(wrap(n) for n in ('core', 'physics', 'climber', 'seed', 'lone')) + 'return { core, physics, climber, seed, lone }\n}\nconst LIB = library(), { makeWorld, tidyWord, dice } = LIB.seed\n'
 page = open(os.path.dirname(os.path.abspath(__file__)) + '/template.html').read(); small = lambda o: json.dumps(o, separators=(',', ':'))
@@ -29,6 +29,6 @@ def module(path, name):  # a file from play/, as it is, with its own names kept 
     t = open(f'{R}/{path}').read()
     return f'const {name} = (() => {{\n' + re.sub(r'^export ', '', t, flags=re.M) + f'\nreturn {name}\n}})()\n'
 maps = [dict(id=i, name=n, rows=open(f'{R}/levels/{i}/map.txt').read().replace('\r', '').strip('\n').split('\n'), set=json.load(open(f'{R}/levels/{i}/level.json')), shape=k) for i, n, k in (('rope-toy', 'Practice', 'climb'), ('tide-line', 'Tide Line', 'climb'), ('the-arch', 'The Arch', 'crossing'))]
-pads = {k: uri(f'buttons/{k}.png') for k in ('left', 'right', 'pull', 'hold', 'jump')}
-game = fill(open(here + '/game.template.html').read(), ('/*CODE*/', code + module('play/input.mjs', 'Input')), ('/*PARTS*/', join(('base', 'climb', 'bake', 'sound', 'life', 'draw', 'game'))), ('/*ART*/', small({k: uri(p) for k, p in art.items()})), ('/*MAPS*/', small(maps)), ('/*PADS*/', small(pads)), *rest)
+pads = {k: uri(f'buttons/{k}.png') for k in ('left', 'right', 'pull', 'hold', 'jump', 'pause')}
+game = fill(open(here + '/game.template.html').read(), ('/*CODE*/', code + module('play/input.mjs', 'Input') + 'const LIB2 = (() => {\n' + wrap('match', 'online') + wrap('link', 'online') + 'return { match, link }\n})()\n'), ('/*PARTS*/', join(('base', 'climb', 'bake', 'sound', 'life', 'draw', 'game'))), ('/*ART*/', small({k: uri(p) for k, p in {**art, 'board': 'props/lift_48.png'}.items()})), ('/*MAPS*/', small(maps)), ('/*PADS*/', small(pads)), *rest)
 open(R + '/game.html', 'w').write(game); print('game.html', round(len(game) / 1e6, 2), 'MB')

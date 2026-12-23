@@ -988,7 +988,7 @@ function rewind() { S = opening(cur); was = mark(); tk = 0; reel = 0; souls.leng
 function climb(quiet) {
   const run = cur.run, want = Math.min(run.n + OUTRO * 60, Math.max(0, Math.floor((clock - WAIT) * 60)))
   while (tk < want) {
-    const old = S.p.map(p => ({ on: p.on, hold: p.hold, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); was = mark(); pressed = press(run, tk); PX.tick(cur.G, S, pressed); tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
+    const old = S.p.map(p => ({ on: p.on, hold: p.hold, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); PX.tick(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
     S.p.forEach((p, i) => { const up = was.p[i][1] - p.y, m = duo[i]; if (up > 11 && !old[i].on) { m.oy += up; m.ox += was.p[i][0] - p.x; was.p[i] = [p.x, p.y]; m.vault = .2 } else { const dx = p.x - was.p[i][0] - p.vx / 60, dy = p.y - was.p[i][1] - p.vy / 60; if (Math.abs(dx) + Math.abs(dy) > 7 && !p.on) { m.ox -= dx; m.oy -= dy; was.p[i] = [p.x - p.vx / 60, p.y - p.vy / 60] } } }) // over the lip of a ledge: they climb it, they don't pop up
     if (quiet) continue
     const caught = S.p.findIndex((_, i) => PX.hangs(cur.G, S, i) && !before[i] && calmFor > 20); calmFor = S.tight ? 0 : calmFor + 1
@@ -1180,7 +1180,7 @@ const seen = (x, y, m = 80) => x > cam.x - m && x < cam.x + VW + m && y > cam.y 
 const SOUND = [[/bell$/, 'bell'], [/lantern|ring/, 'clink'], [/grass|pinks|fern|flower|pot|coral|mushroom/, 'leaves'], [/./, 'thud']]
 /** push everything near a point. loud: a finger or a landing, not just brushing past */
 function nudge(x, y, r, force, loud) {
-  let hit = 0; for (const o of cur.things) { const cy = o.y + (o.bend < 0 ? 22 : -14), d = Math.hypot(o.x - x, cy - y); if (d > r) continue; const p = 1 - d / r * .6; if (o.bend) o.v += force * p; else if (loud) o.hv -= 60 * p; hit = hit || o }
+  let hit = 0; for (const o of cur.things) { const cy = o.y + (o.bend < 0 ? 22 : -14), d = Math.hypot(Math.max(0, Math.abs(o.x - x) - (o.wide ?? 0)), cy - y); if (d > r) continue; const p = 1 - d / r * .6; if (o.bend) o.v += force * p; else if (loud) o.hv -= 60 * p; hit = hit || o }
   for (const v of cur.vines) if (Math.abs(v.x - x) < r && y > v.y - 8 && y < v.y + v.n * 3 + 14) v.v += force * .8
   for (const l of cur.lines) { const u = (x - l.x0) / (l.x1 - l.x0); if (u > 0 && u < 1 && Math.abs(mix(l.y0, l.y1, u) + l.sag * 4 * u * (1 - u) - y) < r) { l.v += force; hit = hit || { n: 'lantern', x, y } } }
   return hit
@@ -1284,7 +1284,7 @@ function draw(time) {
   if (b.sea) { const y = b.Y(3) - cam.y - 6, o = -((cam.x % 96) + 96) % 96; for (let x = o; x < VW; x += 96) g.drawImage(IMG.sea, fr % 12 * 96, 0, 96, 84, Math.round(x), Math.round(y), 96, 84) }
   g.imageSmoothingEnabled = true; g.globalAlpha = b.cave || b.back ? .42 : .24; g.drawImage(b.shadow, 8 - cam.x + head.x * .3, 11 - cam.y, b.shadow.width * 4, b.shadow.height * 4); g.globalAlpha = 1; g.imageSmoothingEnabled = false
   g.drawImage(b.c, Math.round(-cam.x), Math.round(-cam.y))
-  for (const v of b.vines) vine(v); for (const l of b.lines) garland(l); for (const o of b.things) sprite(o, time)
+  for (const v of b.vines) vine(v); for (const l of b.lines) garland(l); for (const o of b.things) o.paint ? o.paint(o, time) : sprite(o, time)
   for (const f of b.fires) { if (!vis(f.x - 34, f.y - 60, 68, 70)) continue; const X = Math.round(f.x - 32 - cam.x), Y = Math.round(f.y - 56 - cam.y); if (f.size < .1) g.drawImage(IMG['props/campfire_out'], X, Y); else { const k = f.size, h = Math.round(56 * k); g.drawImage(IMG['props/campfire_out'], X, Y); g.drawImage(IMG['props/campfire_lit'], (f.f + (calm ? 0 : time * 14 | 0)) % 12 * 64, 0, 64, 56, Math.round(X + 32 - 32 * Math.min(1.15, k)), Y + 56 - h, Math.round(64 * Math.min(1.15, k)), h); g.drawImage(IMG['props/campfire_lit'], (f.f + (calm ? 0 : time * 14 | 0)) % 12 * 64, 56, 64, 12, X, Y + 56, 64, 12) } }
   if (showRoute) for (const [px, py, i] of trace(b)) { const x = px - cam.x | 0, y = py - cam.y | 0; if (x > -4 && x < VW && y > -4 && y < VH) { g.fillStyle = i ? '#9fe3ff' : '#ffd25e'; g.fillRect(x, y, 2, 2) } }
   S.knots.forEach((q, j) => swingRope(b.G.knots[j], q, was.k[j]))
