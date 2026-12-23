@@ -2,6 +2,7 @@
 // a thing has a spring: a is how far its free end has moved, v is how fast. bend: 1 grows from the ground, -1 hangs, 0 stays put
 const BEND = [[/grass|pinks|fern|flower$|tall/, 1, 1], [/coral|pot$|mushroom/, 1, .35], [/lantern|bell$|hanging|washing/, -1, 1], [/ring/, -1, .5]]
 const thing = (n, x, y, f) => { const k = n.includes('hanging') ? [0, -1, 1] : BEND.find(q => q[0].test(n)); return { n, x, y, f, a: 0, v: 0, bend: k?.[1] ?? 0, soft: k?.[2] ?? 0, hop: 0, hv: 0 } }
+const HAND = [[1, 3, 5, 4, .85], [1, 0, 1, 3, .85], [3, -1, 1, 4, .85], [5, 0, 1, 3, .85], [-1, 3, 2, 2, .85], [-2, -2, 10, 10, .10]]
 function bake(lv) {
   const { rows, set } = lv, H = rows.length, W = rows[0].length, look = LOOK[set.land], at = (x, y) => x < 0 || x >= W || y < 0 ? '#' : y >= H ? (rows[0][x] === '#' ? '#' : '.') : rows[H - 1 - y][x], rock = (x, y) => at(x, y) === '#'
   const c = mk(W * T, H * T), x2 = c.getContext('2d'), Y = h => (H - h) * T, ground = IMG[look.dir ? look.dir + '/ground' : 'ground'], inside = IMG[look.dir ? look.dir + '/inside' : 'inside'], b = { c, W, H, Y, at, rock, lights: [], things: [], fires: [], birds: [], vines: [], lines: [], set, look, land: set.land }
@@ -17,6 +18,8 @@ function bake(lv) {
     if (deep) x2.drawImage(inside, k * T, 0, T, 42, x * T, Y(h + 1) - 12, T, 42); else x2.drawImage(ground, k * T, m * 42, T, 42, x * T, Y(h + 1) - 12, T, 42)
     if (set.land === 'town' && m === 15 && ['1,1', '3,1', '0,3', '2,3'].includes(x % 4 + ',' + h % 4)) b.lights.push([x * T + 12, Y(h) - 6, 44, GOLD, .55])
   }
+  for (const [l, r, h] of set.hung ?? []) for (const q of [l * T + 7, (r + 1) * T - 8]) { let u = h; const c = Math.floor(q / T); while (u < H && !rock(c, u)) u++; const sky = u >= H, from = sky ? 0 : Y(u) - 6; x2.fillStyle = sky ? 'rgba(255,255,255,.42)' : '#1a1424'; x2.fillRect(q, from, sky ? 1 : 3, Y(h) - 6 - from); if (!sky) { x2.fillStyle = '#a88458'; x2.fillRect(q + 1, from, 1, Y(h) - 6 - from) } } // hanging rocks hang from something too
+  for (const [x, y] of find('+')) { const s = rock(x + 1, y) ? 1 : -1, X = s > 0 ? (x + 1) * T : x * T - 1; for (const [dx, dy] of [[4, 5], [8, 15]]) for (const [px, py, w, h, a] of HAND) { x2.fillStyle = `rgba(255,252,240,${a})`; x2.fillRect(s > 0 ? X + dx + px - 2 : X - dx - px - w + 3, Y(y + 1) + dy + py - 4, w, h) } } // chalk hands on a good spot
   for (const [x, y] of find('N')) x2.drawImage(IMG.net, 0, 0, 32, 24, x * T - 4, Y(y + 1), 32, 24)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === 'P' && at(x - 1, y) !== 'P') { let e = x; while (at(e + 1, y) === 'P') e++; for (let q = x; q <= e; q += 2) b.things.push(thing('props/plank_crumble', (q + 1) * T, Y(y + 1), 0)) }
   for (const [n, x, h, f] of set.props) if (n.includes('gull')) b.birds.push({ kind: 'gull', x: x * T + 12, y: Y(h) + 2, d: n.endsWith('L') ? 'L' : 'R', f: f || 0 }); else b.things.push(thing(n, x * T + 12, Y(h), f || 0))
@@ -26,7 +29,7 @@ function bake(lv) {
   for (const [x, y] of find('M')) { b.things.push(thing('props/bottle_spin', x * T + 12, Y(y) - 3, x)); b.lights.push([x * T + 12, Y(y) - 14, 40, COOL, .5]) }
   b.pools = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === '~' && at(x, y + 1) !== '~' && at(x - 1, y) !== '~') { let e = x; while (at(e + 1, y) === '~') e++; let lo = y; while (at(x, lo - 1) === '~') lo--; b.pools.push([x, e, y, lo]) }
   // ---- planting: small growth on top, trailing growth underneath, and lines strung between
-  const busy = new Set([...set.props, ...(set.hang ?? [])].map(([, x, h]) => x + ',' + h)); for (const [x, y] of find('ABCFMNO12IZ')) for (const q of [-1, 0, 1]) busy.add(x + q + ',' + y)
+  const busy = new Set([...set.props, ...(set.hang ?? [])].map(([, x, h]) => x + ',' + h)); for (const [x, y] of find('ABCFMNO12IZ+')) for (const q of [-1, 0, 1]) busy.add(x + q + ',' + y)
   const EXTRA = { sea: [['props/grass_a', .16], ['props/grass_b', .30], ['props/sea_pinks', .36]], wreck: [['lands/wreck/coral', .05]], town: [['lands/town/flower_pot', .07]], glass: [['lands/glass/fern', .08], ['lands/glass/tall_flower', .15], ['lands/glass/mushroom', .19]] }[set.land], under = []
   for (let h = 1; h < H; h++) for (let x = 0; x < W; x++) {
     if (rock(x, h - 1) && at(x, h) === '.' && !busy.has(x + ',' + h)) { const q = spot(x, h, 3), e = EXTRA.find(([, p]) => q < p); if (e && at(x, h + 1) !== '#') b.things.push(thing(e[0], x * T + 12 + spot(x, h, 5) * 8 - 4, Y(h), spot(x, h, 4) * 24 | 0)); else if (set.land === 'town' && q > .955) b.birds.push({ kind: 'sparrow', x: x * T + 12, y: Y(h) + 1, d: q > .97 ? 'L' : 'R', f: x }); else if (set.land === 'wreck' && q > .965) b.birds.push({ kind: 'crab', x: x * T + 12, y: Y(h) + 1, d: 'R', f: x, home: x * T + 12 }) }
@@ -49,4 +52,4 @@ function bake(lv) {
   }
   b.G = PX.world(rows); b.run = { keys: lv.keys, n: lv.keys.length / 4, end: WAIT + lv.keys.length / 240 + OUTRO }; return b
 }
-const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12I'.includes(k) ? '#e8f4ff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }
+const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12I'.includes(k) ? '#e8f4ff' : k === '+' ? '#fff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }

@@ -1,5 +1,6 @@
 [
-  {"id": "rope", "name": "The rope", "does": "Anchor, swing, reel in", "together": "One is the anchor, the other is the swing", "art": "-", "code": "ready in lib/physics.mjs"},
+  {"id": "rope", "name": "The rope", "does": "Anchor, swing, pull in", "together": "One is the anchor, the other is the swing", "art": "-", "code": "ready in lib/physics.mjs"},
+  {"id": "wall", "letter": "+", "name": "Rock wall", "does": "Cling to it for 2.5 seconds, then your hands slip. The letter marks a good spot with chalk, but any rock works", "together": "One clings, the other swings from them. Or one climbs over the top and pulls the other up", "art": "drawn in code", "code": "ready in lib/physics.mjs"},
   {"id": "swing-rope", "letter": "I", "name": "Swing rope", "does": "A rope hung from a beam, with two knots. Grab it, swing, and jump off", "together": "You both ride it at once, and leap together", "art": "ready", "code": "ready in lib/physics.mjs"},
   {"id": "net", "letter": "N", "name": "Net", "does": "Hold on to a wall for a short time", "together": "Take turns resting", "art": "ready", "code": "ready in lib/physics.mjs"},
   {"id": "lift", "letter": "L", "name": "Lift", "does": "Comes when you stand beside it", "together": "One rides up and reels in the other", "art": "ready", "code": "to do"},

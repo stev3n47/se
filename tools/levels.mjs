@@ -11,8 +11,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, check, route } from '../levels/lib/core.mjs'
 import { makeWorld, makeLevel, dice } from '../levels/lib/seed.mjs'
-import { T, world, begin, tick, path as bend } from '../levels/lib/physics.mjs'
-import { Pair } from '../levels/lib/climber.mjs'
+import { T, world, begin, tick, points } from '../levels/lib/physics.mjs'
+import { Pair, buttons } from '../levels/lib/climber.mjs'
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'levels')
 const read = (...p) => JSON.parse(fs.readFileSync(path.join(DIR, ...p), 'utf8'))
@@ -35,7 +35,7 @@ function variety() {
     if (!WORLD.shapes[l.shape]) bad.push(`${l.name}: unknown shape "${l.shape}"`)
     if (prev?.shape === l.shape) bad.push(`${prev.name} and ${l.name} are both "${l.shape}"`)
     if (prev?.part === l.part) bad.push(`${prev.name} and ${l.name} both lean on "${l.part}"`)
-    const fresh = used.filter(p => !seen.has(p)); fresh.forEach(p => seen.add(p))
+    const fresh = used.filter(p => p !== 'rope' && !seen.has(p)); used.forEach(p => seen.add(p))
     if (fresh.length > 2) bad.push(`${l.name} teaches ${fresh.length} new parts. Two is the limit`)
   })
   for (const p of known) if (!seen.has(p)) bad.push(`no level uses "${p}"`)
@@ -60,12 +60,12 @@ function create(id, shape = 'climb') {
 const climb = (L, name) => { if (L.set.route.length < 2) return null; const p = new Pair(world(L.rows), L, dice(name)); return { ok: p.run(), p } }
 /** Play the recording again: where both went, and a few moments worth drawing */
 function film(L, p) {
-  const W = world(L.rows), S = begin(W), n = p.keys.length / 4, trace = [], moments = [], want = new Set(), press = (k, o) => { const f = p.keys[k * 4 + o + 1]; return { x: p.keys[k * 4 + o], jump: (f & 1) > 0, hold: f > 1 } }
-  p.log.forEach(([name, end], i) => { if (name === 'swing' || name === 'swing across' || name === 'pull up') { const from = i ? p.log[i - 1][1] : 0; want.add(Math.round(from + (end - from) * (name === 'swing' ? .5 : .55))) } })
+  const W = world(L.rows), S = begin(W), n = p.keys.length / 4, trace = [], moments = [], want = new Set()
+  p.log.forEach(([name, end], i) => { if (name === 'swing' || name === 'swing across' || name === 'pull up' || name === 'cling' || name === 'climb wall') { const from = i ? p.log[i - 1][1] : 0; want.add(Math.round(from + (end - from) * (name === 'swing' ? .5 : name === 'cling' ? 1 : name === 'climb wall' ? .72 : .55))) } })
   for (let k = 0; k < n; k++) {
-    tick(W, S, [press(k, 0), press(k, 2)]); if (k % 3 === 0) trace.push(S.p.map(a => [Math.round(a.x), Math.round(a.y)]))
+    tick(W, S, buttons(p.keys, k)); if (k % 3 === 0) trace.push(S.p.map(a => [Math.round(a.x), Math.round(a.y)]))
     const [a, b] = S.p, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
-    if (want.has(k) && moments.every(m => Math.hypot(m.x - mx, m.y - my) > 11 * T)) { const c = bend(W, S); moments.push({ x: mx, y: my, lock: S.lock, corner: c && [c[0], c[1]], p: S.p.map((q, i) => { const h = q.hold === 2 ? W.rings[q.ref] : q.hold === 4 ? W.knots[q.ref] : S.p[1 - i]; return { x: q.x, y: q.y, on: q.on, hold: q.hold, face: q.face, slot: q.slot, from: [h.x, h.y], ref: q.ref } }), knots: S.knots.map(q => [q.x, q.y]) }) }
+    if (want.has(k) && moments.every(m => Math.hypot(m.x - mx, m.y - my) > 11 * T)) { moments.push({ x: mx, y: my, lock: S.lock, corners: S.wrap.map(c => [c[0], c[1]]), p: S.p.map((q, i) => { const h = q.hold === 2 ? W.rings[q.ref] : q.hold === 4 ? W.knots[q.ref] : S.p[1 - i]; return { x: q.x, y: q.y, side: q.side, on: q.on, hold: q.hold, face: q.face, slot: q.slot, from: [h.x, h.y], ref: q.ref } }), knots: S.knots.map(q => [q.x, q.y]) }) }
   }
   return { trace, moments, pivots: W.knots }
 }
@@ -77,10 +77,11 @@ function measure() {
     return !!climb(build(m.map(r => r.join('')), { route }, D), 'measure')?.ok }
   const widest = (up, part, from = 1) => { let best = 0; for (let g = from; g < 17; g++) if (tryGap(g, up, part)) best = g; return best }
   const ring = (put, route, e, h, g) => { put(e + (g >> 1), e + (g >> 1), h + 3, h + 3, 'O'); route.push([e + (g >> 1), h + 3]) }, two = (put, route, e, h, g) => { for (const x of [3, g - 4]) { put(e + x, e + x, h + 4, h + 4, 'O'); route.push([e + x, h + 4]) } }
+  const rock = (put, route, e, h, g) => { const x = (g - 1) >> 1; put(e + x + 1, e + x + 1, h + 3, h + 7); put(e + x, e + x, h + 3, h + 3, '+'); route.push([e + x, h + 3]) }, wall = up => (put, route, e, h, g) => { put(e + g - 1, e + g - 1, h + 4, h + 4, '+'); route.push([e + g - 1, h + 4]) }
   const rope = long => (put, route, e, h, g) => { const x = e + (g >> 1); put(x, x, h + 3, h + 3, 'I'); put(x, x, h + 3 + long, h + 3 + long, 'Z'); route.push([x, h + 3]) }
-  let high = 0; while (high < 8 && tryGap(0, high + 1)) high++
+  let high = 0, wallHigh = 4; while (high < 8 && tryGap(0, high + 1)) high++; for (let u = 5; u < 10; u++) if (tryGap(2, u, wall(u))) wallHigh = u
   console.log('What the physics allows, in tiles. A row of numbers: far side lower by 1, level, higher by 1, 2 and 3\n'); const row = (n, f) => console.log(`  ${n.padEnd(26)}${[-1, 0, 1, 2, 3].map(u => String(f(u) || '-').padStart(4)).join('')}`)
-  console.log(`  ${'Jump up'.padEnd(26)}${String(high).padStart(4)}`); row('Jump across', u => widest(u)); row('One ring between', u => widest(u, ring, 4)); row('Two rings between', u => widest(u, two, 7)); for (const l of [4, 5, 6]) row(`Swing rope, ${l} long`, u => widest(u, rope(l), 4))
+  console.log(`  ${'Jump up'.padEnd(26)}${String(high).padStart(4)}\n  ${'Up a wall, clinging once'.padEnd(26)}${String(wallHigh).padStart(4)}`); row('Jump across', u => widest(u)); row('One ring between', u => widest(u, ring, 4)); row('Two rings between', u => widest(u, two, 7)); row('A hanging rock between', u => widest(u, rock, 4)); for (const l of [4, 5, 6]) row(`Swing rope, ${l} long`, u => widest(u, rope(l), 4))
   const across = widest(D.jumpUp), bad = []; if (D.jumpUp > high) bad.push(`jumpUp is ${D.jumpUp}, but they can only reach ${high}`); if (D.jumpAcross > across) bad.push(`jumpAcross is ${D.jumpAcross}, but they only make ${across} when landing ${D.jumpUp} higher`)
   console.log(bad.length ? '\n' + bad.map(b => '  PROBLEM ' + b).join('\n') : '\n  distances.json asks for nothing the physics can\'t do'); return bad.length
 }

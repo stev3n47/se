@@ -99,11 +99,19 @@ for h in range(H):  # wooden beams, hung from the rock above or from the sky
         for q in (X + 7, X2 - 8):
             up = next((k for k in range(h + 1, H) if rock(q // T, k)), None); D.line((q, Y(up) - 6 if up else 0, q, y), fill=(168, 132, 88) if up else (235, 240, 245), width=2 if up else 1)
         D.rectangle((X - 1, y - 1, X2 + 1, y + 10), fill=INK); D.rectangle((X, y, X2, y + 8), fill=(138, 90, 60)); D.rectangle((X, y, X2, y + 2), fill=(184, 132, 90))
+for l, r, h in S.get('hung', []):  # hanging rocks
+    for q in (l * T + 7, (r + 1) * T - 8): up = next((k for k in range(h, H) if rock(q // T, k)), None); D.line((q, Y(up) - 6 if up else 0, q, Y(h) - 6), fill=(168, 132, 88) if up else (235, 240, 245), width=2 if up else 1)
+for h in range(H):  # chalk hands on the good spots to cling to
+    for x in range(W):
+        if at(x, h) != '+': continue
+        s = 1 if rock(x + 1, h) else -1; X = (x + 1) * T if s > 0 else x * T - 1
+        for dx, dy in ((4, 5), (8, 15)):
+            for px, py, w, k in ((1, 3, 5, 4), (1, 0, 1, 3), (3, -1, 1, 4), (5, 0, 1, 3), (-1, 3, 2, 2)): u = X + dx + px - 2 if s > 0 else X - dx - px - w + 3; v = Y(h + 1) + dy + py - 4; D.rectangle((u, v, u + w - 1, v + k - 1), fill=(244, 240, 228))
 net, plank = art('tiles/net.png'), 'plank_crumble'
 for h in range(H):
     for x in range(W):
         if at(x, h) == 'N': stamp(net.crop((0, 0, 32, 24)), x * T - 4, Y(h + 1))
-busy = {(x, H - 1 - r) for r, row in enumerate(G) for x, c in enumerate(row) if c in 'ABCFM'}
+busy = {(x, H - 1 - r) for r, row in enumerate(G) for x, c in enumerate(row) if c in 'ABCFM+'}
 for n in NODES:
     if n['type'] != 'ledge' or n['x1'] - n['x0'] < 2: continue
     for x in (n['x0'], n['x1']):
@@ -182,11 +190,14 @@ for m in MOMENTS:  # what the two of them were really doing, frozen
         elif q['hold'] == 2: f = f'hang_{d}_0'; h = TOP(n, f); x, y = q['from'][0] - h[0], q['from'][1] + 3 - h[1]
         elif q['hold'] == 4:
             v, k = data['pivots'][q['ref']], m['knots'][q['ref']]; r = (k[0] - v['x']) / v['r']; f = f"swing_{d}_{max(0, min(8, round(4 + r * 6 * (1 if d == 'R' else -1))))}"; h = TOP(n, f); u = 1 - q['slot'] * 30 / v['r']; x, y = v['x'] + (k[0] - v['x']) * u - h[0], v['y'] + (k[1] - v['y']) * u - h[1]
-        elif hung: c = m['corner'] or (o['x'], o['y'] - 20); r = (x - c[0]) / (hypot(x - c[0], y - 20 - c[1]) or 1); f = f"swing_{d}_{max(0, min(8, round(4 + r * 6 * (1 if d == 'R' else -1))))}"
+        elif q['hold'] == 5: f = f"grip_{'R' if q['side'] > 0 else 'L'}_0"; x -= q['side'] * 4
+        elif hung: c = (m['corners'][-1 if i else 0] if m['corners'] else (o['x'], o['y'] - 20)); r = (x - c[0]) / (hypot(x - c[0], y - 20 - c[1]) or 1); f = f"swing_{d}_{max(0, min(8, round(4 + r * 6 * (1 if d == 'R' else -1))))}"
         else: f = f'idle_{d}_2' if q['on'] else f'apex_{d}_0'
         r = TOP(n, f) if hung else tie(n, f); spots.append((n, f, x, y, (x + r[0], y + r[1])))
     D = ImageDraw.Draw(im); (_, _, _, _, p), (_, _, _, _, q) = spots
-    if m['corner'] and m['lock']: c = m['corner']; rope(p, c, 1); rope(c, q, 1)
+    if m['corners']:
+        way = [p, *m['corners'], q]
+        for a, b in zip(way, way[1:]): rope(a, b, 1)
     else: rope(p, q, m['lock'] or min(150, hypot(q[0] - p[0], q[1] - p[1]) + 16))
     for n, f, x, y, _ in reversed(spots): climber(n, f, round(x), round(y))
 D = ImageDraw.Draw(im)

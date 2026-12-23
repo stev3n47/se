@@ -75,21 +75,22 @@ The Android can do more, so if it works on the iPhone it should work on both. Th
 
 **Hold the phone upright.** Put a square game view on top and the buttons below it. Your thumbs never cover the rope, a climbing game suits a tall screen, and you don't need full screen or rotation lock. Show the same square view on the laptop, so every level works everywhere. This layout is my judgment, so test it with boxes.
 
-### Cut the controls to three actions
+### Cut the controls to four actions
 
-The original has separate buttons for anchoring and grabbing. **Merge them into one Hold button:** on the ground it anchors you, and on a wall it grips.
+The original has separate buttons for anchoring, grabbing and pulling the rope ([Magic Game World](https://www.magicgameworld.com/controls-for-bread-fred/)). **Merge the first two into one Hold button:** on the ground it anchors you, and on a wall it grips. **Keep Pull as its own button,** so one thumb can haul your partner up without pressing two things at once.
 
 | Action | Phone | Controller |
 |---|---|---|
 | Move | Left thumb: left / right | Stick or D-pad |
 | Jump | Right thumb: big button | Bottom face button |
 | Hold | Right thumb: big button | Trigger |
+| Pull | Right thumb: smaller button above Hold. It lights up when your partner is hanging from you | Right face button |
 
 Add one small extra button for a "3, 2, 1" countdown, for when you aren't talking. Make touch buttons larger than they look, and make timing more forgiving than you would for a controller.
 
 Controllers can also work with phones, since current mobile browsers support them. A page only sees one after a button is pressed ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API)). Test yours on both phones.
 
-**If you ever share a keyboard,** don't copy the original's layout of WASD plus E and arrows plus Ctrl ([Magic Game World](https://www.magicgameworld.com/controls-for-bread-fred/)). In a browser, Ctrl+W closes the tab (general knowledge, not from a source). Use W to jump and S to hold for one player, and Up and Down for the other. Many keyboards also miss some three-key combinations ([Microsoft](https://www.microsoft.com/applied-sciences/projects/anti-ghosting-faq)).
+**If you ever share a keyboard,** don't copy the original's layout of WASD plus E and arrows plus Ctrl ([Magic Game World](https://www.magicgameworld.com/controls-for-bread-fred/)). In a browser, Ctrl+W closes the tab (general knowledge, not from a source). Use W to jump, S to hold and E to pull for one player, and Up, Down and the period key for the other. Many keyboards also miss some three-key combinations ([Microsoft](https://www.microsoft.com/applied-sciences/projects/anti-ghosting-faq)).
 
 ## Design: instant buttons, a rope with weight, quiet menus
 
@@ -161,7 +162,7 @@ Tell your assistant to use exactly **Phaser 4.3.0**, released 10 December 2026 (
 
 **This part is now written:** [`physics.md`](physics.md) explains it, and the code is [`../levels/lib/physics.mjs`](../levels/lib/physics.mjs). Import it into the game rather than writing it again.
 
-**It uses no physics library.** Their standard rope joints limit the straight-line distance between two bodies, so bending around ledges would need custom code anyway. Ours bends over one ledge corner, which is all the levels need. No source found explains how Bread & Fred's own rope works.
+**It uses no physics library.** Their standard rope joints limit the straight-line distance between two bodies, so bending around ledges would need custom code anyway. Ours bends around every corner it touches. No source found explains how Bread & Fred's own rope works.
 
 **The movement is by hand too**, so it can be forgiving. Celeste, for example, still allows a jump just after you leave a ledge ([Maddy Thorson](https://www.maddymakesgames.com/articles/celeste_and_forgiveness/index.html)), and so does ours. No write-up was found combining this style with a two-player rope, so your own hands are the real test.
 
@@ -182,7 +183,7 @@ Spelunky's creator advises getting a game playable from start to finish before p
 **Phase 0: Play first.** Try the original's free demo ([Steam](https://store.steampowered.com/app/1607680/Bread__Fred/)) or Rope for Two together.
 *Go* if falling makes you both laugh. *Stop* if one of you hates losing height, and pick a gentler idea.
 
-**Phase 1: Rope toy, on both phones.** Two boxes, one rope, one square screen with a ring, a swing rope and a net. Import `levels/lib/physics.mjs` and draw what it says. Add touch buttons, controller support, and sliders for the numbers in `FEEL`. When you like it, copy the numbers back into the file. There is no online yet, so share one phone: one of you uses the touch buttons and the other a controller connected to it. Try this on each phone, since Phaser 4 was not checked on a real iPhone. Build in the instant button response and the camera from the design section now, because they decide how the rope feels.
+**Phase 1: Rope toy, on both phones.** Two boxes, one rope, one square screen with a ring, a swing rope, a net, a tall wall to cling to and a ledge to be pulled up onto. Import `levels/lib/physics.mjs` and draw what it says. Add touch buttons, controller support, and sliders for the numbers in `FEEL`. When you like it, copy the numbers back into the file. There is no online yet, so share one phone: one of you uses the touch buttons and the other a controller connected to it. Try this on each phone, since Phaser 4 was not checked on a real iPhone. Build in the instant button response and the camera from the design section now, because they decide how the rope feels.
 *Go* if you can both launch and rescue on purpose, including by touch, and you both want another round. *Stop* if tuning doesn't make it fun, because art won't save it. If only touch fails, make phones controller-only.
 
 **Phase 2: Online room.** Connect the toy between the iPhone and the Android. Test on the same Wi-Fi, then with one of you on mobile data. Lock a phone mid-swing and check that it recovers. Make the Start, Room and Pause screens here, still plain.

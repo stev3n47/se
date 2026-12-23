@@ -23,6 +23,11 @@ export function build(rows, set, D) {
   }
   for (const c in RINGS) for (const [x, y] of find(c)) nodes.push({ type: 'ring', x0: x, x1: x, h: y, owner: RINGS[c] })
   for (const [x, y] of find('I')) nodes.push({ type: 'knot', x0: x, x1: x, h: y })
+  for (const [x, y] of find('+')) { // a chalk mark: a good place to cling to the rock beside it. low and top are the ends of that rock
+    const side = solid(x + 1, y) ? 1 : solid(x - 1, y) ? -1 : 0; if (!side) continue
+    let foot = y, top = y; while (foot > 0 && solid(x + side, foot - 1)) foot--; while (top < H && solid(x + side, top + 1)) top++
+    nodes.push({ type: 'wall', x0: x, x1: x, h: y, side, foot, top: top + 1 })
+  }
   for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (at(x, y) === 'N' && at(x, y - 1) !== 'N') {
     let t = y; while (at(x, t + 1) === 'N') t++
     nodes.push({ type: 'net', x0: x, x1: x, h: t, low: y })
@@ -68,8 +73,15 @@ export function move(L, a, b) {
     const dx = g ? gap + 1 : 0, p = b.x0 > a.x1 ? a.x1 : b.x0 < a.x0 ? a.x0 : b.x0
     if (dx > (b.type === 'knot' ? D.ropeReach : D.jumpAcross) || r < 1 || r > D.ringReach || (b.low ?? 0) > top) return null
     if (b.type === 'knot') return L.clear(p, b.x0, top - 2 < a.h ? a.h : top - 2, top) ? { kind: 'reach', gap: Math.max(0, dx - 1), up: r } : null
-    return L.clear(p, p, a.h, top) && L.clear(p, b.x0, top - 2 < a.h ? a.h : top - 2, top) ? { kind: b.type === 'net' ? 'grip' : 'reach', gap: Math.max(0, dx - 1), up: r } : null
+    return L.clear(p, p, a.h, top) && L.clear(p, b.x0, top - 2 < a.h ? a.h : top - 2, top) ? { kind: b.type === 'net' ? 'grip' : b.type === 'wall' ? 'latch' : 'reach', gap: Math.max(0, dx - 1), up: r } : null
   }
+  if (a.type === 'wall') {
+    if (b.type !== 'ledge') return null
+    if (b.h === a.top && (a.side > 0 ? b.x0 === a.x0 + 1 : b.x1 === a.x0 - 1)) return up <= D.wallUp && L.clear(a.x0, a.x0, a.h, b.h + D.headroom - 1) ? { kind: 'climb', gap: 0, up } : null
+    // or your partner swings across below you, under the end of a hanging rock
+    return a.foot === a.h && g && gap <= D.wallToLedge && up <= -2 && up >= -7 && L.clear(...g, Math.max(low(a.h), 0), a.h - 1) ? { kind: 'land', gap, up } : null
+  }
+  if (b.type === 'wall' && a.type !== 'ledge') return null
   if (a.type === 'knot') return b.type === 'ledge' && g && gap <= D.ropeToLedge && up <= 0 && up >= -7 && L.clear(...g, a.h - 2, a.h) ? { kind: 'swing', gap, up } : null
   if (b.type === 'knot') return null
   if (b.type === 'ledge') {
@@ -152,7 +164,7 @@ export function check(L, letters) {
   const r = route(L); bad.push(...r.bad)
   const s = r.steps, n = k => s.filter(m => m.kind === k).length, max = a => a.length ? Math.max(...a) : 0
   const falls = s.filter(m => m.fall).map(m => m.fall).sort((a, b) => a - b)
-  tell.push(`${L.W} x ${L.H} tiles, ${s.length} moves on the main route: ${n('jump')} jumps, ${n('swing')} swings, ${n('reach') + n('hold') + n('land')} on rings${n('grip') ? `, ${n('grip')} nets` : ''}`)
+  tell.push(`${L.W} x ${L.H} tiles, ${s.length} moves on the main route: ${n('jump')} jumps, ${n('swing')} swings, ${s.filter(m => m.a.type === 'ring' || m.b.type === 'ring').length} on rings${n('grip') ? `, ${n('grip')} nets` : ''}${n('latch') ? `, ${n('latch')} walls to cling to` : ''}`)
   tell.push(`${C.length + 1} campfires, ${M.length} bottles${hidden ? `, ${hidden} found only by falling` : ''}`)
   tell.push(`longest fall ${max(falls)}${falls.length ? `, usual fall ${falls[falls.length >> 1]}` : ''}${s.some(m => m.wet) ? `, a splash costs up to ${max(s.map(m => m.redo))} moves` : ''}`)
   if (max(falls) > 20) bad.push(`a miss can cost ${max(falls)} tiles. Keep it under 20`)

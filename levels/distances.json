@@ -9,5 +9,8 @@
   "ringToLedge": 4,
   "ropeReach": 5,
   "ropeToLedge": 6,
+  "wallReach": 4,
+  "wallUp": 1,
+  "wallToLedge": 6,
   "headroom": 3
 }

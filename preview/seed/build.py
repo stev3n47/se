@@ -14,7 +14,7 @@ def wrap(n):  # each file of the game keeps its own names
     t = open(f'{R}/levels/lib/{n}.mjs').read(); out = re.findall(r'^export (?:const|function|class) (\w+)', t, flags=re.M)
     t = re.sub(r"^import \{(.*?)\} from '\./(\w+)\.mjs'.*$", lambda m: 'const {' + m[1].replace(' as ', ': ') + '} = ' + m[2], t, flags=re.M)
     return f'const {n} = (() => {{\n' + re.sub(r'^export ', '', t, flags=re.M) + f'\nreturn {{ {", ".join(out)} }}\n}})()\n'
-code = 'function library() {\n' + ''.join(wrap(n) for n in ('core', 'physics', 'climber', 'seed')) + 'return { core, physics, seed }\n}\nconst LIB = library(), { makeWorld, tidyWord, dice } = LIB.seed\n'
+code = 'function library() {\n' + ''.join(wrap(n) for n in ('core', 'physics', 'climber', 'seed')) + 'return { core, physics, climber, seed }\n}\nconst LIB = library(), { makeWorld, tidyWord, dice } = LIB.seed\n'
 page = open(os.path.dirname(os.path.abspath(__file__)) + '/template.html').read(); small = lambda o: json.dumps(o, separators=(',', ':'))
 here = os.path.dirname(os.path.abspath(__file__)); parts = ''.join(open(f'{here}/{n}.js').read() + '\n' for n in ('base', 'climb', 'bake', 'sound', 'life', 'draw', 'page'))
 for k, v in (('/*CODE*/', code), ('/*PARTS*/', parts), ('/*ART*/', small({k: uri(p) for k, p in art.items()})), ('/*SHEET*/', small({n: sheet[n] for n in names})), ('/*ANIM*/', small(anim)), ('/*DIST*/', small(json.load(open(R + '/levels/distances.json'))))): page = page.replace(k, v, 1)

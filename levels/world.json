@@ -21,9 +21,10 @@
           "shape": "climb",
           "part": "rope",
           "also": [
-            "ring"
+            "ring",
+            "wall"
           ],
-          "idea": "Hold a ring while your partner swings underneath",
+          "idea": "Hold a ring while your partner swings, cling to a wall, pull each other up",
           "status": "draft map"
         },
         {

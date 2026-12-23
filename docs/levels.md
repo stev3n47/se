@@ -4,7 +4,7 @@ Seven levels and 56 screens, from the beach to the lighthouse. Later worlds are 
 
 | Level | Shape | Main idea | Size in tiles |
 |---|---|---|---|
-| 1. Tide Line | **Climb** | The rope: anchor, swing, reel in | 24 x 128 |
+| 1. Tide Line | **Climb** | The rope: anchor, swing, cling, pull in | 24 x 128 |
 | 2. The Nets | **Open:** three jobs in any order | Gripping walls, riding lifts | 48 x 64 |
 | 3. Gull Ledges | **Climb** | Things that break, holding on in mid-air | 24 x 128 |
 | 4. The Arch | **Crossing:** sideways over open water | Rings that belong to one of you | 128 x 32 |
@@ -26,7 +26,7 @@ These are design choices to test, not facts.
 4. **A miss costs about one screen at most.** Over rock you land on a lower ledge. Over water you splash and restart from the last campfire.
 5. **You never lose a whole level.** Lighting the last campfire closes the level below you.
 6. **Nobody waits.** Lifts come when you stand beside them. No gusts, and no timers on the main route.
-7. **Hanging from an anchored partner refills your grip,** so the rope is always a way to rest.
+7. **Hanging from an anchored partner rests your hands,** so the rope is always a way to get your grip back.
 8. **Three bottles per level:** one near the route, one off to the side, and, from Level 4 on, one you can only find by falling.
 
 ## Distances
@@ -42,6 +42,7 @@ These come from the game's own [physics](physics.md), with a little room to spar
 | Swing from one ring to the next, or to a ledge | 4 tiles |
 | Jump to a swing rope | 5 tiles |
 | Leap from a swing rope to a ledge | 6 tiles |
+| Up a wall, with one cling | 5 tiles |
 
 **Every swing has something to hang from:** a ring, a swing rope, a net, or a partner who is standing and holding. When you've played for a while, lower these numbers if a level asks too much of you.
 
@@ -51,7 +52,7 @@ These come from the game's own [physics](physics.md), with a little room to spar
 
 **You learn:** the rope is a tool, not a leash. **Needs:** no new art. Beams are drawn in code. **Map:** [`levels/tide-line`](../levels/tide-line)
 
-52 moves on the main route, 12 of them on rings. The test pair climbs it in about 85 seconds without a mistake.
+53 moves on the main route, 12 of them on rings. The test pair climbs it in about 90 seconds without a mistake.
 
 | Screen | What you do together | Longest fall |
 |---|---|---|
@@ -59,7 +60,7 @@ These come from the game's own [physics](physics.md), with a little room to spar
 | 2. Short rope | Ledges far enough apart that one of you has to stop and wait. Campfire at the top | 16 |
 | 3. First swing | Your first ring. One hangs from it, the other swings underneath and across | 15 |
 | 4. The gap | A ring again, going left this time, up to a higher ledge. Campfire at the top | 13 |
-| 5. Pull me up | A ring to a higher ledge. If one of you is left behind, Hold and Jump pulls them up. Campfire at the top | 17 |
+| 5. Pull me up | A wall too high to jump. One of you clings to it, jumps again and gets over the top, then pulls the other one up. Campfire at the top | 17 |
 | 6. There and back | One ring left, a short climb, one ring right. The second bottle is off to the side | 14 |
 | 7. The long one | Campfire first, then the longest ring swing so far | 9 |
 | 8. First light | Easy jumps, the last bottle, and a wide ledge with the final campfire | 14 |
@@ -70,7 +71,7 @@ These come from the game's own [physics](physics.md), with a little room to spar
 
 ## Level 2: The Nets
 
-**You learn:** Hold works on walls too, but not forever. **Needs:** nets and lifts, both already drawn.
+**You learn:** nets give you a fresh grip every time, so you can climb them. Bare rock doesn't. **Needs:** nets and lifts, both already drawn.
 
 An old fishing post around one big yard. The main lift is missing three weights. Find them in any order.
 
@@ -108,7 +109,7 @@ A **plank** breaks a moment after you step on it and returns when you both leave
 
 The far half of the arch fell into the sea long ago, and its stumps are your stepping stones. Some rings have a ribbon. One long ribbon means only player one can hold it. Two short ribbons mean only player two can. The ribbons take each player's vest colour.
 
-23 moves, and 18 of them are on rings. A splash costs 5 moves at most. The test pair crosses it in about 37 seconds.
+23 moves: 15 on rings, 3 swing ropes and 2 jumps. A splash costs 5 moves at most. The test pair crosses it in about 37 seconds.
 
 | Screen | What you do together |
 |---|---|
@@ -178,7 +179,7 @@ Eight one-screen machines. Each door stays open once you solve it, so a fall nev
 
 | Level | New code | New art |
 |---|---|---|
-| 1 | Map loader, campfires, bottles, reel in, falls | None |
+| 1 | Map loader, campfires, bottles, pulling in, clinging, falls | None |
 | 2 | Net grip with a limit, lifts that come to you, returning to the yard | None |
 | 3 | Planks, rings, gull path | None |
 | 4 | Sideways camera, rings with an owner, splash and restart | None |
@@ -186,7 +187,7 @@ Eight one-screen machines. Each door stays open once you solve it, so a fall nev
 | 6 | Linked lifts, pushable crate, doors | Pulley, cables, door |
 | 7 | Ending scene | Night sky, stairs, lamp room |
 
-The rope bends over one ledge corner, which is enough to hang below someone and be pulled up. If a screen seems to need two corners, change the screen.
+The rope bends around any corner, but a bent rope is a shorter rope. Keep pull-ups to one ledge edge, so nobody gets tangled.
 
 ## Finishing a level
 

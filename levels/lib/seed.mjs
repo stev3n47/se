@@ -17,8 +17,8 @@ export const tidyWord = w => w.normalize('NFKC').trim().toLowerCase().replace(/[
 // ---- what each land looks and feels like
 export const LANDS = {
   sea: { name: 'Sea Stack', first: ['Salt', 'Gull', 'Slate', 'Foam', 'Tern', 'Thrift', 'Storm', 'Pebble'], likes: ['rope', 'ring'], sits: ['props/crate', 'props/barrel', 'props/rope_coil', 'props/gull_peck_R', 'props/gull_peck_L'], hangs: ['props/buoy'], grows: ['props/grass_a', 'props/grass_b', 'props/sea_pinks'] },
-  wreck: { name: 'Wreck', first: ['Brass', 'Tar', 'Coral', 'Hollow', 'Bilge', 'Compass', 'Drowned', 'Kelp'], likes: ['net', 'plank'], sits: ['lands/wreck/anchor', 'lands/wreck/chest', 'lands/wreck/helm', 'lands/wreck/coral', 'props/barrel', 'props/crate'], hangs: ['lands/wreck/lantern'], grows: ['lands/wreck/coral'] },
-  town: { name: 'Harbour Town', first: ['Lantern', 'Copper', 'Bell', 'Linen', 'Cinder', 'Marigold', 'Baker\u2019s', 'Velvet'], likes: ['rope', 'plank'], sits: ['lands/town/flower_pot', 'lands/town/chimney', 'lands/town/flower_pot', 'props/crate'], hangs: ['lands/town/paper_lantern', 'lands/town/paper_lantern', 'lands/town/bell'], grows: ['lands/town/flower_pot'] },
+  wreck: { name: 'Wreck', first: ['Brass', 'Tar', 'Coral', 'Hollow', 'Bilge', 'Compass', 'Drowned', 'Kelp'], likes: ['net', 'pillar'], sits: ['lands/wreck/anchor', 'lands/wreck/chest', 'lands/wreck/helm', 'lands/wreck/coral', 'props/barrel', 'props/crate'], hangs: ['lands/wreck/lantern'], grows: ['lands/wreck/coral'] },
+  town: { name: 'Harbour Town', first: ['Lantern', 'Copper', 'Bell', 'Linen', 'Cinder', 'Marigold', 'Baker\u2019s', 'Velvet'], likes: ['rope', 'wall'], sits: ['lands/town/flower_pot', 'lands/town/chimney', 'lands/town/flower_pot', 'props/crate'], hangs: ['lands/town/paper_lantern', 'lands/town/paper_lantern', 'lands/town/bell'], grows: ['lands/town/flower_pot'] },
   glass: { name: 'Glasshouse', first: ['Fern', 'Honey', 'Moss', 'Orchid', 'Dew', 'Clover', 'Lily', 'Thistle'], likes: ['ring', 'net'], sits: ['lands/glass/watering_can', 'lands/glass/mushroom', 'lands/glass/tall_flower', 'lands/glass/fern'], hangs: ['lands/glass/hanging_pot'], grows: ['lands/glass/fern', 'lands/glass/tall_flower', 'lands/glass/mushroom'] }
 }
 export const SHAPES = {
@@ -94,6 +94,19 @@ function attempt(plan, D, d) {
       keep(a + dir, x - dir, lo, y + 2); keep(a, a, cur.h, y + 2); list.forEach(([q, r], i) => { rings.push([q, r]); letters.set(`${q},${r}`, two && hard > .3 ? String((who + i - 1) % 2 + 1) : 'O'); route.push([q, r]); since++; beam(q, t) })
       gaps.push({ n: cur, dir, x0: a + dir, x1: x - dir, low: lo }); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]); go(lay(x0, x0 + wide - 1, h)); return true
     },
+    wall(dir, up) { // too high to jump: cling to the rock, jump again, then pull your partner up
+      if (up < 1) return false
+      const g = d.int(1, 2), tall = 5, wide = d.int(4, 6), a = edge(dir), w = a + dir * (1 + g), n = w - dir, x0 = dir > 0 ? w : w - wide + 1, h = cur.h + tall, y = h - D.wallUp
+      if (y - cur.h > D.wallReach || !fits(x0, x0 + wide - 1, h) || !free(w, w, cur.h - 2, h - 2) || !open(a, n, cur.h, h + HEAD)) return false
+      keep(a, n, cur.h - 1, h + HEAD); const top = lay(x0, x0 + wide - 1, h); every(w, w, cur.h - 2, h - 2, (x, y) => { G[at(x, y)] = 1 }); letters.set(`${n},${y}`, '+')
+      route.push([n, y]); since++; drops.push([Math.min(a + dir, n), Math.max(a + dir, n), cur.h]); go(top, w + dir); return true
+    },
+    pillar(dir, up) { // a hanging rock. One clings to its side while the other swings underneath, then pulls them across
+      const w = d.int(1, 2), g = d.int(4 + w, 6 + (hard > .5 ? 1 : 0)), k = Math.max(1, (g - w) >> 1), a = edge(dir), x = a + dir * (1 + g), wide = d.int(4, 6), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + Math.max(-1, Math.min(1, up)), y = cur.h + 3, t = y + d.int(2, 4), n = a + dir * (1 + k), p = n + dir, q = p + dir * (w - 1), l = Math.min(p, q), r = Math.max(p, q), lo = cur.h - 3
+      if (lo < 1 || t + 2 >= H || !fits(x0, x0 + wide - 1, h) || !free(l, r, y, t) || !open(l - 1, r + 1, t + 1, t + 2) || !open(a + dir, x - dir, lo, y - 1) || !open(a, a, cur.h, y + 2) || !open(a + dir, n, y, y + 2)) return false
+      keep(a + dir, x - dir, lo, y - 1); keep(a, a, cur.h, y + 2); keep(a + dir, n, y, y + 2); every(l, r, y, t, (x, y) => { G[at(x, y)] = 1 }); letters.set(`${n},${y}`, '+'); hangers.push([l, r, t + 1])
+      route.push([n, y]); since++; gaps.push({ n: cur, dir, x0: a + dir, x1: x - dir, low: lo }); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]); go(lay(x0, x0 + wide - 1, h)); return true
+    },
     net(dir, up) {
       if (up < 1) return false
       const g = d.int(1, 2), tall = d.int(4, 5), wide = d.int(4, 5), a = edge(dir), w = a + dir * (1 + g), n = w - dir, x0 = dir > 0 ? w : w - wide + 1, h = cur.h + tall
@@ -108,7 +121,7 @@ function attempt(plan, D, d) {
       keep(a, a, cur.h, cur.h + HEAD + 1); for (const [q, y, from, to] of list) { keep(from + dir, to, y, y + HEAD + 1); go(lay(q, q + 1, y, 2)) } keep(x + dir, s - dir, h, h + HEAD); go(lay(x0, x0 + wide - 1, h)); return true
     }
   }
-  const BAG = ['hop', 'hop', 'rope', 'rope', 'ring', 'ring', ...likes, ...likes, d.pick(['net', 'plank'])]
+  const BAG = ['hop', 'hop', 'rope', 'rope', 'ring', 'ring', 'wall', 'pillar', ...likes, ...likes, d.pick(['net', 'plank'])]
   let before = ''
   const save = dir => ({ G: G.slice(), AIR: AIR.slice(), letters: new Map(letters), n: [route, rings, hangers, spots, gaps, drops].map(l => l.length), cur, since, dir })
   const load = o => { G.set(o.G); AIR.set(o.AIR); letters.clear(); for (const [k, v] of o.letters) letters.set(k, v); [route, rings, hangers, spots, gaps, drops].forEach((l, i) => { l.length = o.n[i] }); cur = o.cur; since = o.since; return o.dir }
@@ -140,7 +153,7 @@ function attempt(plan, D, d) {
     wide(1, 5)
   } else if (plan.shape === 'dive') {
     fill = 2; water = 2; const mid = W >> 1; start(1, 8, H - 9)
-    if (!travel({ x0: 1, x1: mid - 4, lo: 7, hi: H - 8 }, [1, -1], [-4, -1], () => cur.h <= 13, ['hop', 'hop', 'hop', 'rope', 'rope', 'ring', 'ring', 'plank'])) return null
+    if (!travel({ x0: 1, x1: mid - 4, lo: 7, hi: H - 8 }, [1, -1], [-4, -1], () => cur.h <= 13, ['hop', 'hop', 'hop', 'rope', 'rope', 'ring', 'ring', 'pillar', 'plank'])) return null
     if (!travel({ x0: 1, x1: W - 2, lo: 8, hi: 18 }, [1], [-1, 2], () => cur.x0 >= mid + 1)) return null
     if (!travel({ x0: mid + 2, x1: W - 2, lo: 8, hi: H - 7 }, [1, -1], [1, 3], () => cur.h >= H - 13)) return null
     wide(1, 3); wide(-1, 2)
@@ -220,5 +233,5 @@ function attempt(plan, D, d) {
   const pools = new Uint8Array(W * H)
   const rows = () => Array.from({ length: H }, (_, r) => { let s = ''; for (let x = 0, y = H - 1 - r; x < W; x++) { const g = G[at(x, y)]; s += letters.get(`${x},${y}`) ?? (g === 1 ? '#' : g === 2 ? 'P' : y < water || pools[at(x, y)] ? '~' : '.') } return s })
   const flood = nodes => { let any = false; for (const n of nodes) { if (n.type !== 'ledge') continue; const shut = x => x < 0 || x >= W || G[at(x, n.h)] || pools[at(x, n.h)]; if (shut(n.x0 - 1) && shut(n.x1 + 1)) { for (let x = n.x0; x <= n.x1; x++) pools[at(x, n.h)] = 1; any = true } else if (fill) { for (let x = n.x0; x <= n.x1; x++) if (!AIR[at(x, n.h)]) { G[at(x, n.h)] = 1; any = true } } } return any }
-  return { rows, flood, swings: gaps.length, set: { land: plan.land, look: plan.light, screens: [], route, props, hang, lifts: [] } }
+  return { rows, flood, swings: gaps.length, set: { land: plan.land, look: plan.light, screens: [], route, props, hang, hung: hangers, lifts: [] } }
 }

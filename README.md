@@ -30,9 +30,10 @@ Phase 1 of the plan is a rope test: two plain boxes, one rope, one screen, with 
 
 - **Phaser 4.3.0**, with the exact version pinned.
 - **The physics are hand-written** and live in one file with no packages. No physics library.
-- **Every swing hangs from something real:** a ring, a swing rope, a net, or a partner who is holding on.
+- **Every swing hangs from something real:** a ring, a swing rope, or a partner who is anchored or clinging on.
+- **The rope bends around rock** and never cuts through it.
 - **One fixed-step function runs the game.** It takes both players' inputs, so the same code works on one screen and in the online room.
-- **Three actions:** move, jump, hold. Hold anchors on the ground, and in the air it grabs a ring, net or swing rope. Hold and Jump together pull your partner up.
+- **Four actions:** move, jump, hold, pull. Hold anchors on the ground, and in the air it grabs a ring, net, swing rope or, for 2.5 seconds, any rock wall. Pull takes in the rope to bring your partner up.
 - **Phones are held upright,** with a square view of about 390 x 390 pixels on top and the buttons below.
 - **Levels are files, not code.** A level is a folder with a text map, listed in `levels/world.json`.
 - **A word makes a world.** Seeded levels come from `levels/lib/seed.mjs` and pass the same check as the hand-made ones, including the test climb.
