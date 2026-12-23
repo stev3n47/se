@@ -4,6 +4,7 @@
 //   node tools/levels.mjs new <level> [shape]  make a folder with a blank map of the right size
 //   node tools/levels.mjs seed "any words"    show the world a seed makes, and check it
 //   node tools/levels.mjs keep "any words" 3 my-level   save level 3 of that world as files you can edit by hand
+//   node tools/levels.mjs alone <level>        can one player finish with the other's body on the rope? Also takes a seed: alone "any words" 3
 //   node tools/levels.mjs measure              how far the physics lets two climbers jump and swing, next to distances.json
 //   node tools/levels.mjs route <level>        print the route as JSON (tools/draw-level.py uses this)
 import fs from 'node:fs'
@@ -13,6 +14,7 @@ import { build, check, route } from '../levels/lib/core.mjs'
 import { makeWorld, makeLevel, dice } from '../levels/lib/seed.mjs'
 import { T, world, begin, tick, points } from '../levels/lib/physics.mjs'
 import { Pair, buttons } from '../levels/lib/climber.mjs'
+import { alone, danger } from '../levels/lib/lone.mjs'
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'levels')
 const read = (...p) => JSON.parse(fs.readFileSync(path.join(DIR, ...p), 'utf8'))
@@ -99,6 +101,11 @@ else if (cmd === 'seed') {
   fs.writeFileSync(path.join(dir, 'level.json'), '{\n' + Object.entries({ from: `${plan.seed}`, ...r.set }).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n')
   console.log(`saved levels/${name}: ${plan.name}. Edit map.txt, then run: node tools/levels.mjs check ${name}`)
 }
+else if (cmd === 'alone') { // slow: up to a minute for a long level
+  const plan = shape && makeWorld(id).levels[+shape - 1], L = plan ? makeLevel(plan, D) : load(id); let fail = 0
+  for (const me of [0, 1]) { const r = alone(L.rows, L.set, D, me); if (!r.ok) fail++; console.log(`climber ${me + 1} alone with the body: ${r.ok ? `can finish. The run it found takes ${Math.round(r.len / 60)} seconds` : `no way found past move ${r.at} of ${r.of} (${r.kinds}), at ${r.places.map(n => `${n.x0},${n.h}`).join(' > ')}`}`) }
+  process.exit(fail ? 1 : 0)
+}
 else if (cmd === 'measure') process.exit(measure() ? 1 : 0)
 else if (cmd === 'route') {
   const L = load(id), c = climb(L, id), pick = n => ({ type: n.type, x0: n.x0, x1: n.x1, h: n.h, owner: n.owner })
@@ -108,7 +115,7 @@ else if (cmd === 'route') {
   if (!id) { const v = variety(); fail += v.length; console.log(v.length ? 'Variety' : `Variety: ok. ${LEVELS.length} levels planned, ${PARTS.length} parts`); v.forEach(b => console.log('  PROBLEM ' + b)) }
   for (const l of id ? [{ id, name: id }] : LEVELS) {
     if (!fs.existsSync(path.join(DIR, l.id, 'map.txt'))) continue
-    const L = load(l.id), r = check(L, LETTERS); const c = r.bad.length ? null : climb(L, l.id); if (c) { const p = c.p; if (c.ok) { const n = {}; for (const [k] of p.log) if (k !== 'walk') n[k] = (n[k] ?? 0) + 1; r.tell.push(`the test pair climbs it in ${Math.round(p.keys.length / 240)} seconds: ${Object.entries(n).map(([k, v]) => `${v} ${k}`).join(', ')}`) } else r.bad.push(`the test pair gets stuck at ${p.failed.map(f => `${f.type} ${f.x0},${f.h}`).join(' to ')}: ${p.why}`) } fail += r.bad.length
+    const L = load(l.id), r = check(L, LETTERS); const c = r.bad.length ? null : climb(L, l.id); if (c) { const p = c.p; if (c.ok) { const n = {}; for (const [k] of p.log) if (k !== 'walk') n[k] = (n[k] ?? 0) + 1; r.tell.push(`the test pair climbs it in ${Math.round(p.keys.length / 240)} seconds: ${Object.entries(n).map(([k, v]) => `${v} ${k}`).join(', ')}`); const d = danger(L.rows, p.keys); r.tell.push(`if they both slip in mid-air: ${Math.round(d.deadly / d.slips * 100)}% of falls kill one of them, ${Math.round(d.wet / d.slips * 100)}% end in the water`) } else r.bad.push(`the test pair gets stuck at ${p.failed.map(f => `${f.type} ${f.x0},${f.h}`).join(' to ')}: ${p.why}`) } fail += r.bad.length
     console.log(`\n${l.name}: ${r.bad.length ? r.bad.length + ' problem(s)' : 'ok'}`)
     r.tell.forEach(t => console.log('  ' + t)); r.bad.forEach(b => console.log('  PROBLEM ' + b))
   }

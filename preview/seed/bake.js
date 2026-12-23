@@ -50,6 +50,6 @@ function bake(lv) {
     const k = b.back = mk(W * T, H * T), q = k.getContext('2d'); for (let h = 0; h < H; h++) for (let x = 0; x < W; x++) if (on(x, h)) { const m = on(x, h + 1) + 2 * on(x + 1, h) + 4 * on(x, h - 1) + 8 * on(x - 1, h); q.drawImage(ground, (x % 4 + h % 4 * 4) * T, m * 42, T, 42, x * T, Y(h + 1) - 12, T, 42) }
     q.globalCompositeOperation = 'source-atop'; q.fillStyle = hex(look.haze, .66); q.fillRect(0, 0, k.width, k.height); b.backShadow = shade(k)
   }
-  b.G = PX.world(rows); b.run = { keys: lv.keys, n: lv.keys.length / 4, end: WAIT + lv.keys.length / 240 + OUTRO }; return b
+  b.G = PX.world(rows); b.run = { keys: lv.keys, n: lv.keys.length / 4, end: WAIT + lv.keys.length / 240 + OUTRO, start: lv.start, lone: lv.lone }; return b
 }
 const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12I'.includes(k) ? '#e8f4ff' : k === '+' ? '#fff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }

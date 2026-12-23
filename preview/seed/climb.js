@@ -1,11 +1,12 @@
 // ---- the climb. The test pair pressed real buttons to get through this level. Here the same buttons go through the
 // game's own physics again, so every jump, swing and landing on screen is the real thing and nothing follows a drawn line
-const PX = LIB.physics, REST = { x: 0, jump: false, hold: false, pull: false }, WAIT = calm ? .2 : 1.1, OUTRO = 3.2
-const soul = () => ({ x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, d: 'R', f: 'idle_R_0', k: 'idle', t: 0, far: 0, down: 9, a: 0, v: 0, foot: 0, turn: 0, vault: 0, next: '', wait: 0 }), duo = [soul(), soul()], [lead, tail] = duo, body = duo
+const PX = LIB.physics, REST = { x: 0, jump: false, hold: false, pull: false }, STAY = { ...REST, hold: true }, WAIT = calm ? .2 : 1.1, OUTRO = 3.2
+const soul = () => ({ x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, d: 'R', f: 'idle_R_0', k: 'idle', t: 0, far: 0, down: 9, a: 0, v: 0, foot: 0, turn: 0, ko: 0, air: 0, vault: 0, next: '', wait: 0 }), duo = [soul(), soul()], [lead, tail] = duo, body = duo
 let S = null, was = null, tk = 0, pressed = [REST, REST], reel = 0, passed = 0, tugged = 0, calmFor = 99
-const press = (run, k) => k < run.n ? LIB.climber.buttons(run.keys, k) : [REST, REST]
+const press = (run, k) => k < run.n ? LIB.climber.buttons(run.keys, k) : run.lone ? [STAY, STAY] : [REST, REST]
 const mark = () => ({ p: S.p.map(p => [p.x, p.y]), k: S.knots.map(q => [q.x, q.y]) })
-function rewind() { S = PX.begin(cur.G); was = mark(); tk = 0; reel = 0; pressed = [REST, REST]; duo.forEach((m, i) => Object.assign(m, soul(), { x: S.p[i].x, y: S.p[i].y })); ropeReset() }
+const opening = b => b.run.start ? PX.copy(b.run.start) : PX.begin(b.G)
+function rewind() { S = opening(cur); was = mark(); tk = 0; reel = 0; souls.length = 0; pressed = [REST, REST]; duo.forEach((m, i) => Object.assign(m, soul(), { x: S.p[i].x, y: S.p[i].y })); ropeReset() }
 /** catch the physics up with the clock, 60 steps a second, and notice what happened on the way */
 function climb(quiet) {
   const run = cur.run, want = Math.min(run.n + OUTRO * 60, Math.max(0, Math.floor((clock - WAIT) * 60)))
@@ -18,6 +19,9 @@ function climb(quiet) {
     if (reel > 0 && tk - tugged > 13) { tugged = tk; const i = S.p[0].hold === 1 ? 0 : 1, p = S.p[i]; duo[i].v -= 2.2; duo[1 - i].v += 2; puff(p.x, p.y, 1, 26); sfx('rope', .15); buzz(5) } // hand over hand
     S.p.forEach((p, i) => { if (old[i].hold && !p.hold && p.vy < -300 && before[1 - i]) { sfx('launch'); punch = 1; kick.vy += 60; buzz([16, 30, 24]); for (const q of S.p) puff(q.x, q.y, 6, 90); shine(p.x, p.y - 20, 10, ['#fff6dc', '#ffd870', '#ffffff']) } }) // a launch
     S.p.forEach((p, i) => { const o = old[i], m = duo[i]
+      if (!p.on && !p.hold && !p.dead && p.y - p.top > PX.FEEL.deadly * .7) { if (tk % 2) bit(p.x + rnd(-13, 13), p.y - rnd(-6, 44), 0, -rnd(160, 300), .2, '#ffffff', 1, 0, 'spark'); if (tk - passed > 26) { passed = tk; sfx('whoosh') } } // falling too far: the air starts to streak
+      if (p.died) { if (!calm) slow = .16; punch = 1; flash = 0; kick.vy += 190; m.v -= 5; shine(p.x, p.y - 16, 14, ['#ffd870', '#fff6dc', '#ff8aa8']); puff(p.x, p.y, 14, 120); souls.push({ x: p.x, y: p.y - 26, t: 0 }); sfx('ko'); buzz([45, 40, 90]) }
+      if (p.dead && p.on && Math.abs(p.vx) > 24 && tk % 9 === 0) { puff(p.x, p.y, 1, 26); if (tk % 27 === 0) sfx('drag') }
       if (p.land > 60) { const hard = clamp(p.land / 640, .2, 1); m.v -= 3.2 + hard * 4.6; m.down = 0; puff(p.x, p.y, 4 + hard * 9 | 0); kick.vy += 24 + hard * 96; sfx('land', hard); buzz(6 + hard * 12 | 0); nudge(p.x, p.y, 34, p.vx * .5, true) }
       if (o.on && !p.on && p.vy < -200) { m.v += 5; puff(p.x, o.y, 4, 40); sfx('hop') }
       if (o.hold > 1 && !p.hold && p.vy < -100) { m.v += 6; if (!i || S.p[0].hold) sfx('whoosh') }
@@ -38,15 +42,27 @@ function dress(i, dt) {
   const hung = PX.hangs(cur.G, S, i); if (moved) { m.far += Math.abs(x - m.x); m.vx = p.vx; m.vy = p.vy } else m.vx = m.vy = 0
   m.x = x; m.y = y; m.down += dt; if (hung || p.hold > 1) ; else if (p.hold === 1) { if (Math.abs(o.x - p.x) > 8) m.d = o.x > p.x ? 'R' : 'L' } else if (p.on ? Math.abs(p.vx) > 8 : true) m.d = p.face > 0 ? 'R' : 'L'
   m.vault -= dt; let k = m.vault > 0 ? 'grip' : tk > run.n + 8 && p.on ? 'cheer' : p.hold === 1 ? (reel > 0 ? 'haul' : 'brace') : p.hold === 2 ? 'hang' : p.hold === 3 ? 'grip' : p.hold === 5 ? 'cling' : p.hold === 4 || hung ? 'swing' : !p.on && Math.abs(p.vx) > 190 ? 'tumble' : !p.on ? (p.vy < -110 ? 'rise' : p.vy < 110 ? 'apex' : 'fall') : Math.abs(p.vx) > 14 ? 'run' : m.down < .2 ? 'land' : 'idle'
-  if (k !== m.k && !(k in SNAP || p.hold > 1 || m.vault > 0)) { if (k !== m.next) { m.next = k; m.wait = 0 } m.wait += dt; if (m.wait < .05) k = m.k } else m.next = ''
+  const loose = p.dead ? ragdoll(p, o, m, i, x, y, dt) : null; if (loose) k = loose.k
+  if (k !== m.k && !(p.dead || k in SNAP || p.hold > 1 || m.vault > 0)) { if (k !== m.next) { m.next = k; m.wait = 0 } m.wait += dt; if (m.wait < .05) k = m.k } else m.next = ''
   if (k !== m.k) { if (k === 'cheer' && !i) { sfx('cheer'); shine(x, y - 40, 16, ['#ffd870', '#f07ca0', '#7df0c0', '#ffffff']) } m.k = k; m.t = 0 } m.t += dt; let n
   let lean = 0
   if (k === 'run') { n = (m.far / 7.4 | 0) % 12; if ((n === 1 || n === 7) && m.foot !== n) { m.foot = n; if (!i) sfx('step'); puff(x - (m.d === 'R' ? 8 : -8), y, 1, 20) } }
   else if (k === 'swing') { let r; if (p.hold === 4) { const q = cur.G.knots[p.ref]; r = (S.knots[p.ref].x - q.x) / q.r } else { const [ax, ay] = PX.pivot(S, i), an = Math.atan2(x - ax, y - 20 - ay); r = Math.sin(clamp(an, -1.2, 1.2)); lean = -(an - clamp(an, -1.05, 1.05)) } n = clamp(Math.round(4 + r * 6 * (m.d === 'R' ? 1 : -1)), 0, 8) }
+  else if (loose) { n = loose.n; lean = loose.lean }
   else { n = m.t * FPS[k] | 0; n = ONCE[k] ? Math.min(n, LONG[k] - 1) : (n + i * 3) % LONG[k] }
   if (k === 'cling') m.d = p.side > 0 ? 'R' : 'L'; m.turn = lean; m.f = `${k === 'cling' ? 'grip' : k}_${m.d}_${n}`; let tx = 0, ty = 0 // hands go exactly where the hold is
-  if (p.hold === 2 || p.hold === 4) { const [hx, hy] = hand(m), [gx, gy] = p.hold === 2 ? [cur.G.rings[p.ref].x, cur.G.rings[p.ref].y + 3] : gripAt(p); tx = gx - x - hx; ty = gy - y - hy } else if (p.hold === 5) { tx = -p.side * 4; if (p.arm < PX.FEEL.strain) tx += Math.sin(now * 60) * (p.arm < PX.FEEL.slip ? 1.3 : .55) } const q = 1 - Math.exp(-dt * (m.vault > -.1 ? 13 : 26)); m.ox += (tx - m.ox) * q; m.oy += (ty - m.oy) * q
+  if (k === 'dangle') { const r = ANIM.rope[m.f]; tx = -r[0]; ty = -8 - r[1] } else if (p.hold === 2 || p.hold === 4) { const [hx, hy] = hand(m), [gx, gy] = p.hold === 2 ? [cur.G.rings[p.ref].x, cur.G.rings[p.ref].y + 3] : gripAt(p); tx = gx - x - hx; ty = gy - y - hy } else if (p.hold === 5) { tx = -p.side * 4; if (p.arm < PX.FEEL.strain) tx += Math.sin(now * 60) * (p.arm < PX.FEEL.slip ? 1.3 : .55) } const q = 1 - Math.exp(-dt * (m.vault > -.1 ? 13 : 26)); m.ox += (tx - m.ox) * q; m.oy += (ty - m.oy) * q
   m.v += (-m.a * 420 - m.v * 17) * dt; m.a = clamp(m.a + m.v * dt, -.26, .26)
+}
+/** a body: tips over where it lands, slides on its back when it is dragged, and hangs loose from its harness */
+const souls = []
+function ragdoll(p, o, m, i, x, y, dt) {
+  m.air = p.on ? 0 : m.air + dt; if (m.ko || p.on) m.ko += dt || .001; else if (m.air > .3) m.ko = 9; const down = m.air < .1, move = Math.abs(p.vx) > 12
+  if (down && move && Math.abs(o.x - x) > 12) m.d = o.x > x ? 'R' : 'L'
+  if (m.ko < .56) return { k: 'ko', n: Math.min(8, m.ko * 16 | 0), lean: 0 }
+  if (down) return move ? { k: 'dragged', n: (m.far / 9 | 0) % 6, lean: 0 } : { k: 'limp', n: 0, lean: 0 }
+  const [ax, ay] = PX.pivot(S, i), an = PX.gap(cur.G, S) > (S.lock || PX.FEEL.rope) - 14 ? Math.atan2(x - ax, y - 8 - ay) : m.an ?? 0; m.an = an
+  return { k: 'dangle', n: clamp(Math.round(4 + Math.sin(clamp(an, -1.2, 1.2)) * 6 * (m.d === 'R' ? 1 : -1)), 0, 8), lean: -(an - clamp(an, -1.05, 1.05)) }
 }
 const hand = m => { const h = ANIM.hand[m.f]; return !h ? [0, -30] : h[0][1] < h[1][1] ? h[0] : h[1] }, tie = m => { const r = ANIM.rope[m.f] ?? [0, -14]; return about(m, r[0], r[1]) }
 const about = (m, x, y) => { if (!m.turn) return { x: m.x + m.ox + x, y: m.y + m.oy + y }; const c = Math.cos(m.turn), s = Math.sin(m.turn); y += 20; return { x: m.x + m.ox + x * c - y * s, y: m.y + m.oy - 20 + x * s + y * c } } // turned about the waist
@@ -70,4 +86,4 @@ function ropeStep(dt) {
   Object.assign(ROPE[0], a); Object.assign(ROPE[N], b)
 }
 /** the whole way they take, for the Route button */
-function trace(b) { if (b.run.dots) return b.run.dots; const s = PX.begin(b.G), o = []; for (let k = 0; k < b.run.n; k++) { PX.tick(b.G, s, press(b.run, k)); if (k % 4 === 0) s.p.forEach((p, i) => o.push([p.x, p.y - 22, i])) } return b.run.dots = o }
+function trace(b) { if (b.run.dots) return b.run.dots; const s = opening(b), o = []; for (let k = 0; k < b.run.n; k++) { PX.tick(b.G, s, press(b.run, k)); if (k % 4 === 0) s.p.forEach((p, i) => o.push([p.x, p.y - 22, i])) } return b.run.dots = o }

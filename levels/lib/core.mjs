@@ -114,16 +114,17 @@ export function graph(L) {
   for (const a of L.nodes) {
     for (const b of L.nodes) {
       if (!a.rides && (b.x0 - a.x1 > far || a.x0 - b.x1 > far || (b.low ?? b.h) - a.h > 5 || a.h - b.h > 40)) continue
-      const m = move(L, a, b); if (m) add(a, b, m.kind === 'drop')
+      const m = move(L, a, b); if (m) add(a, b, m.kind === 'drop' ? Math.max(1, a.h - b.h) : 0)
     }
-    for (const b of falls(L, a)) add(a, b, true)
+    for (const b of falls(L, a)) add(a, b, Math.max(1, a.h - b.h))
   }
   return { out, into }
 }
 
+// drops: true for any fall, false for none, or the longest fall allowed
 export function spread(edges, from, drops) {
   const seen = new Set([from]), todo = [from]
-  while (todo.length) for (const [b, drop] of edges.get(todo.pop())) if ((drops || !drop) && !seen.has(b)) { seen.add(b); todo.push(b) }
+  while (todo.length) for (const [b, drop] of edges.get(todo.pop())) if ((drops === true || drop <= (drops || 0)) && !seen.has(b)) { seen.add(b); todo.push(b) }
   return seen
 }
 
@@ -157,11 +158,11 @@ export function check(L, letters) {
   if (!start || !L.nodeAt(...B[0])) bad.push('A and B must stand on something')
   for (const p of [...C, ...F, ...M]) if (!L.nodeAt(...p)) bad.push(`campfire or bottle at ${say(p)} is floating`)
   if (bad.length) return { bad, tell }
-  const web = graph(L), all = spread(web.out, start, true), climb = spread(web.out, start, false), home = spread(web.into, end, true)
+  const web = graph(L), all = spread(web.out, start, true), climb = spread(web.out, start, false), home = spread(web.into, end, true), alive = spread(web.out, start, D.safeFall ?? true)
   if (!all.has(end)) bad.push('the last campfire can’t be reached')
   for (const p of C) if (!all.has(L.nodeAt(...p))) bad.push(`campfire at ${say(p)} can’t be reached`)
   let hidden = 0
-  for (const p of M) { const n = L.nodeAt(...p); if (!all.has(n)) bad.push(`bottle at ${say(p)} can’t be reached`); else if (!climb.has(n)) hidden++ }
+  for (const p of M) { const n = L.nodeAt(...p); if (!all.has(n)) bad.push(`bottle at ${say(p)} can’t be reached`); else if (!alive.has(n)) bad.push(`the only way to the bottle at ${say(p)} is a fall that kills. Put it within ${D.safeFall} tiles of somewhere above it`); else if (!climb.has(n)) hidden++ }
   for (const n of all) if (!home.has(n)) stuck.push(n), bad.push(`you can get stuck at x ${n.x0} to ${n.x1}, height ${n.h}`)
   const r = route(L); bad.push(...r.bad)
   const s = r.steps, n = k => s.filter(m => m.kind === k).length, max = a => a.length ? Math.max(...a) : 0

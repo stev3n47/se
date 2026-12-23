@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Seed a world</title>
-<meta name="claude:search" content="A living diorama that turns any word into a pixel art climbing world. Type a word and it builds six small worlds in a wooden box: a sea stack, a shipwreck, a harbour town and a glasshouse. Two roped climbers jump, swing from rings and swing ropes, and pull each other up with real rope physics while you tap lanterns, bells, plants, birds and water. The same word always gives the same world and tune. A level generator and world toy for a two-player co-op climbing game.">
+<meta name="claude:search" content="A living diorama that turns any word into a pixel art climbing world. Type a word and it builds six small worlds in a wooden box: a sea stack, a shipwreck, a harbour town and a glasshouse. Two roped climbers jump, swing from rings and swing ropes, and pull each other up with real rope physics. Make one of them die, and the other has to drag the body to the end while you tap lanterns, bells, plants, birds and water. The same word always gives the same world and tune. A level generator and world toy for a two-player co-op climbing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&family=Figtree:wght@400;600&display=swap">
 <style>
@@ -32,7 +32,8 @@ button:active{transform:scale(.97)}
 #card b{display:block;font:800 clamp(34px,9vw,56px)/1 Gabarito,system-ui,sans-serif;margin:2px 0 6px}
 #card span{font-weight:600}
 #tools{position:absolute;right:10px;top:10px;display:flex;gap:7px;z-index:3}
-#tools button{background:#0b1822c9;padding:0 13px;border-radius:22px;font-weight:600;font-size:15px}
+#tools button{white-space:nowrap;background:#0b1822c9;padding:0 13px;border-radius:22px;font-weight:600;font-size:15px}
+@media(max-width:400px){#tools{gap:5px;right:7px}#tools button{padding:0 10px;font-size:14px}}
 #tools button[aria-pressed=true]{background:var(--hot);color:var(--hotink)}
 #load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-weight:600;background:#0c1a26;z-index:4;visibility:hidden;opacity:0;transition:opacity .3s}
 #load.on{visibility:visible;opacity:1}
@@ -41,7 +42,7 @@ button:active{transform:scale(.97)}
   <div id="glass">
     <canvas id="view" role="img" aria-label="A small model world behind glass. Tap to touch things, drag to look around."></canvas>
     <p id="card" aria-live="polite"><span></span><b></b><span></span></p>
-    <div id="tools"><button id="sound" aria-pressed="false">Sound</button><button id="route" aria-pressed="false">Moves</button><button id="play" aria-pressed="false">Pause</button></div>
+    <div id="tools"><button id="sound" aria-pressed="false">Sound</button><button id="route" aria-pressed="false">Moves</button><button id="solo" aria-pressed="false">One dies</button><button id="play" aria-pressed="false">Pause</button></div>
     <div id="load" class="on" role="status">The climbers are testing this one</div>
   </div>
   <p id="plaque"></p>

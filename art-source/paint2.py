@@ -2,9 +2,9 @@ from cast2 import *
 W,H,AX,AY=92,96,46,76
 EY={ # near eye / far eye, top-left offset from the anchor pixel; K ink, W glint, I iris, w white, P brow
 'open':(('.KK.','KWWK','KWKK','KKKK','KIIK','.II.'),('KK','WK','WK','KK','KI','.I')),'blink':(('....','....','....','K..K','.KK.','....'),('..','..','..','K.','.K','..')),'happy':(('....','....','.KK.','K..K','....','....'),('..','..','.K','K.','..','..')),
-'wide':(('.KKK.','KwwwK','wwKKw','wwKKw','wwwww','.www.'),('.KK','wwK','wKw','wKw','www','.w.')),'effort':(('....','K...','.KK.','...K','.KK.','K...'),('..','.K','K.','.K','..','..')),'look':(('.KK.','KWWK','KWKK','KKKK','KIIK','.II.'),('KK','WK','WK','KK','KI','.I'))}
+'wide':(('.KKK.','KwwwK','wwKKw','wwKKw','wwwww','.www.'),('.KK','wwK','wKw','wKw','www','.w.')),'effort':(('....','K...','.KK.','...K','.KK.','K...'),('..','.K','K.','.K','..','..')),'dead':(('.....','K...K','.K.K.','..K..','.K.K.','K...K'),('...','...','K.K','.K.','K.K','...')),'look':(('.KK.','KWWK','KWKK','KKKK','KIIK','.II.'),('KK','WK','WK','KK','KI','.I'))}
 IRIS={'otter':(122,72,44),'cat':(120,176,96),'fox':(196,120,44),'bunny':(150,84,120)}
-MO={'smile':('K..K','.KK.'),'open':('KKK','KRK','.K.'),'grit':('KKK',),'':()}
+MO={'smile':('K..K','.KK.'),'open':('KKK','KRK','.K.'),'grit':('KKK',),'limp':('KKKK','.KRK','..KK'),'':()}
 def shade(o,order,V,body,fur=True):
     hit=o[...,0]>=0; tone=np.zeros(o.shape[:2]); mat=np.full(o.shape[:2],-1); grp=np.full(o.shape[:2],-1); ids=o[...,0].astype(int); n=o[...,4:7]; ao=o[...,7]; sh=o[...,8]
     lam=np.clip(n@LIGHT,0,1); hemi=.5+.5*n[...,2]; base=.10+.52*lam*(.25+.75*sh)+.36*hemi*ao+.06*ao; fres=np.clip(1-n@VIEW,0,1)**3

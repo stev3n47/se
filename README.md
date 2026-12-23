@@ -1,6 +1,6 @@
 # Sea stack climb
 
-A two-player browser game. Two climbers share one rope and climb a sea stack, a tall rock tower in the ocean. One anchors, the other swings, and then they launch together.
+A two-player browser game. Two climbers share one rope and climb a sea stack, a tall rock tower in the ocean. One anchors, the other swings, and then they launch together. Fall too far and you die, and your partner has to drag your body to the end.
 
 **Status:** the plan, the art, the physics and the level tools are done. The game itself isn't built yet.
 
@@ -17,10 +17,10 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 | [`docs/more-worlds.md`](docs/more-worlds.md) | How the game grows: worlds made from a word, level shapes, a box of parts, and three more lands |
 | [`docs/premium.md`](docs/premium.md) | What makes it feel premium, and the check every level has to pass |
 | [`levels`](levels) | The level list, the parts list and the maps, with how to add a level |
-| [`tools`](tools) | Checks a level by having two test climbers play it, starts a new one, and draws a map with the real art |
+| [`tools`](tools) | Checks a level by having two test climbers play it, and by looking for a way one can finish with a body, starts a new one, and draws a map with the real art |
 | [`assets`](assets) | All the sprites, with notes on how to load them |
 | [`art-source`](art-source) | The code that draws the sprites |
-| [`preview/seed.html`](preview/seed.html) | Type a word and watch two climbers play the world it makes, with the real physics. Download it and open it in a browser |
+| [`preview/seed.html`](preview/seed.html) | Type a word and watch two climbers play the world it makes, with the real physics. **One dies** shows a survivor dragging the body. Download it and open it in a browser |
 | [`preview/index.html`](preview/index.html) | The sprites moving, up close |
 
 ## Next step
@@ -35,6 +35,7 @@ Phase 1 of the plan is a rope test: two plain boxes, one rope, one screen, with 
 - **The rope is short:** 4 tiles, about two body heights, measured from Bread & Fred. The biggest jumps need you both to jump.
 - **One fixed-step function runs the game.** It takes both players' inputs, so the same code works on one screen and in the online room.
 - **Four actions:** move, jump, hold, pull. Hold anchors on the ground, and in the air it grabs a ring, net, swing rope or, for 7 seconds, any rock wall. Pull takes in the rope to bring your partner up. Jump while holding is a launch.
+- **A fall of more than 11 tiles kills one of you.** The body stays on the rope for the rest of the level, and the survivor has to haul it to the last campfire.
 - **Phones are held upright,** with a square view of about 390 x 390 pixels on top and the buttons below.
 - **Levels are files, not code.** A level is a folder with a text map, listed in `levels/world.json`.
 - **A word makes a world.** Seeded levels come from `levels/lib/seed.mjs` and pass the same check as the hand-made ones, including the test climb.

@@ -16,7 +16,7 @@ Each climber and prop is a small 3D model. Cut it into flat layers one pixel thi
 
 ## Climbers
 
-`otter`, `cat`, `fox`, `bunny`: 241 frames each. Load PNG and JSON with `this.load.atlas`.
+`otter`, `cat`, `fox`, `bunny`: 291 frames each. Load PNG and JSON with `this.load.atlas`.
 
 - Cell 92 x 96. Feet at (46, 76), which is also the frame pivot.
 - Frame names: `run_R_0`, `run_L_0`. Left and right are drawn separately so the light stays put. Don't flip them.
@@ -33,6 +33,9 @@ Each climber and prop is a small 3D model. Cut it into flat layers one pixel thi
 | hang, swing | On the rope. `swing` is nine poses, far left to far right: pick one from the rope's angle |
 | haul | Reeling in a partner |
 | tumble | A long fall |
+| ko | The moment a fall kills. Plays once and ends lying down |
+| limp, dragged | A body lying still, and sliding on the rope |
+| dangle | A body hanging from the rope. Nine poses by rope angle, like `swing` |
 | signal, cheer, sit | Countdown wave, summit, rest ledge |
 
 ## Light maps

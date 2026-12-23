@@ -10,6 +10,7 @@ Each level is a folder with two files. The game should load them from here, so a
 | [`lib/core.mjs`](lib/core.mjs) | The rules: where you can stand, which moves are possible, whether a level can be finished |
 | [`lib/physics.mjs`](lib/physics.mjs) | How two climbers and a rope move. [`docs/physics.md`](../docs/physics.md) explains it |
 | [`lib/climber.mjs`](lib/climber.mjs) | The test pair: two climbers who play a level by pressing buttons |
+| [`lib/lone.mjs`](lib/lone.mjs) | Looks for a way one player can finish while dragging the other's body |
 | [`lib/seed.mjs`](lib/seed.mjs) | Turns a word into a world. `makeWorld(word)` gives the plan, `makeLevel(plan, distances)` gives a map |
 | `<level>/map.txt` | The map. One letter per tile, and the first line is the top |
 | `<level>/level.json` | Land, light, screen names, the main route, props, things that hang, and lift paths |
@@ -20,8 +21,9 @@ Each level is a folder with two files. The game should load them from here, so a
 2. Add it to `world.json` wherever you like. Folder names have no numbers, so nothing needs renaming.
 3. Draw the map in any text editor. In `level.json`, list the main route as `[x, height]` points. Height counts up from the bottom, and you stand on top of the tile below it.
 4. `node tools/levels.mjs check sunken-bell` tests it. The pair needs a ring, swing rope, net or chalk mark wherever a jump or a launch won't do.
-5. `python3 tools/draw-level.py sunken-bell` draws it with the real art.
-6. Play it. A map can pass every check and still not be fun.
+5. `node tools/levels.mjs alone sunken-bell` looks for a way one player can finish with the body on the rope. It can take a minute.
+6. `python3 tools/draw-level.py sunken-bell` draws it with the real art.
+7. Play it. A map can pass every check and still not be fun.
 
 ## Grow a level instead
 
@@ -33,8 +35,9 @@ The files in `lib` are plain JavaScript with no packages, so the game can import
 
 - Every move on the main route fits the distances, with no ledge to bump your head on
 - The test pair gets from the start to the end with the real physics
-- Every campfire and bottle can be reached
+- Every campfire and bottle can be reached, and no bottle needs a fall that kills
 - There is nowhere you can fall into and not get back out
+- How often a slip in mid-air would kill one of you
 - A missed move costs 20 tiles at most, and a splash 8 moves at most
 - No two levels in a row share a shape or a main part, and no level teaches more than two new parts
 

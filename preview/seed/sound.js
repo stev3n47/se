@@ -13,6 +13,8 @@ const GROUND = { sea: () => hiss(rnd(1500, 2100), .05, .10, { q: 2 }), wreck: ()
 const SFX = {
   step: () => GROUND[cur.land](), hop: () => hiss(900, .09, .05, { to: 1700 }),
   land: p => { tone(130, .16, .16 + p * .2, { to: 46, wet: .15 }); GROUND[cur.land](); GROUND[cur.land]() },
+  ko: () => { tone(210, .22, .34, { to: 52, wet: .3 }); hiss(300, .16, .2, { q: .7 }); tone(980, .62, .06, { type: 'triangle', to: 190, when: .12, wet: .5 }); for (const [i, k] of [7, 3, 0].entries()) pluck(k, .5 + i * .16, .10) },
+  drag: () => hiss(rnd(500, 800), .14, .05, { q: 1.2, hit: .04 }),
   whoosh: () => hiss(420, .55, .16, { q: 1.4, to: 1500, hit: .22, wet: .35 }),
   rope: () => { tone(92, .22, .20, { type: 'sawtooth', to: 70, wet: .2 }); hiss(1300, .06, .10, { q: 8, to: 800 }) },
   launch: () => { hiss(380, .7, .24, { q: 1.1, to: 2200, hit: .12, wet: .4 }); for (const [i, k] of [0, 4, 7].entries()) pluck(k + 12, i * .05, .10) },

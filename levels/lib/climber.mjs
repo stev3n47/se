@@ -42,7 +42,7 @@ const bits = q => (q.jump ? 1 : 0) + (q.hold ? 2 : 0) + (q.pull ? 4 : 0)
 export const buttons = (keys, k) => [0, 2].map(o => { const f = keys[k * 4 + o + 1] | 0; return { x: keys[k * 4 + o] || 0, jump: (f & 1) > 0, hold: (f & 2) > 0, pull: (f & 4) > 0 } })
 
 /** plays a move out from S. act(S, memory, option) gives both climbers' buttons. Returns the buttons pressed, or null */
-function tryAll(W, S, options, act, done, most = 420, quickest = false) { let best = null; for (const o of options) { if (best) most = best.keys.length / 4 - 1; const s = copy(S), m = {}, keys = []; for (let t = 0; t < most; t++) { const q = act(s, m, o); keys.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, s, q); if (s.wet || o.stop?.(s, m)) break; if (done(s, m)) { if (!quickest) return { keys, S: s }; best = { keys, S: s }; break } } } return best }
+function tryAll(W, S, options, act, done, most = 420, quickest = false) { let best = null; for (const o of options) { if (best) most = best.keys.length / 4 - 1; const s = copy(S), m = {}, keys = []; for (let t = 0; t < most; t++) { const q = act(s, m, o); keys.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, s, q); if ((s.wet || s.p[0].dead || s.p[1].dead) || o.stop?.(s, m)) break; if (done(s, m)) { if (!quickest) return { keys, S: s }; best = { keys, S: s }; break } } } return best }
 const both = (i, a, b) => i === 0 ? [a, b] : [b, a], brace = { x: 0, jump: false, hold: true }
 
 /** what the partner does meanwhile: step up to the edge once you have gone, then hold on (or just stand, if you are going down) */
@@ -91,14 +91,14 @@ export class Pair {
     if (!ready && !this.walk(i, clamp((s > 0 ? a.r : a.l) - s * 9, a.l + 7, a.r - 7), j, clamp((s > 0 ? a.r : a.l) - s * 26, a.l + 7, a.r - 7))) return back()
     const S = copy(this.S), keys = [], good = b.kind === 'ledge', spot = q => s > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8), press = q => { keys.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, S, q) }
     const fly = from => { // let go now, and see where both end up
-      const R = copy(from), k = []; for (let t = 0; t < 190; t++) { const go = (w, x) => { const p = R.p[w]; return p.on && onto(p, b) ? { x: steer(p, x), jump: false, hold: w === j || t > 20 } : { x: s, jump: w === i && t < 28, hold: false } }, q = both(i, go(i, spot(12)), go(j, spot(30))); k.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, R, q); if (R.wet) return null
+      const R = copy(from), k = []; for (let t = 0; t < 190; t++) { const go = (w, x) => { const p = R.p[w]; return p.on && onto(p, b) ? { x: steer(p, x), jump: false, hold: w === j || t > 20 } : { x: s, jump: w === i && t < 28, hold: false } }, q = both(i, go(i, spot(12)), go(j, spot(30))); k.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, R, q); if ((R.wet || R.p[0].dead || R.p[1].dead)) return null
         if (onto(R.p[i], b) && onto(R.p[j], b) && abs(R.p[i].vx) < 90 && abs(R.p[j].vx) < 90) return { keys: k, S: R }
         if (onto(R.p[j], b) && abs(R.p[j].vx) < 60 && !R.p[i].on && hangs(W, R, i)) return { keys: k, S: R, low: 1 }
         if (R.p[i].on && !onto(R.p[i], b) && t > 40 || R.p[j].on && !onto(R.p[j], b)) return null } return null }
     if (!good) return back(); let last = null, streak = 0, plain = null
     const go = r => { for (const v of r.f.keys) r.keys.push(v); this.S = r.f.S; for (const v of r.keys) this.keys.push(v); this.log.push(['launch', this.keys.length / 4]); return r.f.low ? this.pull(j, b, s) || back() : true }
     for (let t = 0; t < 620; t++) {
-      const p = S.p[j]; if (p.on && t > 90 || S.wet || !S.p[i].hold && ready) break
+      const p = S.p[j]; if (p.on && t > 90 || (S.wet || S.p[0].dead || S.p[1].dead) || !S.p[i].hold && ready) break
       if (t > 30 && t % 2 === 0 && hangs(W, S, j) && p.vx * s > 40) { const f = fly(S); if (f && f.low) plain ??= { f, keys: keys.slice() }; if (f && !f.low) { if (++streak >= 3) return go(last); last = { f, keys: keys.slice() } } else { streak = 0; last = null } } // only when a slightly early or late press works too
       press(both(i, brace, { x: hangs(W, S, j) ? pump(S, j, s) : s, jump: false, hold: false }))
     }

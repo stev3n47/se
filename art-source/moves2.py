@@ -27,8 +27,18 @@ def signal(i,n=8): w=S(i/n); return dict(reach=13,hr=(-1.0+3.0*w,-12.2,22.0-.9*a
 def cheer(i,n=10):
     t=i/n; s=S(t); h=max(0,s)**.8*6.0; k=max(0,-s-.35)*1.5; up=h>1; return dict(z=h-2.0*k,sq=(-.8 if up else 1.3*k),reach=13,hr=(-.5,-11.4,22.6-5*k),hl=(1.5,11.4,22.6-5*k),fr=(.2 if up else .4,-3.4,h),fl=(.8,3.4,h+(.9 if up else 0)),frp=.45*up,flp=.25*up,tz=.1,ear=.05,eye='happy',mouth='open')
 def sit(i,n=8): b=S(i/n); return dict(z=-5.0,x=-1.5,lean=-.13,sq=.3+.4*b,hz=-.35*b,hr=(-2.4,-7.4,3.6),hl=(-2.4,7.4,3.6),fr=(7.2,-3.8,.3),fl=(7.2,3.8,.3),frp=-.9,flp=-.9,tail=1.5*b,tz=-.18,ear=.08*b,eye='happy' if i not in(5,) else 'blink',hp=-.05,mouth='smile')
+# a partner who fell too far: comic, not gory. Flat on their back with crosses for eyes
+LIMP=dict(lie=1.,pitch=-1.42,pz=8.0,x=0,z=-1.2,lean=-.06,hp=.10,sq=.2,reach=10.5,hr=(-1.0,-13.0,10.0),hl=(2.6,12.6,13.0),fr=(1.2,-4.6,-1.4),fl=(2.2,4.4,-1.2),frp=.5,flp=.7,tz=-.3,ear=.45,eye='dead',mouth='limp')
+def limp(i,n=1): return dict(LIMP)
+def dragged(i,n=6): t=i/n; q=S(t); p=dict(LIMP); p.update(pitch=-1.42+.05*q,hp=.10+.10*C(t),hr=(-1.0+1.6*q,-12.6,12.5+1.2*C(t)),hl=(2.6-1.6*q,12.2,14.0-1.2*C(t)),fr=(1.2+1.2*q,-4.6,-1.4),fl=(2.2-1.2*q,4.4,-1.2),ear=.45+.12*q); return p
+def ko(i,n=9): # lands hard, rocks, and tips over backwards
+    if i==0: return dict(z=-3.4,sq=2.8,lean=.25,hz=-1.6,hr=(3.4,-9.6,5.4),hl=(3.4,9.6,5.4),fr=(2.2,-3.6,1.2),fl=(-.4,3.8,.6),ear=.3,eye='effort',mouth='grit')
+    if i==1: return dict(z=-1.6,sq=.4,lean=.10,hr=(1.0,-10.6,9.0),hl=(1.0,10.6,9.0),fr=(1.4,-3.8,0),fl=(-.2,3.8,0),ear=0,eye='wide',mouth='open')
+    k=ease(min(1,(i-1)/5)); b=(0,0,0,0,0,0,0,.10,.03)[i]; p=dict(LIMP); g=lambda a,c:tuple(lerp(x,y,k) for x,y in zip(a,c)); p.update(lie=k,pitch=lerp(0,-1.42,k)+b,pz=8.0,z=lerp(-.6,-1.2,k),lean=lerp(.05,-.06,k),hr=g((0,-10.8,11),LIMP['hr']),hl=g((0,10.8,11),LIMP['hl']),fr=g((1.2,-3.6,0),LIMP['fr']),fl=g((0,3.6,0),LIMP['fl']),frp=.5*k,flp=.7*k,hp=.1*k,ear=.45*k); return p
+def dangle(i,n=9): # hangs from the harness, all loose. One frame per swing angle, like swing
+    a=(i-4)/4; return dict(lean=.62,z=2.0,sq=-.3,hp=-.12,reach=11,hr=(8.6-1.6*a,-6.4,.6+.4*abs(a)),hl=(7.4-1.6*a,6.8,1.4+.4*abs(a)),fr=(-2.6-2.0*a,-3.2,-1.6+.5*abs(a)),fl=(-1.2-2.4*a,3.2,-2.2+.6*abs(a)),frp=.9,flp=.7,tz=-.45,tail=.6*a,ear=.30,eye='dead',mouth='limp',pitch=-.66*a,pz=14,wind=a)
 MOVES={'idle':(idle,16,8,1,38),'run':(run,12,20,1,34),'rise':(rise,3,14,0,36),'apex':(apex,2,10,0,38),'fall':(fall,4,14,1,40),'land':(land,5,20,0,38),'brace':(brace,6,8,1,36),'grip':(grip,6,7,1,12),'hang':(hang,8,8,1,36),
- 'swing':(swing,9,0,0,36),'haul':(haul,8,11,1,36),'tumble':(tumble,12,24,1,30),'turn':(None,7,30,0,0),'signal':(signal,8,12,1,60),'cheer':(cheer,10,15,1,62),'sit':(sit,8,6,1,52)}
+ 'swing':(swing,9,0,0,36),'haul':(haul,8,11,1,36),'tumble':(tumble,12,24,1,30),'turn':(None,7,30,0,0),'signal':(signal,8,12,1,60),'cheer':(cheer,10,15,1,62),'sit':(sit,8,6,1,52),'ko':(ko,9,16,0,34),'limp':(limp,1,1,0,34),'dragged':(dragged,6,10,1,34),'dangle':(dangle,9,0,0,36)}
 WIND={'run':((-1.0,0,2.2),(-2.6,0,-.6),(-3.4,0,5.6)),'rise':((.4,0,-4.2),(-1.6,0,-2.4),(-1.0,0,-2.4)),'apex':((0,0,1.0),(0,0,.4),(-1,0,2.4)),'fall':((1.0,0,4.4),(.4,0,1.6),(.6,0,9.0)),'tumble':((-2,0,2),(-2,0,0),(-2,0,3))}
 FLAP={'run':(2,1.7),'fall':(1,1.8),'tumble':(1,1.2)}
 def frames(m):
@@ -46,7 +56,8 @@ def frames(m):
         for i,p in enumerate(F):
             l=out[i]*amp; k=np.linalg.norm(l); l=l*(mx/k if k>mx else 1)+W
             if m in FLAP and ch!='de': c,am=FLAP[m]; ph=2*pi*c*i/n; l=l+np.array([0,am*sin(ph),am*.7*cos(ph+.7)])*(1 if ch=='ds' else .4)
-            if m=='swing': l=l+np.array([-3.0*w[i],0,abs(w[i])*1.6-.6])*(.6 if ch=='de' else 1)
+            if m in('swing','dangle'): l=l+np.array([-3.0*w[i],0,abs(w[i])*1.6-.6])*(.6 if ch=='de' else 1)
+            if p['lie']: l=l*(1-p['lie'])+p['lie']*np.array({'dt':(0,0,0),'de':(-1.0,0,-.6),'ds':(3.4,3.0,1.0)}[ch])
             p[ch]=tuple(l)
     return F
 def yawof(m,i,left):

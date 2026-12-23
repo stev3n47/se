@@ -20,10 +20,10 @@ def strokes(u,v,w=2.6,h=3.4,seed=0):
 SPEC={'otter':dict(fur='otter',belly='cream',vest='yellow',pack='roll',paw='otter'),'cat':dict(fur='cat',belly='white',vest='red',pack='canvas',paw='white'),
  'fox':dict(fur='fox',belly='white',vest='teal',pack='canvas',paw='dark'),'bunny':dict(fur='bunny',belly='white',vest='violet',pack='roll',paw='bunny')}
 P0=dict(x=0,z=0,lean=0.,sq=0.,hx=0,hz=0,hp=0.,hy=0.,hr=(1.2,-7.2,8.2),hl=(1.2,7.2,8.2),fr=(.4,-3.1,0),fl=(.4,3.1,0),frp=0.,flp=0.,tail=0.,tz=0.,ear=0.,eye='open',mouth='',pitch=0.,pz=12.,reach=9.4,
- dt=(0,0,0),de=(0,0,0),ds=(0,0,0))
+ dt=(0,0,0),de=(0,0,0),ds=(0,0,0),lie=0.)
 def pose(**k): d=dict(P0); d.update(k); return d
 def mirror(p):
-    q=dict(p); f=lambda v:(v[0],-v[1],v[2]); q.update(hr=f(p['hl']),hl=f(p['hr']),fr=f(p['fl']),fl=f(p['fr']),frp=p['flp'],flp=p['frp'],tail=-p['tail'],hy=-p['hy'],dt=f(p['dt']),de=f(p['de']),ds=f(p['ds'])); return q
+    q=dict(p); f=lambda v:(v[0],-v[1],v[2]); q.update(hr=f(p['hl']),hl=f(p['hr']),fr=f(p['fl']),fl=f(p['fr']),frp=p['flp'],flp=p['frp'],tail=-p['tail'],hy=-p['hy'],lie=-p['lie'],dt=f(p['dt']),de=f(p['de']),ds=f(p['ds'])); return q
 def ik(a,b,l1,l2,bend):
     a=np.array(a,float); b=np.array(b,float); d=b-a; n=np.linalg.norm(d)+1e-6; n2=min(n,(l1+l2)*.999); u=d/n; k=(l1*l1-l2*l2+n2*n2)/(2*n2); h=max(0,l1*l1-k*k)**.5; bend=np.array(bend,float); bend-=u*(bend@u); bend/=np.linalg.norm(bend)+1e-6; return a+u*k*(n/n2)+bend*h
 def build(name,p):
@@ -99,6 +99,8 @@ def build(name,p):
     # ---- tail
     t0=k_((-4.2,0,7.0)); a=p['tail']; tz=p['tz']; dt=k_(p['dt'])
     def chain(pts,rr,m,g=7,k=.8,paints=None):
+        if p['lie']: # flat on your back: the tail lies on the ground beside the legs
+            w=abs(p['lie']); sd_=np.sign(p['lie']); flat=[t0,k_((-5.8,.8*sd_,3.4)),k_((-5.4,1.6*sd_,-.8)),k_((-5.0,2.0*sd_,-5.2)),k_((-4.4,1.8*sd_,-9.2))]; pts=[a_*(1-w)+b_*w for a_,b_ in zip(pts,flat)]
         for i in range(len(pts)-1): u.cap(pts[i],pts[i+1],rr[i],rr[i+1],m,g=g,k=k,paint=paints(i) if paints else None)
     if name=='cat':
         P=[t0,k_((-7.8,a*1.6,6.6+tz*2))+dt*.2,k_((-10.9,a*3.4,8.8+tz*4))+dt*.5,k_((-12.2,a*5.0,12.4+tz*6))+dt*.8,k_((-11.4,a*6.2,16.0+tz*7))+dt]; chain(P,[1.8,1.75,1.7,1.65,1.5],f,paints=lambda i:(lambda q,m,t,i=i:(np.where((q>.55)&(q<.85),MID['stripe'],m) if i<3 else np.where(q>.35,be,m),t)))
@@ -106,7 +108,7 @@ def build(name,p):
         P=[t0,k_((-7.6,a*1.5,5.2+tz*2))+dt*.2,k_((-11.2,a*3.2,3.9+tz*4))+dt*.55,k_((-15.0,a*5.0,3.6+tz*7))+dt]; chain(P,[3.4,2.9,2.2,1.0],f)
     elif name=='fox':
         P=[t0,k_((-7.4,a*1.6,7.6+tz*2))+dt*.2,k_((-10.6,a*3.4,10.4+tz*4))+dt*.5,k_((-12.6,a*5.0,14.4+tz*6))+dt*.85,k_((-12.4,a*5.8,18.0+tz*7))+dt]; chain(P,[1.8,3.3,4.0,3.0,.6],f,k=1.2,paints=lambda i:(lambda q,m,t,i=i:(np.where((i>=3)|((i==2)&(q+.16*np.sin(q*9)>.62)),be,m),t)))
-        for i,(q,o) in enumerate(((2,(-2.8,1.6,-1.8)),(2,(-2.2,-2.4,-1.2)),(3,(-2.6,.6,-.6)))): u.cap(P[q],P[q]+k_(o)*1.35,2.2,.4,f if i<2 else be,g=7,k=1.2)
+        for i,(q,o) in enumerate(((2,(-2.8,1.6,-1.8)),(2,(-2.2,-2.4,-1.2)),(3,(-2.6,.6,-.6)))): u.cap(P[q],P[q]+k_(o)*1.35,2.2,.4,f if i<2 else be,g=7,k=1.2) if not p['lie'] else None
     else:
         for i in range(6): an=i*1.05; u.ell(k_((-5.6,a+1.3*cos(an),8.0+1.3*sin(an)))+dt*.3,(1.9,1.8,1.8),be,g=7,k=.5)
     # ---- arms: sleeve, fur forearm, paw with toes

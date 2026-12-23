@@ -32,7 +32,7 @@ The files are in [`../preview/seed`](../preview/seed). **Use each effect once pe
 
 6. **The world notices you.** Grass bends as you pass, lanterns sway, a bell rings if you brush it, planks shed dust, water ripples. Start with grass, dust and lanterns.
 7. **The rope always tells the truth.** It sags when slack, lies on ledges, passes behind rock and goes straight when tight. When you pull, it runs through your hands and piles up in a coil at your feet. What you see is what the physics is doing.
-8. **You can see your grip running out.** A small bar shrinks and turns orange, sweat flies, your hands shake, and then they slip. No surprise falls.
+8. **You can see trouble coming.** A small bar shrinks and turns orange, sweat flies, your hands shake, and then they slip. In a fall that will kill, white streaks rush past before you land.
 9. **Movement never jumps.** When the physics snaps someone onto a ledge or a rope, the drawing eases them there. In the seed page nobody moves more than about 15 pixels in one frame, and that is at the bottom of a full-speed swing.
 10. **Sound belongs to the place.** Footsteps on stone, wood, tile and glass. Three layers of music per land: one always plays, one joins as you climb, one is soft by the fire. Layers fade, never cut.
 
@@ -40,14 +40,16 @@ The files are in [`../preview/seed`](../preview/seed). **Use each effect once pe
 
 11. **Arriving.** The level's name appears once, for about three seconds, at the top where it never covers you.
 12. **Resting.** A campfire lights, the music softens, and you can both sit. Nothing asks you to hurry.
-13. **Finishing.** You both cheer, the camera pulls back, and you see how far you climbed.
-14. **No loading screens.** Build the next level in a background worker while you're still climbing. On a computer slowed to a quarter of its speed, the first level took about 3 seconds and all six took 7.
+13. **Dying.** Funny, never gory. A beat of slow motion, a bonk, stars, crosses for eyes, and a small ghost floats up. Then a second of stillness before the survivor has to pick up the rope. With Reduce Motion on, skip the slow motion.
+14. **Finishing.** You both cheer, the camera pulls back, and you see how far you climbed.
+15. **No loading screens.** Build the next level in a background worker while you're still climbing. On a computer slowed to a quarter of its speed, the first level took about 3 seconds and all six took 7.
 
 ## Before a level counts as finished
 
 | Check | How |
 |---|---|
 | It can be finished | `node tools/levels.mjs check`, where the test pair has to reach the end |
+| One player can finish it with the body | `node tools/levels.mjs alone <level>` |
 | It stays smooth on both phones | Play it on both, with 60 frames a second as the target |
 | Nothing is cut off, and no text covers a climber | Take a screenshot at every campfire |
 | It still works with sound off | Play one run muted |

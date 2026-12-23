@@ -2,7 +2,7 @@
 
 The rope game's physics are written and tested: [`../levels/lib/physics.mjs`](../levels/lib/physics.mjs). It is one function, `tick(world, state, [p1, p2])`, which moves everything on by 1/60 of a second. The game, the online room, the level check and the seed page all use the same file, so a swing is the same everywhere.
 
-To see it, open [`../preview/seed.html`](../preview/seed.html) and press **Moves**. You'll see the buttons each climber is pressing.
+To see it, open [`../preview/seed.html`](../preview/seed.html) and press **Moves**. You'll see the buttons each climber is pressing. Press **One dies** to watch a survivor drag the body to the end.
 
 ## What each button does
 
@@ -11,7 +11,7 @@ To see it, open [`../preview/seed.html`](../preview/seed.html) and press **Moves
 | Left, right | Run | Steer. While you hang, push the swing |
 | Jump | Jump. Let go early for a small jump. While anchored, let go and jump at once | While you hold a ring, net, rope or wall, leap off it |
 | Hold | Anchor. The rope can't move you | Grab a ring, net, swing rope or rock wall |
-| Pull | Anchor and take in the rope, hand over hand | Nothing. You need your feet on the ground |
+| Pull | Anchor and take in the rope, hand over hand | The same, while you hold a ring, net or wall |
 
 Pressing Jump and Hold together means: jump, then grab the first thing you touch.
 
@@ -51,6 +51,30 @@ It works on any rock. Chalk handprints (`+` in a map) mark spots where the route
 
 If they're holding on to something, nothing moves until they let go.
 
+## Falling too far
+
+**A fall of more than 11 tiles kills.** That is about five body heights, and it's the moment you reach top speed, so the air streaks past you first as a warning.
+
+- The fall is measured from your highest point since you last stood, held on to something, or hung from a partner who was holding on. So jumping off a ledge leaves you less room than stepping off it.
+- **Grabbing anything saves you both:** a wall, a ring, a net or a swing rope. So does a partner who holds before the rope goes tight.
+- **When you fall together, only one of you dies:** whoever fell furthest. The other lands softly. Without this rule about half of all deadly slips would kill you both, and there would be nobody left to drag the body.
+- If the survivor falls too far as well, you both go back to the last campfire. Water does the same.
+
+## Dragging the body
+
+The body stays on the rope for the rest of the level.
+
+- **It's limp.** It slides, flops once when it lands, hangs from its harness and passes under low gaps. It weighs about as much as you do.
+- **You can walk** at about two thirds of full speed while it slides behind you. If it slips over an edge it drags you off after about 0.8 seconds, so hold or keep walking.
+- **You can jump freely** while the rope is slack. Once it's tight you're lifting the body too, so pull it close before a big jump.
+- **You can still launch.** Hold near the edge with the body hanging, and your left and right now swing the body. Jump, and its weight carries you. This is how you cross gaps alone.
+- **Pull works from a ring or a wall,** not only from the ground. You can also use the rings that belonged to your partner.
+- It can trail through water without sending you back. You can't touch the water yourself.
+
+Getting it wrong is easy, so the game needs a way to give up: hold a button to go back to the campfire, both alive.
+
+`revive(state, i)` puts someone back on their feet beside their partner. Use it at the end of a level. If you'd like the body to wake at the next campfire instead, call it there.
+
 ## The numbers
 
 All of them are in `FEEL` at the top of the file, in pixels and seconds. A tile is 24 pixels.
@@ -72,6 +96,11 @@ All of them are in `FEEL` at the top of the file, in pixels and seconds. A tile 
 | `wallJump` | 2.6 | Seconds of grip a jump off the wall costs |
 | `rest` | .8 | Seconds of grip you get back for each second you hang from a partner |
 | `grip` | 2.4 | Seconds you can hold a net. Every new grab is a full one |
+| `deadly` | 264 | The longest fall you survive: 11 tiles. A huge number turns death off |
+| `cushion` | 1.5 | Seconds after a death when the partner still lands softly. 0 lets a shared fall kill you both |
+| `lug`, `scrape` | 95, 420 | How fast you can drag the body, and how quickly it stops sliding |
+| `light` | 1.1 | How easily the body is moved. 1 is your own weight, and lower is heavier |
+| `fling` | 600 | How hard you can swing the body |
 
 **After you change one,** run `node tools/levels.mjs measure` and then `node tools/levels.mjs check`. The first shows how far you can now jump and swing. The second tells you which levels no longer work.
 
@@ -92,16 +121,25 @@ Straight up, a jump reaches 4 tiles, and a wall can be 7 high. That is the most 
 
 How long you have to press Jump for a level launch: about 700 ms for 4 tiles from a cliff, 400 ms for 5, and 200 ms for 6. From a foothold, about 200 ms for 6.
 
+With a body instead of a partner, the timing is tighter. For a level launch you have about 800 ms for 4 tiles, 270 ms for 5, 180 ms for 6 and 120 ms for 7. A plain running jump clears 3 tiles easily and 4 if you take off at the very edge.
+
 ## The test pair
 
 [`../levels/lib/climber.mjs`](../levels/lib/climber.mjs) holds two climbers who play a level with only left, right, jump, hold and pull. Before each move they try it out in their heads and keep the first way that works. **A level counts as finishable only when they get to the end.** Their buttons are recorded, and the seed page plays that recording through the physics.
 
+## The lone survivor
+
+[`../levels/lib/lone.mjs`](../levels/lib/lone.mjs) looks for a way that one climber can finish with the body on the rope. `node tools/levels.mjs alone the-arch` runs it on a level, once for each climber. It tries presses from thousands of saved moments and keeps what gets further, then drops every press that wasn't needed.
+
+**A way found there means it's possible, not that it's easy.** The computer may try one jump thousands of times.
+
 ## What has been checked
 
 - 1,500 seeded levels: the pair finished all 1,500. Between them they launched 4,496 times, jumped together 11,100 times and pulled each other up 8,825 times.
-- Two players mashing random buttons for about 480,000 steps never got stuck inside rock, never anchored in mid-air and never broke anything. The rope stretched by more than 10 pixels in about 1 step in 2,400.
+- **One survivor with a body:** a way to the end was found in all 300 seeded levels tried, and in Tide Line and The Arch with either climber alive. Each recording was then played back and reached the end.
+- Two players mashing random buttons for about 940,000 steps never got stuck inside rock and never broke anything. 248 of them fell to their deaths along the way. The rope stretched by more than 10 pixels in about 1 step in 3,000.
 - An independent audit found two bugs, both now fixed: anchoring in mid-air after being lifted, and hidden speed building up while hanging. Before the fixes, a random-play test hit the first one 210 times. After them, never.
-- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer.
-- The same buttons gave the same result, to the last bit, in two different JavaScript engines (V8 and QuickJS). It uses only add, subtract, multiply, divide and square root, because browsers can disagree on sine and cosine.
+- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 7 kills one of you. In The Arch none do, because the sea is below.
+- The same buttons gave the same result, to the last bit, in two different JavaScript engines (V8 and QuickJS), including four runs with a death and a body. It uses only add, subtract, multiply, divide and square root, because browsers can disagree on sine and cosine.
 
 **Not checked:** a real iPhone or Android, the online room, or how it feels in your hands. Good numbers can still feel wrong. Trust your thumbs over this page.

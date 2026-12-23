@@ -5,7 +5,7 @@ These scripts draw everything in [`../assets`](../assets). Each climber and prop
 | File | What to change there |
 |---|---|
 | `cast2.py` | Climbers: bodies, faces, gear, colours |
-| `moves2.py` | Poses and timing for the sixteen moves |
+| `moves2.py` | Poses and timing for the twenty moves |
 | `props2.py`, `fx2.py` | Props and the campfire flame |
 | `world2.py` | Rock and grass tiles |
 | `lands2.py` | Ground for the wreck, harbour town and glasshouse |

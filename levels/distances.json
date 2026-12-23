@@ -17,5 +17,6 @@
   "wallReach": 4,
   "wallUp": 2,
   "wallToLedge": 6,
-  "headroom": 3
+  "headroom": 3,
+  "safeFall": 11
 }
