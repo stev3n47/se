@@ -4,7 +4,7 @@
     python3 tools/draw-level.py tide-line            writes docs/tide-line.png
     python3 tools/draw-level.py the-arch --row 2     wide levels: two screens per row, read like a comic
 
-White dots are jumps, yellow dots are swings, blue dots are rings and nets.
+The dots are the real path of the test pair, played through the game's physics: gold is player one, blue is player two.
 Needs Python with numpy and Pillow, plus Node for the route."""
 import argparse, json, os, random, subprocess
 from math import hypot, sin
@@ -83,12 +83,22 @@ if S.get('backdrop') == 'tower':  # the sea stack itself, further back and paler
 D = ImageDraw.Draw(im)
 rings = [n for n in NODES if n['type'] == 'ring']
 for n in rings:
-    up = next((h for h in range(n['h'] + 1, H) if rock(n['x0'], h)), None)
+    up = next((h for h in range(n['h'] + 1, H) if rock(n['x0'], h) or at(n['x0'], h) == 'Z'), None)
     if up:
         x = n['x0'] * T + 12
         D.rectangle((x - 2, Y(up) - 8, x + 2, Y(n['h'] + 1) + 4), fill=INK); D.rectangle((x - 1, Y(up) - 8, x + 1, Y(n['h'] + 1) + 4), fill=(168, 132, 88))
         for y in range(Y(up) - 8, Y(n['h'] + 1), 5): D.line((x - 1, y + 2, x + 1, y), fill=(240, 217, 162))
 rocks(im, rock)
+D = ImageDraw.Draw(im)
+for h in range(H):  # wooden beams, hung from the rock above or from the sky
+    for x in range(W):
+        if at(x, h) != 'Z' or at(x - 1, h) == 'Z': continue
+        e = x
+        while at(e + 1, h) == 'Z': e += 1
+        X, X2, y = x * T + 2, (e + 1) * T - 3, Y(h) - 12
+        for q in (X + 7, X2 - 8):
+            up = next((k for k in range(h + 1, H) if rock(q // T, k)), None); D.line((q, Y(up) - 6 if up else 0, q, y), fill=(168, 132, 88) if up else (235, 240, 245), width=2 if up else 1)
+        D.rectangle((X - 1, y - 1, X2 + 1, y + 10), fill=INK); D.rectangle((X, y, X2, y + 8), fill=(138, 90, 60)); D.rectangle((X, y, X2, y + 2), fill=(184, 132, 90))
 net, plank = art('tiles/net.png'), 'plank_crumble'
 for h in range(H):
     for x in range(W):
@@ -117,7 +127,20 @@ def dots(s):
 
 
 D = ImageDraw.Draw(im)
-for s in STEPS: dots(s)
+MOMENTS = data.get('moments', [])
+if data.get('trace'):
+    last = [(-99, -99)] * 2
+    for step in data['trace']:
+        for i, (x, y) in enumerate(step):
+            if hypot(x - last[i][0], y - last[i][1]) < 11: continue
+            last[i] = (x, y); x, y = x, y - 20; D.rectangle((x - 2, y - 2, x + 2, y + 2), fill=INK); D.rectangle((x - 1, y - 1, x + 1, y + 1), fill=(255, 214, 74) if i == 0 else (150, 226, 255))
+else:
+    for s in STEPS: dots(s)
+for j, v in enumerate(data.get('pivots', [])):  # swing ropes, where they are in the nearest moment
+    near = min(MOMENTS, key=lambda m: hypot(m['x'] - v['x'], m['y'] - v['y']), default=None); used = near and any(p['hold'] == 4 and p['ref'] == j for p in near['p']); q = near['knots'][j] if used else (v['x'], v['y'] + v['r'])
+    ux, uy = (q[0] - v['x']) / v['r'], (q[1] - v['y']) / v['r']
+    for w, c in ((5, INK), (3, (212, 180, 120))): D.line((v['x'], v['y'] - 5, q[0] + ux * 11, q[1] + uy * 11), fill=c, width=w)
+    for k in (v['r'] - 30, v['r']): x, y = v['x'] + ux * k, v['y'] + uy * k; D.rectangle((x - 5, y - 4, x + 4, y + 4), fill=INK); D.rectangle((x - 4, y - 3, x + 3, y + 3), fill=(232, 204, 146))
 for r, row in enumerate(G):
     for x, c in enumerate(row):
         if c in 'CF': prop('campfire_lit', x, H - 1 - r, x * 3, 1)
@@ -150,15 +173,23 @@ def pair(f1, x1, y1, f2, x2, y2, length):
 where = lambda c: next(((x, H - 1 - r) for r, row in enumerate(G) for x, k in enumerate(row) if k == c))
 (ax, ah), (bx, bh), (fx, fh) = where('A'), where('B'), where('F')
 pair('idle_R_2', (max(ax, bx) + .6) * T, Y(ah), 'idle_R_6', (min(ax, bx) + .2) * T, Y(bh), 66)
-swings = [s for s in STEPS if s['kind'] == 'swing']
-if swings:
-    s = max(swings[:-1] or swings, key=lambda s: s['gap']); a, b = s['a'], s['b']; r = b['x0'] > a['x1']; d = 'R' if r else 'L'; sg = 1 if r else -1
-    f1, f2 = f'brace_{d}_1', f'swing_{d}_1'; x = ((a['x1'] if r else a['x0']) + .5 + .1 * sg) * T; y = Y(a['h']); p, q = tie('fox', f1), tie('otter', f2)
-    pair(f1, x, y, f2, x + p[0] + 62 * sg - q[0], y + p[1] + 72 - q[1], 80)
-holds = [s for s in STEPS if s['kind'] == 'hold']
-if holds:
-    s = holds[len(holds) // 2 - 1]; r = s['b']['x0'] > s['a']['x0']; d = 'R' if r else 'L'; sg = 1 if r else -1; f1, f2 = f'hang_{d}_0', f'swing_{d}_7' if r else f'swing_{d}_1'
-    h = paw('fox', f1); x, y = s['a']['x0'] * T + 12 - h[0], Y(s['a']['h']) + 0 - h[1]; p, q = tie('fox', f1), tie('otter', f2); pair(f1, x, y, f2, x + p[0] + 60 * sg - q[0], y + p[1] + 58 - q[1], 80)
+TOP = lambda n, f: min(JS[n]['meta']['handPointsFromFoot'][f], key=lambda h: h[1])
+for m in MOMENTS:  # what the two of them were really doing, frozen
+    spots = []
+    for i, (n, q) in enumerate(zip(('fox', 'otter'), m['p'])):
+        o = m['p'][1 - i]; d = 'R' if q['face'] > 0 else 'L'; x, y = q['x'], q['y']; hung = not q['on'] and not q['hold'] and o['hold']
+        if q['hold'] == 1: f = f"brace_{'R' if o['x'] > x else 'L'}_1"
+        elif q['hold'] == 2: f = f'hang_{d}_0'; h = TOP(n, f); x, y = q['from'][0] - h[0], q['from'][1] + 3 - h[1]
+        elif q['hold'] == 4:
+            v, k = data['pivots'][q['ref']], m['knots'][q['ref']]; r = (k[0] - v['x']) / v['r']; f = f"swing_{d}_{max(0, min(8, round(4 + r * 6 * (1 if d == 'R' else -1))))}"; h = TOP(n, f); u = 1 - q['slot'] * 30 / v['r']; x, y = v['x'] + (k[0] - v['x']) * u - h[0], v['y'] + (k[1] - v['y']) * u - h[1]
+        elif hung: c = m['corner'] or (o['x'], o['y'] - 20); r = (x - c[0]) / (hypot(x - c[0], y - 20 - c[1]) or 1); f = f"swing_{d}_{max(0, min(8, round(4 + r * 6 * (1 if d == 'R' else -1))))}"
+        else: f = f'idle_{d}_2' if q['on'] else f'apex_{d}_0'
+        r = TOP(n, f) if hung else tie(n, f); spots.append((n, f, x, y, (x + r[0], y + r[1])))
+    D = ImageDraw.Draw(im); (_, _, _, _, p), (_, _, _, _, q) = spots
+    if m['corner'] and m['lock']: c = m['corner']; rope(p, c, 1); rope(c, q, 1)
+    else: rope(p, q, m['lock'] or min(150, hypot(q[0] - p[0], q[1] - p[1]) + 16))
+    for n, f, x, y, _ in reversed(spots): climber(n, f, round(x), round(y))
+D = ImageDraw.Draw(im)
 pair('cheer_R_2', max(fx - 1.6, 1.5) * T if fx > W / 2 else (fx + 3.4) * T, Y(fh), 'cheer_L_4', (fx + 1.9 if fx > W / 2 else fx + 6.4) * T, Y(fh), 76)
 
 wave = frame('effects/wave_front', 2)[0]

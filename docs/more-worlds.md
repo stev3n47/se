@@ -16,17 +16,17 @@ Open [`preview/seed.html`](../preview/seed.html) and type a word. The same word 
 | Land | Sea stack, wreck, harbour town, glasshouse. Each has its own ground, sky, distance and objects |
 | Shape | Climb, crossing, dive, switchback. Never the same shape twice in a row |
 | Light | Dawn, day, gold, dusk, night, in that order through a world |
-| Moves | Hops, swings, ring runs, nets and planks, in a mix that depends on the land |
+| Moves | Hops, swing ropes, rings, nets, planks and pull-ups, in a mix that depends on the land. Every level has at least three real swings |
 | Difficulty | Rises from level 1 to level 6 |
 
-**How it stays playable.** The generator builds a level one move at a time and keeps the air each move needs clear. If it reaches a dead end it steps back. Then it runs the same check as the hand-made maps, and starts again if anything fails. In a test of 1,500 levels, all 1,500 passed, all were different, and the slowest took about a tenth of a second on the test computer. It also uses your real distances: with much shorter jumps all 150 test levels passed, because an easier shape steps in when one won't work.
+**How it stays playable.** The generator builds a level one move at a time and keeps the air each move needs clear. If it reaches a dead end it steps back. Then it runs the same check as the hand-made maps. Last, two test climbers have to get from start to finish by pressing buttons, with the game's own [physics](physics.md). If they can't, it starts again. In a test of 1,500 levels, the pair finished all 1,500, and every one had at least three real swings. A level usually took a tenth of a second to make, and the slowest took a second and a half. In 47 of them an easier shape stepped in because the planned one kept failing.
 
-**What it can't do.** It can't tell if a level is fun, and it doesn't know surprises, jokes or stories. Nobody has played one yet. When it makes a level you love, keep it and polish it by hand:
+**What it can't do.** It can't tell if a level is fun, and it doesn't know surprises, jokes or stories. The test climbers never miss and never laugh. No person has played one yet. When it makes a level you love, keep it and polish it by hand:
 
     node tools/levels.mjs seed "midnight ramen"
     node tools/levels.mjs keep "midnight ramen" 3 copper-rise
 
-If you change the generator or your distances, every word makes a new world. Once you have a favourite, keep its levels as files.
+If you change the generator, the physics or the distances, every word makes a new world. Once you have a favourite, keep its levels as files.
 
 ## What Bread & Fred does
 
@@ -59,11 +59,12 @@ Borrow these ideas, not the characters, art, names or maps.
 
 ## The parts box
 
-Each obstacle is a part that works in any level. Build it once, and every later level can use it. Twenty parts plus the rope make 210 possible pairs, so new levels come mostly from new combinations.
+Each obstacle is a part that works in any level. Build it once, and every later level can use it. Twenty-one parts plus the rope make 231 possible pairs, so new levels come mostly from new combinations.
 
 | Part | What it does | Why it takes two | Art |
 |---|---|---|---|
-| The rope | Anchor, swing, reel in | One is the anchor, the other is the swing | Phase 1 |
+| The rope | Anchor, swing, reel in | One is the anchor, the other is the swing | Drawn in code |
+| Swing rope | Hangs from a beam, with two knots to hold | You both ride it, push together, and leap together | Drawn in code |
 | Net | Hold on to a wall for a short time | Take turns resting | Ready |
 | Lift | Comes when you stand beside it | One rides up and reels in the other | Ready |
 | Crumbling plank | Breaks a moment after you step on it | The first one breaks the path for the second | Ready |
@@ -151,7 +152,7 @@ That is 22 levels in all. The full list the game reads is [`../levels/world.json
 ## What order to build in
 
 1. World 1, Level 1, with a simple ending.
-2. **Seeds next.** They only need hops, swings, rings, nets, planks and pools, so they give you many levels early. Turn on one move at a time as you build it.
+2. **Seeds next.** They only need hops, swing ropes, rings, nets, planks and pools, so they give you many levels early. Turn on one move at a time as you build it.
 3. The rest of World 1, in order.
 4. After Level 5: jobs. After Level 7: runs and twists.
 5. Hand-made levels for the other lands, only if you both still want more. Start from a seeded level you kept.

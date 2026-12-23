@@ -1,14 +1,13 @@
 {
-  "note": "Tiles. These are guesses until your rope test. Change them here, run: node tools/levels.mjs check, and every level is tested against your real numbers.",
-  "measured": false,
+  "note": "Tiles. These come from the game's physics (lib/physics.mjs), with a little room to spare. After changing the feel there, run: node tools/levels.mjs measure",
   "jumpUp": 3,
   "jumpAcross": 3,
-  "rope": 4,
-  "swingAcross": 9,
-  "swingUp": 3,
+  "rope": 6,
   "ringReach": 4,
   "ringToRing": 4,
   "ringToRingUp": 1,
-  "ringToLedge": 5,
+  "ringToLedge": 4,
+  "ropeReach": 5,
+  "ropeToLedge": 6,
   "headroom": 3
 }

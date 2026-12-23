@@ -20,8 +20,10 @@
           "name": "Tide Line",
           "shape": "climb",
           "part": "rope",
-          "also": [],
-          "idea": "Anchor, swing, reel each other in",
+          "also": [
+            "ring"
+          ],
+          "idea": "Hold a ring while your partner swings underneath",
           "status": "draft map"
         },
         {
@@ -41,9 +43,9 @@
           "shape": "climb",
           "part": "plank",
           "also": [
-            "ring"
+            "swing-rope"
           ],
-          "idea": "Things that break, and holding on in mid-air",
+          "idea": "Things that break, and a swing rope you both ride",
           "status": "planned"
         },
         {
@@ -52,7 +54,8 @@
           "shape": "crossing",
           "part": "own-ring",
           "also": [
-            "ring"
+            "ring",
+            "swing-rope"
           ],
           "idea": "Rings that belong to one of you, over open water",
           "status": "draft map"
@@ -90,6 +93,7 @@
             "plank",
             "ring",
             "own-ring",
+            "swing-rope",
             "carry"
           ],
           "idea": "Everything together, then the ending",

@@ -29,41 +29,42 @@ These are design choices to test, not facts.
 7. **Hanging from an anchored partner refills your grip,** so the rope is always a way to rest.
 8. **Three bottles per level:** one near the route, one off to the side, and, from Level 4 on, one you can only find by falling.
 
-## Distances to measure first
+## Distances
 
-The rope test decides these. Measure what you two land 8 times out of 10, not your best try, and put the numbers in [`../levels/distances.json`](../levels/distances.json). Every map is then checked against them.
+These come from the game's own [physics](physics.md), with a little room to spare. They are in [`../levels/distances.json`](../levels/distances.json), and every map is checked against them.
 
-| Distance | Guess in use |
+| Distance | In use |
 |---|---|
 | Jump up | 3 tiles |
 | Running jump across | 3 tiles |
-| Rope length | 4 tiles |
-| Safe swing across | 9 tiles |
-| Swing up to a higher ledge | 3 tiles |
-| Ring to ring (measure later, when rings exist) | 4 tiles |
+| Rope length | 6 tiles |
+| Jump to a ring | 4 tiles |
+| Swing from one ring to the next, or to a ledge | 4 tiles |
+| Jump to a swing rope | 5 tiles |
+| Leap from a swing rope to a ledge | 6 tiles |
 
-How much of your safe swing each level asks for: Level 1, 80%. Levels 2, 3 and 5, 90%. Levels 4 and 6, 100%. Level 7 asks for 110% once, with a campfire right before it.
+**Every swing has something to hang from:** a ring, a swing rope, a net, or a partner who is standing and holding. When you've played for a while, lower these numbers if a level asks too much of you.
 
 ---
 
 ## Level 1: Tide Line
 
-**You learn:** the rope is a tool, not a leash. **Needs:** no new art. **Map:** [`levels/tide-line`](../levels/tide-line)
+**You learn:** the rope is a tool, not a leash. **Needs:** no new art. Beams are drawn in code. **Map:** [`levels/tide-line`](../levels/tide-line)
 
-46 moves on the main route, 6 of them swings.
+52 moves on the main route, 12 of them on rings. The test pair climbs it in about 85 seconds without a mistake.
 
 | Screen | What you do together | Longest fall |
 |---|---|---|
 | 1. The beach | Walk, jump, climb easy steps. The first bottle is up to the left | 8 tiles |
 | 2. Short rope | Ledges far enough apart that one of you has to stop and wait. Campfire at the top | 16 |
-| 3. First swing | One anchors, the other swings across 6 tiles to a ledge at the same height | 15 |
-| 4. The gap | Swing left and land 2 tiles higher. Campfire at the top | 13 |
-| 5. Pull me up | Swing to a ledge 3 tiles higher, then reel in the partner left behind. Campfire at the top | 17 |
-| 6. There and back | One swing left, a short climb, one swing right. The second bottle is off to the side | 14 |
-| 7. The long one | Campfire first, then the biggest swing so far: 7 tiles | 9 |
+| 3. First swing | Your first ring. One hangs from it, the other swings underneath and across | 15 |
+| 4. The gap | A ring again, going left this time, up to a higher ledge. Campfire at the top | 13 |
+| 5. Pull me up | A ring to a higher ledge. If one of you is left behind, Hold and Jump pulls them up. Campfire at the top | 17 |
+| 6. There and back | One ring left, a short climb, one ring right. The second bottle is off to the side | 14 |
+| 7. The long one | Campfire first, then the longest ring swing so far | 9 |
 | 8. First light | Easy jumps, the last bottle, and a wide ledge with the final campfire | 14 |
 
-![Level 1 from the beach to the top. White dots are jumps and yellow dots are swings](tide-line.png)
+![Level 1 from the beach to the top. The dots are where the test pair really went: gold is player one, blue is player two](tide-line.png)
 
 ---
 
@@ -86,20 +87,20 @@ An old fishing post around one big yard. The main lift is missing three weights.
 
 ## Level 3: Gull Ledges
 
-**You learn:** to commit, and to anchor anywhere. **Needs:** crumbling planks, iron rings and gulls, all already drawn.
+**You learn:** to commit, and to anchor anywhere. **Needs:** crumbling planks, swing ropes and gulls. Planks and gulls are drawn, and swing ropes are drawn in code.
 
-A **plank** breaks a moment after you step on it and returns when you both leave. A **ring** can be held in mid-air for as long as you like.
+A **plank** breaks a moment after you step on it and returns when you both leave. A **swing rope** hangs from a beam, and you both ride it.
 
 | Screen | What you do together |
 |---|---|
 | 1. Don't stop | Three planks above a wide ledge. Keep moving |
-| 2. Broken behind you | The plank breaks after the first person, so the second has to swing |
-| 3. First ring | Jump to a ring and hold it. Your partner swings from you |
+| 2. Broken behind you | The plank breaks after the first person, so the second has to be pulled up |
+| 3. First swing rope | Jump on, let your partner jump on, push together, and leap |
 | 4. Ring to ring | One holds, the other swings to the next ring and holds. Repeat. Campfire |
 | 5. The bridge | A long plank bridge. The first one across anchors in case it goes |
 | 6. Follow the gull | A gull hops along a side path to a hidden bottle. Gulls never hurt you |
 | 7. Falling stairs | A staircase of planks with one ring halfway as a rest. Campfire |
-| 8. The roost | Planks up, rings across, one swing to finish. Last campfire |
+| 8. The roost | Planks up, rings across, one swing rope to finish. Last campfire |
 
 ## Level 4: The Arch
 
@@ -107,20 +108,20 @@ A **plank** breaks a moment after you step on it and returns when you both leave
 
 The far half of the arch fell into the sea long ago, and its stumps are your stepping stones. Some rings have a ribbon. One long ribbon means only player one can hold it. Two short ribbons mean only player two can. The ribbons take each player's vest colour.
 
-20 moves, and 15 of them are on rings. A splash costs 4 moves at most.
+23 moves, and 18 of them are on rings. A splash costs 5 moves at most. The test pair crosses it in about 37 seconds.
 
 | Screen | What you do together |
 |---|---|
 | 1. Look up | The rock hangs over you. One easy jump. A bottle waits behind the start |
 | 2. Yours, mine | One ring each, with a wide ledge underneath to practise on. Campfire |
-| 3. Pump it | Swing back and forth to build speed, then cross 8 tiles. The bottle below is found by falling, and a net brings you back |
-| 4. Let go | Two rings over open water. Campfire on the other side |
+| 3. Pump it | A swing rope. Push it back and forth together to build speed, then leap. The bottle below is found by falling, and a net brings you back |
+| 4. Let go | Two rings over open water. One holds, the other swings, then you swap. Campfire on the other side |
 | 5. The long crossing | Four rings in a row, and this time player two goes first. A low path leads to a bottle. Campfire |
-| 6. Ring or swing | Thin stumps with two ways across each gap. You choose |
-| 7. High side | Out from under the arch. Swing 8 tiles and land 3 higher. Campfire |
-| 8. The far stump | The biggest swing so far: 9 tiles, with the whole sea below. Last campfire |
+| 6. Ring or swing | Thin stumps with a ring in each gap. Hold it, or swing past |
+| 7. High side | Out from under the arch. A swing rope up to a higher stump. Campfire |
+| 8. The far stump | The highest swing rope, with the whole sea below. Last campfire |
 
-![Level 4 in four rows, read like a comic. Blue dots are ring moves](the-arch.png)
+![Level 4 in four rows, read like a comic. The dots are where the test pair really went](the-arch.png)
 
 ## Level 5: The Hollow
 
@@ -185,13 +186,13 @@ Eight one-screen machines. Each door stays open once you solve it, so a fall nev
 | 6 | Linked lifts, pushable crate, doors | Pulley, cables, door |
 | 7 | Ending scene | Night sky, stairs, lamp room |
 
-None of these need the rope to bend around corners. If a screen seems to need it, change the screen.
+The rope bends over one ledge corner, which is enough to hang below someone and be pulled up. If a screen seems to need two corners, change the screen.
 
 ## Finishing a level
 
 A level is done when:
 
-- `node tools/levels.mjs check` says ok with your measured distances
+- `node tools/levels.mjs check` says ok, and the test pair gets to the end
 - you both reach the end
 - there is no screen where you wanted to quit twice
 - it still works with one of you on mobile data

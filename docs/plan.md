@@ -1,8 +1,8 @@
 # One rope, two phones, one link
 
-**Updated 22 December 2026.** The game has to work side by side and apart, on phones as well as with controllers. One phone is an iPhone and the other is an Android. That makes phones and online play part of the core plan.
+**Updated 23 December 2026.** The game has to work side by side and apart, on phones as well as with controllers. One phone is an iPhone and the other is an Android. That makes phones and online play part of the core plan.
 
-**Build one browser game that you both open from the same link, with a small online room that runs the rope for both of you.** The same game also runs on one laptop with two controllers, without the online room. Before drawing anything, prove two things with plain boxes: that swinging is fun, and that it is fun on a touchscreen. Those are now the two biggest risks. Make it a small, original climbing game in Phaser, a free toolkit for 2D browser games, with 6 to 10 screens and checkpoints on by default. Running costs should be $0 on the free tiers checked. Nothing here has been built or play-tested.
+**Build one browser game that you both open from the same link, with a small online room that runs the rope for both of you.** The same game also runs on one laptop with two controllers, without the online room. Before drawing anything, prove two things with plain boxes: that swinging is fun, and that it is fun on a touchscreen. Those are now the two biggest risks. Make it a small, original climbing game in Phaser, a free toolkit for 2D browser games, with 6 to 10 screens and checkpoints on by default. Running costs should be $0 on the free tiers checked. The physics, the art and the level tools now exist. The game doesn't, and nobody has play-tested anything.
 
 ## The fun comes from swapping roles
 
@@ -159,9 +159,11 @@ Tell your assistant to use exactly **Phaser 4.3.0**, released 10 December 2026 (
 
 **The rope is one rule plus a drawing.** The rule: if the players are farther apart than the rope allows, pull them back and keep their sideways speed. A Spider-Man 2 programmer described the same approach for web swinging ([Tuts+](https://code.tutsplus.com/swinging-physics-fur-spielerbewegungen-wie-in-spider-man-2-und-energy-hook--gamedev-8782t)). The sagging rope on screen is only decoration. An anchored player simply can't be moved by the rope.
 
-**Skip physics libraries at first.** Their standard rope joints limit the straight-line distance between two bodies, so bending around ledges would need custom code anyway. Leave bending out at first and avoid long overhangs. No source found explains how Bread & Fred's own rope works.
+**This part is now written:** [`physics.md`](physics.md) explains it, and the code is [`../levels/lib/physics.mjs`](../levels/lib/physics.mjs). Import it into the game rather than writing it again.
 
-**Write the movement by hand too**, so you can add forgiveness. Celeste, for example, still allows a jump just after you leave a ledge ([Maddy Thorson](https://www.maddymakesgames.com/articles/celeste_and_forgiveness/index.html)). No write-up was found combining this style with a two-player rope, so test that first.
+**It uses no physics library.** Their standard rope joints limit the straight-line distance between two bodies, so bending around ledges would need custom code anyway. Ours bends over one ledge corner, which is all the levels need. No source found explains how Bread & Fred's own rope works.
+
+**The movement is by hand too**, so it can be forgiving. Celeste, for example, still allows a jump just after you leave a ledge ([Maddy Thorson](https://www.maddymakesgames.com/articles/celeste_and_forgiveness/index.html)), and so does ours. No write-up was found combining this style with a two-player rope, so your own hands are the real test.
 
 **The art is made.** The game is now set on a sea stack, a tall tower of basalt columns rising from the ocean. A fall ends in a splash, checkpoints are campfires, notes and photos arrive as messages in bottles, and the summit is a lighthouse. There are four original climbers to choose from (otter, cat, fox and bunny) with 16 moves and four vest colors each, plus ledges, props, effects, day and evening skies, and touch buttons. This is the second version, redrawn with over twice the pixels.
 
@@ -180,13 +182,13 @@ Spelunky's creator advises getting a game playable from start to finish before p
 **Phase 0: Play first.** Try the original's free demo ([Steam](https://store.steampowered.com/app/1607680/Bread__Fred/)) or Rope for Two together.
 *Go* if falling makes you both laugh. *Stop* if one of you hates losing height, and pick a gentler idea.
 
-**Phase 1: Rope toy, on both phones.** Two boxes, one rope, one square screen. Add touch buttons, controller support, and sliders for rope length, gravity and hold time. There is no online yet, so share one phone: one of you uses the touch buttons and the other a controller connected to it. Try this on each phone, since Phaser 4 was not checked on a real iPhone. Build in the instant button response and the camera from the design section now, because they decide how the rope feels.
+**Phase 1: Rope toy, on both phones.** Two boxes, one rope, one square screen with a ring, a swing rope and a net. Import `levels/lib/physics.mjs` and draw what it says. Add touch buttons, controller support, and sliders for the numbers in `FEEL`. When you like it, copy the numbers back into the file. There is no online yet, so share one phone: one of you uses the touch buttons and the other a controller connected to it. Try this on each phone, since Phaser 4 was not checked on a real iPhone. Build in the instant button response and the camera from the design section now, because they decide how the rope feels.
 *Go* if you can both launch and rescue on purpose, including by touch, and you both want another round. *Stop* if tuning doesn't make it fun, because art won't save it. If only touch fails, make phones controller-only.
 
 **Phase 2: Online room.** Connect the toy between the iPhone and the Android. Test on the same Wi-Fi, then with one of you on mobile data. Lock a phone mid-swing and check that it recovers. Make the Start, Room and Pause screens here, still plain.
 *Go* if a missed swing feels like the player's fault, not the connection's. *Stop* and lengthen the timing windows if it doesn't. If that fails too, keep online for slower, puzzle-style screens.
 
-**Phase 3: Rough climb.** Build Level 1 from [`levels.md`](levels.md) in plain blocks: eight screens, checkpoints, a simple ending, and a level skip for testing. Put your measured distances in `levels/distances.json` first, run `node tools/levels.mjs check`, and adjust the draft map until it passes. Load levels from `levels/world.json` from the start, so later ones are only new files.
+**Phase 3: Rough climb.** Build Level 1 from [`levels.md`](levels.md) in plain blocks: eight screens, checkpoints, a simple ending, and a level skip for testing. If you changed the feel, run `node tools/levels.mjs measure` and `check` first, and adjust the map until the test pair gets to the end. Load levels from `levels/world.json` from the start, so later ones are only new files.
 *Go* if you both reach the top. *Stop* and redesign any screen where you quit twice.
 
 **Phase 4: Dress it up.** Swap the plain blocks for the sea stack art and add sounds and music. Apply the rest of the design section, then play it back in slow motion and look again the next day, which is when flaws show.

@@ -6,8 +6,10 @@ Each level is a folder with two files. The game should load them from here, so a
 |---|---|
 | [`world.json`](world.json) | Every world and level in order, with shape, main part and status |
 | [`parts.json`](parts.json) | Every obstacle, its letter, and whether its art and code exist |
-| [`distances.json`](distances.json) | How far you two can really jump and swing |
+| [`distances.json`](distances.json) | How far a level may ask you to jump and swing |
 | [`lib/core.mjs`](lib/core.mjs) | The rules: where you can stand, which moves are possible, whether a level can be finished |
+| [`lib/physics.mjs`](lib/physics.mjs) | How two climbers and a rope move. [`docs/physics.md`](../docs/physics.md) explains it |
+| [`lib/climber.mjs`](lib/climber.mjs) | The test pair: two climbers who play a level by pressing buttons |
 | [`lib/seed.mjs`](lib/seed.mjs) | Turns a word into a world. `makeWorld(word)` gives the plan, `makeLevel(plan, distances)` gives a map |
 | `<level>/map.txt` | The map. One letter per tile, and the first line is the top |
 | `<level>/level.json` | Land, light, screen names, the main route, props, things that hang, and lift paths |
@@ -17,7 +19,7 @@ Each level is a folder with two files. The game should load them from here, so a
 1. `node tools/levels.mjs new sunken-bell crossing` makes a blank map of the right size.
 2. Add it to `world.json` wherever you like. Folder names have no numbers, so nothing needs renaming.
 3. Draw the map in any text editor. In `level.json`, list the main route as `[x, height]` points. Height counts up from the bottom, and you stand on top of the tile below it.
-4. `node tools/levels.mjs check sunken-bell` tests it.
+4. `node tools/levels.mjs check sunken-bell` tests it. The pair needs a ring, swing rope or net in any gap too wide to jump.
 5. `python3 tools/draw-level.py sunken-bell` draws it with the real art.
 6. Play it. A map can pass every check and still not be fun.
 
@@ -25,17 +27,18 @@ Each level is a folder with two files. The game should load them from here, so a
 
 `node tools/levels.mjs seed "any words"` shows the world those words make. `node tools/levels.mjs keep "any words" 3 my-level` saves its third level here as files, ready to edit.
 
-Both files in `lib` are plain JavaScript with no packages, so the game can import them as they are. Seeds use only whole-number maths, which is why an iPhone and an Android get the same world.
+The files in `lib` are plain JavaScript with no packages, so the game can import them as they are. Seeds use whole-number maths and the physics use only simple arithmetic, so an iPhone and an Android should get the same world. Making a level usually takes a tenth of a second and now and then more than one, so do it in a background worker. `preview/seed/page.js` shows how.
 
 ## What the check looks for
 
-- Every move on the main route fits your measured distances, with no ledge to bump your head on
+- Every move on the main route fits the distances, with no ledge to bump your head on
+- The test pair gets from the start to the end with the real physics
 - Every campfire and bottle can be reached
 - There is nowhere you can fall into and not get back out
 - A missed move costs 20 tiles at most, and a splash 8 moves at most
 - No two levels in a row share a shape or a main part, and no level teaches more than two new parts
 
-It knows the rope, ledges, water, rings, nets, planks and lifts. When you build a new part, teach the check about it too. It doesn't know about timing or moving parts, and its distances are guesses until you fill in `distances.json`.
+It knows the rope, ledges, water, rings, swing ropes, nets, planks and lifts. When you build a new part, teach the check, the physics and the test pair about it too. **Two gaps today:** lifts don't move in the physics yet, and planks don't break. The pair never makes a mistake either, so a level they finish can still be too hard for you.
 
 ## Letters
 
@@ -50,6 +53,8 @@ It knows the rope, ledges, water, rings, nets, planks and lifts. When you build 
 | `L` | Lift | Yes |
 | `P` | Crumbling plank | Yes |
 | `O` | Ring | Yes |
+| `I` | Swing rope: the letter marks its lower knot. It hangs from the first rock or beam above | Yes |
+| `Z` | Beam to hang things from. It blocks nobody | Yes |
 | `1` `2` | Your ring | Yes |
 | `K` | Something to carry | Not yet |
 | `W` | Linked lifts | Not yet |

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Seed a world</title>
-<meta name="claude:search" content="A phone page that turns any word into a pixel art climbing world. Type a word and it builds six levels from a sea stack, a shipwreck, a harbour town and a glasshouse, then two roped climbers show the route. The same word always gives the same world. A level generator and world previewer for a two-player co-op climbing game.">
+<meta name="claude:search" content="A living diorama that turns any word into a pixel art climbing world. Type a word and it builds six small worlds in a wooden box: a sea stack, a shipwreck, a harbour town and a glasshouse. Two roped climbers jump, swing from rings and swing ropes, and pull each other up with real rope physics while you tap lanterns, bells, plants, birds and water. The same word always gives the same world and tune. A level generator and world toy for a two-player co-op climbing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&family=Figtree:wght@400;600&display=swap">
 <style>
@@ -20,24 +20,31 @@ button:active{transform:scale(.97)}
 </head>
 <body>
 <style>
-#stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#0c1a26}
-#view{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+#stage{position:relative;flex:1;min-height:0;padding:11px 11px 34px;background:linear-gradient(180deg,#fff3,#0000 14px),repeating-linear-gradient(91deg,#0000 0 23px,#0001 23px 25px,#fff1 25px 26px),var(--wood,#6d7ea6);box-shadow:inset 0 0 0 1px #0005,inset 0 -12px 22px var(--wooddark,#3d4a72);transition:background-color .5s}
+#glass{position:relative;height:100%;border-radius:9px;overflow:hidden;background:#0c1a26;box-shadow:0 0 0 3px var(--wooddark,#3d4a72),0 2px 0 4px #fff4}
+#glass::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 16px 26px -8px #000c,inset 12px 0 22px -10px #0009,inset -12px 0 22px -10px #0009,inset 0 -8px 16px -6px #0008;background:linear-gradient(118deg,#ffffff1f 0 12%,#fff0 12.2% 17%,#ffffff12 17.2% 21%,#fff0 21.2%)}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #view:active{cursor:grabbing}
-#card{position:absolute;left:max(18px,4vw);top:62px;right:18px;margin:0;pointer-events:none;text-shadow:0 2px 0 #0008,0 0 22px #0009;opacity:0;transform:translateY(-8px);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1)}
-#card::before{content:'';position:absolute;inset:-62px -40px -60px max(-18px,-4vw);background:linear-gradient(#0a142099,#0a142066 55%,#0a142000);z-index:-1}
+#plaque{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);margin:0;padding:1px 16px 2px;border-radius:5px;background:linear-gradient(#ffe6a4,#d9a441);color:#4a2c10;font:600 14px/1.5 Gabarito,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 0 #fff8 inset,0 2px 4px #0007}
+#card{position:absolute;left:18px;top:62px;right:18px;margin:0;pointer-events:none;text-shadow:0 2px 0 #0008,0 0 22px #0009;opacity:0;transform:translateY(-8px);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1);z-index:2}
+#card::before{content:'';position:absolute;inset:-62px -18px -60px;background:linear-gradient(#0a142099,#0a142066 55%,#0a142000);z-index:-1}
 #card.on{opacity:1;transform:none}
 #card b{display:block;font:800 clamp(34px,9vw,56px)/1 Gabarito,system-ui,sans-serif;margin:2px 0 6px}
 #card span{font-weight:600}
-#tools{position:absolute;right:12px;top:12px;display:flex;gap:8px}
-#tools button{background:#0b1822c9;padding:0 14px;border-radius:22px;font-weight:600;font-size:15px}
+#tools{position:absolute;right:10px;top:10px;display:flex;gap:7px;z-index:3}
+#tools button{background:#0b1822c9;padding:0 13px;border-radius:22px;font-weight:600;font-size:15px}
 #tools button[aria-pressed=true]{background:var(--hot);color:var(--hotink)}
-#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;background:#0c1a26}
+#load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-weight:600;background:#0c1a26;z-index:4;visibility:hidden;opacity:0;transition:opacity .3s}
+#load.on{visibility:visible;opacity:1}
 </style>
 <main id="stage">
-  <canvas id="view" role="img" aria-label="The world, drawn in pixel art. Drag to look around."></canvas>
-  <p id="card" aria-live="polite"><span></span><b></b><span></span></p>
-  <div id="tools"><button id="route" aria-pressed="false">Route</button><button id="play" aria-pressed="false">Pause</button></div>
-  <div id="load">Drawing the world</div>
+  <div id="glass">
+    <canvas id="view" role="img" aria-label="A small model world behind glass. Tap to touch things, drag to look around."></canvas>
+    <p id="card" aria-live="polite"><span></span><b></b><span></span></p>
+    <div id="tools"><button id="sound" aria-pressed="false">Sound</button><button id="route" aria-pressed="false">Moves</button><button id="play" aria-pressed="false">Pause</button></div>
+    <div id="load" class="on" role="status">The climbers are testing this one</div>
+  </div>
+  <p id="plaque"></p>
 </main>
 <style>
 #panel{padding:14px max(16px,env(safe-area-inset-left)) calc(14px + env(safe-area-inset-bottom));background:var(--deep);transition:background-color .5s}
@@ -54,187 +61,19 @@ button:active{transform:scale(.97)}
 #levels canvas{width:100%;height:58px;border-radius:8px;image-rendering:pixelated;object-fit:contain;background:#0b1620}
 #levels span{font-weight:600;font-size:14px;line-height:1.2}
 #note{max-width:720px;margin:10px auto 0;font-size:14px;color:var(--soft)}
-@media(min-width:760px){#levels{justify-content:center}#note{text-align:center}}
+@media(min-width:760px) and (min-height:521px){#levels{justify-content:center}#note{text-align:center}}
+@media(orientation:landscape) and (max-height:520px){body{flex-direction:row}#panel{width:min(38%,330px);overflow-y:auto;padding-right:max(16px,env(safe-area-inset-right))}#panel form{flex-wrap:wrap}#word{flex:1 0 100%}#panel form button{flex:1;padding:0 10px}#levels{flex-wrap:wrap;margin:10px 0 0;padding:0}#levels button{flex:1 0 44%}#note{display:none}}
 </style>
 <section id="panel">
   <form id="form"><input id="word" name="word" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your word" placeholder="Type any word"><button id="go">Build</button><button id="dice" type="button">Surprise us</button></form>
   <nav id="levels" aria-label="Levels"></nav>
-  <p id="note"></p>
+  <p id="note">These two press the same buttons you will, with the game's own physics. Tap anything in the box, or drag to look around.</p>
 </section>
 <script>
-/*CODE*/
-</script>
-<script>
 {
+/*CODE*/
 const ART = /*ART*/, SHEET = /*SHEET*/, ANIM = /*ANIM*/, D = /*DIST*/
-const T = 24, $ = q => document.querySelector(q), cv = $('#view'), g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches
-const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); return c }
-const LOOK = {
-  sea: { css: ['#143350', '#1f4d70', '#ffc95e', '#2a1a10'], dir: null, mote: '#ffffff', deep: [26, 32, 62], mini: '#7d86ad', haze: [150, 182, 200] },
-  wreck: { css: ['#0d3440', '#17525c', '#f0b64a', '#241a10'], dir: 'wreck', mote: '#c8fff0', deep: [12, 34, 48], mini: '#b48a58', haze: [104, 158, 158] },
-  town: { css: ['#3a1f4c', '#5b3168', '#ffb35c', '#33130f'], dir: 'town', mote: '#ffd98c', deep: [70, 34, 66], mini: '#ee7f45', haze: [226, 138, 132] },
-  glass: { css: ['#0f4438', '#1b6450', '#ffd76a', '#1d2a10'], dir: 'glass', mote: '#fffbd0', deep: [14, 62, 52], mini: '#5fc08a', haze: [204, 234, 214] } }
-const LIGHT = { dawn: [255, 222, 214], day: [255, 255, 255], gold: [255, 214, 166], dusk: [196, 162, 212], night: [104, 116, 178] }
-const SHAPE = { climb: 'climb to the top', crossing: 'cross to the far side', dive: 'go down, then back up', switchback: 'floor by floor' }, LANDNAME = { sea: 'The sea stack', wreck: 'The wreck', town: 'Harbour town', glass: 'The glasshouse' }
-const IMG = {}, ready = Promise.all(Object.entries(ART).map(([k, src]) => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = src; IMG[k] = i })))
-const hex = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`
-
-// ---- glow pictures, drawn once
-const glow = (rgb, r = 64) => { const c = mk(r * 2, r * 2), x = c.getContext('2d'), q = x.createRadialGradient(r, r, 0, r, r, r); q.addColorStop(0, hex(rgb, 1)); q.addColorStop(.35, hex(rgb, .5)); q.addColorStop(1, hex(rgb, 0)); x.fillStyle = q; x.fillRect(0, 0, r * 2, r * 2); return c }
-const WARM = glow([255, 176, 92]), GOLD = glow([255, 214, 128]), COOL = glow([150, 190, 255])
-
-// ---- turn a map into a picture, plus the things that move
-function bake(lv) {
-  const { rows, set } = lv, H = rows.length, W = rows[0].length, look = LOOK[set.land], at = (x, y) => x < 0 || x >= W || y < 0 ? '#' : y >= H ? (rows[0][x] === '#' ? '#' : '.') : rows[H - 1 - y][x], rock = (x, y) => at(x, y) === '#'
-  const c = mk(W * T, H * T), x2 = c.getContext('2d'), Y = h => (H - h) * T, ground = IMG[look.dir ? look.dir + '/ground' : 'ground'], inside = IMG[look.dir ? look.dir + '/inside' : 'inside'], b = { c, W, H, Y, at, rock, lights: [], things: [], set, look, land: set.land }
-  const rope = mk(8, 4), rx = rope.getContext('2d'); rx.fillStyle = '#1a1424'; rx.fillRect(0, 0, 5, 4); rx.fillStyle = '#a88458'; rx.fillRect(1, 0, 3, 4); rx.fillStyle = '#f0d9a2'; rx.fillRect(1, 1, 2, 1)
-  const find = k => { const o = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (k.includes(at(x, y))) o.push([x, y, at(x, y)]); return o }
-  for (const [x, y] of find('O12')) { let u = y + 1; while (u < H && !rock(x, u)) u++; for (let p = Y(u) - 8; p < Y(y + 1) + 6; p += 4) x2.drawImage(rope, x * T + 10, p) }
-  for (let h = 0; h < H; h++) for (let x = 0; x < W; x++) if (rock(x, h)) {
-    const m = rock(x, h + 1) + 2 * rock(x + 1, h) + 4 * rock(x, h - 1) + 8 * rock(x - 1, h), k = x % 4 + h % 4 * 4, deep = m === 15 && rock(x - 1, h - 1) && rock(x + 1, h - 1) && rock(x - 1, h + 1) && rock(x + 1, h + 1)
-    if (deep) x2.drawImage(inside, k * T, 0, T, 42, x * T, Y(h + 1) - 12, T, 42); else x2.drawImage(ground, k * T, m * 42, T, 42, x * T, Y(h + 1) - 12, T, 42)
-    if (set.land === 'town' && m === 15 && ['1,1', '3,1', '0,3', '2,3'].includes(x % 4 + ',' + h % 4)) b.lights.push([x * T + 12, Y(h) - 6, 44, GOLD, .55])
-  }
-  for (const [x, y] of find('N')) x2.drawImage(IMG.net, 0, 0, 32, 24, x * T - 4, Y(y + 1), 32, 24)
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === 'P' && at(x - 1, y) !== 'P') { let e = x; while (at(e + 1, y) === 'P') e++; for (let q = x; q <= e; q += 2) b.things.push(['props/plank_crumble', (q + 1) * T, Y(y + 1), 0]) }
-  for (const [n, x, h, f] of set.props) b.things.push([n, x * T + 12, Y(h), f || 0])
-  for (const [n, x, h, f] of set.hang ?? []) { b.things.push([n, x * T + 12, Y(h) + 5, f || 0]); if (/lantern/.test(n)) b.lights.push([x * T + 12, Y(h) + 26, 92, n.includes('paper') ? WARM : GOLD, 1]) }
-  for (const [x, y, k] of find('O12')) b.things.push([k === 'O' ? 'props/mooring_ring' : k === '1' ? 'props/ring_one' : 'props/ring_two', x * T + 12, Y(y) + 4, k === '1' ? 2 : 0])
-  for (const [x, y] of find('CF')) { b.things.push(['props/campfire_lit', x * T + 12, Y(y) + 1, x * 3]); b.lights.push([x * T + 12, Y(y) - 18, 170, WARM, 1]) }
-  for (const [x, y] of find('M')) { b.things.push(['props/bottle_spin', x * T + 12, Y(y) - 3, x]); b.lights.push([x * T + 12, Y(y) - 14, 40, COOL, .5]) }
-  b.pools = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === '~' && at(x, y + 1) !== '~' && at(x - 1, y) !== '~') { let e = x; while (at(e + 1, y) === '~') e++; let lo = y; while (at(x, lo - 1) === '~') lo--; b.pools.push([x, e, y, lo]) }
-  b.sea = lv.shape === 'crossing'; b.cave = lv.shape === 'dive' || lv.shape === 'switchback'
-  if (b.cave) { const w = mk(96, 96), q = w.getContext('2d'); for (let h = 0; h < 5; h++) for (let x = 0; x < 4; x++) q.drawImage(inside, (x + h % 4 * 4) * T, 0, T, 42, x * T, 96 - (h + 1) * T - 12, T, 42); q.fillStyle = hex(look.deep, set.land === 'glass' ? .70 : .56); q.fillRect(0, 0, 96, 96); b.wall = w }
-  if (lv.shape === 'climb') { // one tall structure standing behind the whole climb, paled by distance
-    const mid = W / 2, half = { sea: 7.2, wreck: 1.6, town: 5.2, glass: 6.4 }[set.land], on = (x, h) => { if (h < 0) return true; if (h > H - 9 || x < 0 || x >= W) return false; const q = Math.floor(h / 6), c = mid + (set.land === 'sea' ? 2.6 * Math.sin(q * .7) : set.land === 'wreck' ? 0 : 1.5 * Math.sin(q * 1.3)), spar = set.land === 'wreck' && h % 19 > 16 && h > 8; return Math.abs(x + .5 - c) < (spar ? 9 - (h / H) * 4 : half + (set.land === 'wreck' ? 0 : Math.round(1.6 * Math.sin(q * 2.1)))) }
-    const k = b.back = mk(W * T, H * T), q = k.getContext('2d'); for (let h = 0; h < H; h++) for (let x = 0; x < W; x++) if (on(x, h)) { const m = on(x, h + 1) + 2 * on(x + 1, h) + 4 * on(x, h - 1) + 8 * on(x - 1, h); q.drawImage(ground, (x % 4 + h % 4 * 4) * T, m * 42, T, 42, x * T, Y(h + 1) - 12, T, 42) }
-    q.globalCompositeOperation = 'source-atop'; q.fillStyle = hex(look.haze, .66); q.fillRect(0, 0, k.width, k.height)
-  }
-  b.run = plan(b, lv); return b
-}
-const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12'.includes(k) ? '#e8f4ff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }
-
-// ---- the route as one long movement: run, leap, swing, hold
-function plan(b, lv) {
-  const L = build(lv.rows, lv.set, D), steps = route(L).steps, segs = [], Y = b.Y; let x = (lv.set.route[0][0] + .5) * T, y = Y(lv.set.route[0][1]), t = 0
-  const add = (kind, X, Z, dur, lift = 0) => { segs.push({ kind, x0: x, y0: y, x1: X, y1: Z, t, dur, lift, d: X >= x ? 'R' : 'L' }); t += dur; x = X; y = Z }
-  const hang = n => [n.x0 * T + 6, Y(n.h) + 26], walk = X => { if (Math.abs(X - x) > 2) add('run', X, y, Math.abs(X - x) / 165) }
-  add('idle', x, y, calm ? 0 : 1.6)
-  for (const s of steps) {
-    const { a, b: n, kind } = s, right = n.x0 + n.x1 > a.x0 + a.x1, over = !(n.x0 > a.x1 || a.x0 > n.x1)
-    if (kind === 'reach' || kind === 'grip') { walk(((right ? Math.min(a.x1, n.x0) : Math.max(a.x0, n.x0)) + .5) * T); const [q, r] = kind === 'grip' ? [n.x0 * T + (right ? 6 : 18), Y(Math.min(n.h, a.h + 3))] : hang(n); add('leap', q, r, .52, 20); if (kind === 'grip') add('grip', q, Y(n.h) + 4, .9) }
-    else if (kind === 'hold') { const [q, r] = hang(n); add('hang', x, y, .28); add('sway', q, r, .74, -34) }
-    else if (a.type === 'ring') { add('hang', x, y, .24); add('sway', ((right ? n.x0 : n.x1) + .5) * T, Y(n.h), .70, -26) }
-    else if (a.type === 'net') add('leap', ((right ? n.x0 : n.x1) + .5) * T, Y(n.h), .42, 16)
-    else { const from = over ? (Math.abs(a.x0 - n.x0) < Math.abs(a.x1 - n.x1) ? n.x0 - 1 : n.x1 + 1) : right ? a.x1 : a.x0; walk((Math.max(a.x0, Math.min(a.x1, from)) + .5) * T); const to = ((over ? (from < n.x0 ? n.x0 : n.x1) : right ? n.x0 : n.x1) + .5) * T; kind === 'swing' ? add('swing', to, Y(n.h), .98, -64) : add('leap', to, Y(n.h), .44 + s.gap * .05, 26) }
-  }
-  walk(x + (segs[segs.length - 1].d === 'R' ? 22 : -22)); add('cheer', x, y, 3.2)
-  return { segs, end: t }
-}
-const ease = u => u * u * (3 - 2 * u)
-function pose(run, t) {
-  t = Math.max(0, Math.min(run.end - .001, t)); let lo = 0, hi = run.segs.length - 1; while (lo < hi) { const m = lo + hi + 1 >> 1; if (run.segs[m].t <= t) lo = m; else hi = m - 1 }
-  const s = run.segs[lo], u = s.dur ? (t - s.t) / s.dur : 1, k = s.kind, air = k === 'leap' || k === 'swing' || k === 'sway', X = s.x0 + (s.x1 - s.x0) * (k === 'swing' || k === 'sway' ? ease(u) * .75 + u * .25 : u)
-  let Z = s.y0 + (s.y1 - s.y0) * u; if (air) Z -= s.lift * 4 * u * (1 - u) * (k === 'leap' ? 1 + Math.max(0, s.y0 - s.y1) / 90 : 1)
-  const n = (a, f) => `${a}_${s.d}_${f}`; let f
-  if (k === 'run') f = n('run', (t * 20 | 0) % 12); else if (k === 'leap') f = u < .42 ? n('rise', Math.min(2, u * 7 | 0)) : u < .62 ? n('apex', (u - .42) * 10 | 0) : n('fall', (t * 14 | 0) % 4)
-  else if (k === 'swing' || k === 'sway') f = n('swing', s.d === 'R' ? Math.min(8, u * 9 | 0) : 8 - Math.min(8, u * 9 | 0)); else if (k === 'hang') f = n('hang', (t * 8 | 0) % 8); else if (k === 'grip') f = n('grip', (t * 7 | 0) % 6); else if (k === 'cheer') f = n('cheer', (t * 15 | 0) % 10); else f = n('idle', (t * 8 | 0) % 16)
-  return { x: X, y: Z, f, d: s.d, k, hung: k === 'hang' || k === 'sway' || k === 'grip' ? 1 : 0 }
-}
-function pair(run, t) { // the second climber follows a moment later, hangs below when the first is on a ring, and stands just behind
-  const a = pose(run, t), lag = .30, p = pose(run, t - lag); let soft = 0, side = 0
-  for (let i = 0; i < 12; i++) { soft += pose(run, t - lag - .16 + i * .03).hung / 12; side += (pose(run, t - .5 + i * .04).d === 'R' ? -1 : 1) / 12 }
-  p.y += 52 * soft; if (soft > .3) p.f = `swing_${a.d}_${Math.max(0, Math.min(8, Math.round(4 + (p.x - a.x) / 9)))}`
-  const near = Math.max(0, 1 - Math.abs(a.x - p.x) / 44) * Math.max(0, 1 - Math.abs(a.y - p.y) / 40); p.x += side * 28 * near
-  if (near > .9 && p.k === 'run' && a.k !== 'run') p.f = `idle_${p.d}_${(t * 8 | 0) % 16}`
-  return [a, p]
-}
-
-// ---- drawing one frame
-let VW = 0, VH = 0, zoom = 1, light = mk(1, 1), motes = []
-const cam = { x: 0, y: 0, vx: 0, vy: 0, free: 0 }
-function size() { const r = $('#stage').getBoundingClientRect(); zoom = Math.max(1, Math.round(Math.min(r.width / 430, r.height / 330))); VW = Math.ceil(r.width / zoom); VH = Math.ceil(r.height / zoom); cv.width = VW; cv.height = VH; light = mk(VW / 4 + 2, VH / 4 + 2) }
-function sprite(name, x, y, f, time) { const s = SHEET[name], i = IMG[name]; if (!s || !i?.width) return; const [w, h] = s.frame, [fx, fy] = s.foot ?? [w / 2, h]; let k = f; if (s.fps) { const per = name.includes('paper') || name.includes('washing') || name.includes('tall_flower') || name.includes('fern') ? 8 : s.frames; k = (f % (s.frames / per | 0)) * per + (f * 3 + (calm ? 0 : time * s.fps | 0)) % per } if (x - fx > cam.x + VW || x - fx + w < cam.x || y - fy > cam.y + VH || y - fy + h < cam.y) return; g.drawImage(i, k % s.frames * w, 0, w, h, Math.round(x - fx - cam.x), Math.round(y - fy - cam.y), w, h) }
-function tileX(i, y, p, h = i.height, drift = 0) { if (!i?.width) return; const w = i.width; let x = -(((cam.x * p + drift) % w) + w) % w; for (; x < VW; x += w) g.drawImage(i, 0, 0, w, h, Math.round(x), Math.round(y), w, h) }
-function climber(n, p) { const r = ANIM.at[p.f]; if (r) g.drawImage(IMG[n], r[0], r[1], 92, 96, Math.round(p.x - 46 - cam.x), Math.round(p.y - 76 - cam.y), 92, 96) }
-function rope(a, b) {
-  const p = ANIM.rope[a.f] ?? [0, -14], q = ANIM.rope[b.f] ?? [0, -14], x0 = a.x + p[0] - cam.x, y0 = a.y + p[1] - cam.y, x1 = b.x + q[0] - cam.x, y1 = b.y + q[1] - cam.y, d = Math.hypot(x1 - x0, y1 - y0), sag = d < 84 ? Math.sqrt(84 * 84 - d * d) * .42 : 0, n = Math.max(8, Math.max(84, d) * 1.4 | 0)
-  for (const pass of [0, 1]) for (let i = 0; i <= n; i++) { const u = i / n, x = Math.round(x0 + (x1 - x0) * u), y = Math.round(y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)); if (pass) { g.fillStyle = i % 6 < 4 ? '#d4b478' : '#a88458'; g.fillRect(x, y, 3, 3) } else { g.fillStyle = '#1a1424'; g.fillRect(x - 1, y - 1, 5, 5) } }
-}
-let cur = null, clock = 0, showRoute = false, playing = !calm, last = 0
-function draw(time) {
-  const b = cur; if (!b) return; const dir = b.look.dir, up = b.H * T - cam.y - VH, nite = b.set.look === 'night' || b.set.look === 'dusk', bg = k => IMG[dir ? `${dir}/${k}` : k]
-  g.imageSmoothingEnabled = false
-  const sky = bg('sky'), sh = Math.max(VH, 700); for (let x = 0; x < VW; x += 480) g.drawImage(sky, 0, 380, 480, 700, x, Math.round((VH - sh) * (1 - Math.min(1, up / 1600))), 480, sh)
-  if (dir === 'glass') tileX(IMG['glass/roof'], -260 + up * .08, .06)
-  tileX(bg('clouds'), VH * .14 + up * .10, .10, 150, time * 3)
-  const base = VH + (b.sea ? -58 : 26); tileX(bg('far'), base - bg('far').height + 6 + up * .22, .22)
-  if (b.sea) { const h = Math.round(base + up * .22), q = g.createLinearGradient(0, h, 0, h + 150); q.addColorStop(0, '#7fb8bd'); q.addColorStop(.12, '#4a94a2'); q.addColorStop(1, '#1c5674'); g.fillStyle = q; g.fillRect(0, h, VW, VH) }
-  tileX(bg('near'), base - bg('near').height + 24 + up * .40, .40)
-  if (b.cave) { const w = b.wall, ox = -(((cam.x * .7) % 96) + 96) % 96, oy = -(((cam.y * .7) % 96) + 96) % 96, top = 130 - cam.y; g.save(); g.beginPath(); g.rect(0, Math.max(0, top), VW, VH); g.clip(); for (let y = oy; y < VH; y += 96) for (let x = ox; x < VW; x += 96) g.drawImage(w, Math.round(x), Math.round(y)); g.restore(); if (top > -60 && top < VH) { const q = g.createLinearGradient(0, top, 0, top + 70); q.addColorStop(0, hex(b.look.deep, .9)); q.addColorStop(1, hex(b.look.deep, 0)); g.fillStyle = q; g.fillRect(0, top, VW, 70) } }
-  if (b.back) { const p = .84; g.drawImage(b.back, Math.round(-(cam.x * p + (1 - p) * (b.W * T - VW) / 2)), Math.round(VH + up * p - b.back.height)) }
-  const fr = calm ? 0 : time * 9 | 0
-  if (b.sea) { const y = b.Y(3) - cam.y - 6, s = IMG.sea, o = -((cam.x % 96) + 96) % 96; for (let x = o; x < VW; x += 96) g.drawImage(s, fr % 12 * 96, 0, 96, 84, Math.round(x), Math.round(y), 96, 84) }
-  g.drawImage(b.c, Math.round(-cam.x), Math.round(-cam.y))
-  for (const [n, x, y, f] of b.things) sprite(n, x, y, f, time)
-  if (showRoute) { g.fillStyle = '#ffe38a'; for (let t = 0; t < b.run.end; t += .07) { const p = pose(b.run, t); const x = p.x - cam.x | 0, y = p.y - 22 - cam.y | 0; if (x > -4 && x < VW && y > -4 && y < VH) g.fillRect(x, y, 3, 3) } }
-  const [A, B] = pair(b.run, clock); rope(A, B); climber('otter', B); climber('fox', A)
-  for (const [x0, x1, y, lo] of b.pools) { const X = x0 * T - cam.x, Z = b.Y(y + 1) - cam.y + 2, w = (x1 - x0 + 1) * T, h = (y - lo + 1) * T + 10; if (X > VW || X + w < 0 || Z > VH || Z + h < 0) continue; g.save(); if (!b.sea) { g.beginPath(); g.rect(X, Z, w, h); g.clip() } const o = X - (((x0 * T) % 96) + 96) % 96; if (!b.sea) for (let x = o; x < X + w; x += 96) { g.drawImage(IMG.wave, fr % 12 * 96, 0, 96, 52, Math.round(x), Math.round(Z), 96, 52); g.fillStyle = '#0f3450'; g.fillRect(Math.round(x), Math.round(Z + 51), 96, h) } g.restore() }
-  if (b.sea) { const y = b.Y(3) - cam.y + 6, o = -((cam.x % 96) + 96) % 96; for (let x = o; x < VW; x += 96) g.drawImage(IMG.wave, fr % 12 * 96, 0, 96, 52, Math.round(x), Math.round(y), 96, 52); g.fillStyle = '#123a5c'; g.fillRect(0, Math.round(y + 51), VW, VH) }
-  // light: start from the colour of the hour, add every flame, then multiply over the scene
-  const amb = LIGHT[b.set.look].map(v => v * (b.cave ? .90 : 1)), l = light.getContext('2d'); l.globalCompositeOperation = 'source-over'; l.fillStyle = hex(amb, 1); l.fillRect(0, 0, light.width, light.height); l.globalCompositeOperation = 'lighter'
-  const dim = b.cave || nite || b.set.look === 'gold', on = b.lights.filter(([x, y, r]) => x > cam.x - r && x < cam.x + VW + r && y > cam.y - r && y < cam.y + VH + r)
-  if (dim) { for (const [x, y, r, c, s] of on) { const w = r * (1 + (calm ? 0 : .04 * Math.sin(time * 9 + x))), a = b.cave ? .9 : nite ? .8 : .6; l.globalAlpha = s * a; l.drawImage(c, (x - w - cam.x) / 4, (y - w - cam.y) / 4, w / 2, w / 2) } l.globalAlpha = nite ? .55 : .35; l.drawImage(COOL, (A.x - 90 - cam.x) / 4, (A.y - 120 - cam.y) / 4, 45, 45); l.globalAlpha = 1 }
-  g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'multiply'; g.drawImage(light, 0, 0, light.width * 4, light.height * 4)
-  g.globalCompositeOperation = 'lighter'; for (const [x, y, r, c, s] of on) { if (c === COOL) continue; g.globalAlpha = (nite ? .22 : .13) * s; const w = r * .5; g.drawImage(c, x - w - cam.x, y - w - cam.y, w * 2, w * 2) }
-  if (b.set.look === 'dawn' || b.set.look === 'gold') { g.globalAlpha = 1; for (let i = 0; i < 3; i++) { const x = VW * (.1 + i * .36) - cam.x * .05 % 60, q = g.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, 'rgba(255,226,170,.085)'); q.addColorStop(1, 'rgba(255,226,170,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 46, 0); g.lineTo(x - 70, VH); g.lineTo(x - 170, VH); g.fill() } }
-  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false
-  g.fillStyle = b.look.mote; for (const m of motes) { const x = ((m.x + time * m.v - cam.x * m.p) % (VW + 20) + VW + 20) % (VW + 20) - 10, y = ((m.y + Math.sin(time * m.s + m.x) * 8 - time * m.r - cam.y * m.p) % (VH + 20) + VH + 20) % (VH + 20) - 10; g.globalAlpha = m.a * (.6 + .4 * Math.sin(time * 1.7 + m.x)); g.fillRect(x | 0, y | 0, m.w, m.w) } g.globalAlpha = 1
-  const v = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .45, VW / 2, VH / 2, Math.max(VW, VH) * .75); v.addColorStop(0, 'rgba(8,8,24,0)'); v.addColorStop(1, 'rgba(8,8,24,.42)'); g.fillStyle = v; g.fillRect(0, 0, VW, VH)
-  if (veil > 0) { g.fillStyle = `rgba(8,14,24,${veil})`; g.fillRect(0, 0, VW, VH) }
-}
-let veil = 1
-const bound = () => { const b = cur; cam.x = b.W * T <= VW ? (b.W * T - VW) / 2 : Math.max(0, Math.min(b.W * T - VW, cam.x)); cam.y = b.H * T <= VH ? b.H * T - VH : Math.max(-20, Math.min(b.H * T - VH, cam.y)) }
-function step(dt) {
-  if (!cur) return; if (playing) clock += dt; veil = Math.max(0, veil - dt * 2.6)
-  if (!cam.free) { const [A, B] = pair(cur.run, clock), tx = (A.x + B.x) / 2 - VW / 2, ty = (A.y + B.y) / 2 - VH * .56, k = 1 - Math.exp(-dt * 4.2); cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k } else { cam.x += cam.vx * dt; cam.y += cam.vy * dt; const f = Math.exp(-dt * 4); cam.vx *= f; cam.vy *= f }
-  bound(); if (playing && clock >= cur.run.end) pick((at + 1) % world.levels.length)
-}
-const loop = now => { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!document.hidden) { step(dt); draw(now / 1000) } requestAnimationFrame(loop) }
-
-// ---- words, worlds and levels
-let world, at = 0, made = [], cardTimer
-const NICE = ['otter', 'first snow', 'midnight ramen', 'lighthouse', 'peach', 'thunder', 'paper boat', 'sunday', 'marmalade', 'tangerine', 'lullaby', 'campfire', 'blue door', 'honeybee', 'long way home', 'saltwater', 'lanterns', 'pebble', 'july', 'umbrella']
-const level = i => made[i] ??= makeLevel(world.levels[i], D)
-function pick(i, first) {
-  at = i; const p = world.levels[i], lv = level(i), was = cur; cur = bake(lv); clock = 0; cam.free = 0; veil = 1; const [A] = pair(cur.run, 0); cam.x = A.x - VW / 2; cam.y = A.y - VH * .56; bound()
-  const [deep, mid, hot, ink] = cur.look.css, s = document.documentElement.style; s.setProperty('--deep', deep); s.setProperty('--mid', mid); s.setProperty('--hot', hot); s.setProperty('--hotink', ink)
-  const c = $('#card'), [a, n, z] = c.children; a.textContent = `${world.name}, level ${i + 1}`; n.textContent = p.name; z.textContent = `${LANDNAME[p.land]}: ${SHAPE[lv.shape]}`; c.classList.add('on'); clearTimeout(cardTimer); cardTimer = setTimeout(() => c.classList.remove('on'), calm ? 6000 : 3400)
-  document.querySelectorAll('#levels button').forEach((q, k) => { q.setAttribute('aria-current', k === i); if (k === i && !first) q.parentNode.scrollTo({ left: q.offsetLeft - 120, behavior: calm ? 'auto' : 'smooth' }) })
-  motes = Array.from({ length: 34 }, (_, k) => ({ x: k * 97 % 900, y: k * 61 % 700, v: p.land === 'town' ? 6 : 10, r: p.land === 'wreck' ? 14 : p.land === 'town' ? 9 : -5, s: .5 + k % 5 * .2, p: .2 + k % 4 * .25, w: k % 5 ? 1 : 2, a: .25 + k % 4 * .15 }))
-}
-function build6(word) {
-  word = tidyWord(word) || NICE[0]; world = makeWorld(word); made = []; $('#word').value = word
-  $('#levels').innerHTML = world.levels.map((l, i) => `<button type="button" data-i="${i}"><canvas></canvas><span></span></button>`).join(''); world.levels.forEach((l, i) => { $(`#levels button[data-i="${i}"] span`).textContent = l.name })
-  $('#levels').scrollLeft = 0; pick(0, true)
-  let i = 0; const more = () => { if (i >= world.levels.length || tidyWord(word) !== world.word) return; const c = thumb(level(i)), q = $(`#levels button[data-i="${i}"] canvas`); q.width = c.width; q.height = c.height; q.getContext('2d').drawImage(c, 0, 0); i++; setTimeout(more, 16) }; more()
-  $('#note').textContent = 'The same word builds the same world on any phone. Every level is checked so it can be finished.'
-  try { localStorage.setItem('seed-word', word); history.replaceState(null, '', '#' + (/^[a-z0-9 ]+$/.test(word) ? word.replace(/ /g, '-') : '')) } catch {}
-}
-$('#form').addEventListener('submit', e => { e.preventDefault(); $('#word').blur(); build6($('#word').value) })
-$('#dice').addEventListener('click', () => { let w; do w = NICE[Math.random() * NICE.length | 0]; while (w === world.word); build6(w) })
-$('#levels').addEventListener('click', e => { const q = e.target.closest('button'); if (q) pick(+q.dataset.i) })
-const setPlay = v => { playing = v; const q = $('#play'); q.textContent = v ? 'Pause' : 'Play'; if (v) cam.free = 0 }
-$('#play').addEventListener('click', () => setPlay(!playing || !!cam.free)); $('#route').addEventListener('click', e => { showRoute = !showRoute; e.currentTarget.setAttribute('aria-pressed', showRoute) })
-let grab = null
-cv.addEventListener('pointerdown', e => { grab = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, t: performance.now(), px: e.clientX, py: e.clientY }; cv.setPointerCapture(e.pointerId); cam.vx = cam.vy = 0 })
-cv.addEventListener('pointermove', e => { if (!grab) return; const dx = (e.clientX - grab.x) / zoom, dy = (e.clientY - grab.y) / zoom; if (!cam.free && Math.hypot(dx, dy) < 5) return; if (!cam.free) { cam.free = 1; playing = false; $('#play').textContent = 'Follow' } const n = performance.now(), dt = Math.max(8, n - grab.t) / 1000; cam.vx = -(e.clientX - grab.px) / zoom / dt; cam.vy = -(e.clientY - grab.py) / zoom / dt; grab.t = n; grab.px = e.clientX; grab.py = e.clientY; cam.x = grab.cx - dx; cam.y = grab.cy - dy; bound() })
-for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => { if (grab && performance.now() - grab.t > 80) cam.vx = cam.vy = 0; grab = null })
-const fit = new ResizeObserver(() => { size(); if (cur) { bound(); draw(performance.now() / 1000) } }); fit.observe($('#stage'))
-const start = data => ready.then(() => { size(); let w = data?.word || decodeURIComponent(location.hash.slice(1)); try { w ||= localStorage.getItem('seed-word') } catch {} build6(w || 'lanterns'); if (calm) setPlay(false); $('#load').remove(); requestAnimationFrame(loop) })
-addEventListener('hashchange', () => { const w = tidyWord(decodeURIComponent(location.hash.slice(1))); if (w && w !== world?.word) build6(w) })
-self.claude?.hot?.snapshot?.(() => ({ word: $('#word').value })); self.claude?.hot?.ready ? self.claude.hot.ready(start) : start(self.claude?.hot?.data)
-self.__peek = { set: (i, t) => { pick(i); clock = t; for (let k = 0; k < 200; k++) step(0); const [A, B] = pair(cur.run, t); cam.x = (A.x + B.x) / 2 - VW / 2; cam.y = (A.y + B.y) / 2 - VH * .56; bound(); veil = 0; draw(3) }, end: () => cur.run.end, stop: () => setPlay(false), pair: t => pair(cur.run, t).map(p => [p.x, p.y, p.f, p.k]), time: n => { const t = performance.now(); for (let i = 0; i < n; i++) { step(.016); draw(i / 60) } return (performance.now() - t) / n }, info: () => [world.name, world.levels.map(l => [l.name, l.land, l.shape, l.light])] }
+/*PARTS*/
 }
 </script>
 </body>

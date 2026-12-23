@@ -1,6 +1,8 @@
 // A word goes in, a world comes out. The same word always gives the same world, on every phone,
 // because it only uses whole-number maths (no Math.random, no Math.sin). Every level is checked before it is returned.
 import { build, check } from './core.mjs'
+import { world } from './physics.mjs'
+import { Pair } from './climber.mjs'
 
 // ---- dice
 function hash(word) { let h = 1779033703 ^ word.length; for (let i = 0; i < word.length; i++) { h = Math.imul(h ^ word.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19) } h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^ (h >>> 16)) >>> 0 }
@@ -14,9 +16,9 @@ export const tidyWord = w => w.normalize('NFKC').trim().toLowerCase().replace(/[
 
 // ---- what each land looks and feels like
 export const LANDS = {
-  sea: { name: 'Sea Stack', first: ['Salt', 'Gull', 'Slate', 'Foam', 'Tern', 'Thrift', 'Storm', 'Pebble'], likes: ['swing', 'ring'], sits: ['props/crate', 'props/barrel', 'props/rope_coil', 'props/gull_peck_R', 'props/gull_peck_L'], hangs: ['props/buoy'], grows: ['props/grass_a', 'props/grass_b', 'props/sea_pinks'] },
+  sea: { name: 'Sea Stack', first: ['Salt', 'Gull', 'Slate', 'Foam', 'Tern', 'Thrift', 'Storm', 'Pebble'], likes: ['rope', 'ring'], sits: ['props/crate', 'props/barrel', 'props/rope_coil', 'props/gull_peck_R', 'props/gull_peck_L'], hangs: ['props/buoy'], grows: ['props/grass_a', 'props/grass_b', 'props/sea_pinks'] },
   wreck: { name: 'Wreck', first: ['Brass', 'Tar', 'Coral', 'Hollow', 'Bilge', 'Compass', 'Drowned', 'Kelp'], likes: ['net', 'plank'], sits: ['lands/wreck/anchor', 'lands/wreck/chest', 'lands/wreck/helm', 'lands/wreck/coral', 'props/barrel', 'props/crate'], hangs: ['lands/wreck/lantern'], grows: ['lands/wreck/coral'] },
-  town: { name: 'Harbour Town', first: ['Lantern', 'Copper', 'Bell', 'Linen', 'Cinder', 'Marigold', 'Baker\u2019s', 'Velvet'], likes: ['swing', 'plank'], sits: ['lands/town/flower_pot', 'lands/town/chimney', 'lands/town/flower_pot', 'props/crate'], hangs: ['lands/town/paper_lantern', 'lands/town/paper_lantern', 'lands/town/bell'], grows: ['lands/town/flower_pot'] },
+  town: { name: 'Harbour Town', first: ['Lantern', 'Copper', 'Bell', 'Linen', 'Cinder', 'Marigold', 'Baker\u2019s', 'Velvet'], likes: ['rope', 'plank'], sits: ['lands/town/flower_pot', 'lands/town/chimney', 'lands/town/flower_pot', 'props/crate'], hangs: ['lands/town/paper_lantern', 'lands/town/paper_lantern', 'lands/town/bell'], grows: ['lands/town/flower_pot'] },
   glass: { name: 'Glasshouse', first: ['Fern', 'Honey', 'Moss', 'Orchid', 'Dew', 'Clover', 'Lily', 'Thistle'], likes: ['ring', 'net'], sits: ['lands/glass/watering_can', 'lands/glass/mushroom', 'lands/glass/tall_flower', 'lands/glass/fern'], hangs: ['lands/glass/hanging_pot'], grows: ['lands/glass/fern', 'lands/glass/tall_flower', 'lands/glass/mushroom'] }
 }
 export const SHAPES = {
@@ -41,16 +43,18 @@ export function makeWorld(word, count = 6) {
 }
 
 /** One level. Tries again with the next dice until the check has nothing to complain about. */
-export function makeLevel(plan, D) {
+export function makeLevel(plan, D, climb = true) {
   let last
   for (const shape of [plan.shape, 'crossing', 'switchback']) for (let t = 0; t < 240; t++) { // a shape that won't work with your distances gives way to an easier one
     const made = attempt({ ...plan, shape }, D, dice(`${plan.seed}/${shape}#${t}`)); if (!made) continue
+    if (made.swings < 3) continue // every level needs real swings
     let r
     for (let fix = 0; fix < 5; fix++) { // a pit you can't climb out of becomes a pool: fall in and you splash
       const L = build(made.rows(), made.set, D); r = check(L); if (!r.stuck?.length || !made.flood(r.stuck)) break
     }
     last = { shape, rows: made.rows(), set: made.set, tries: t + 1, tell: r.tell, bad: r.bad }
-    if (!r.bad.length) return last
+    if (!r.bad.length && climb) { const L = build(last.rows, last.set, D), pair = new Pair(world(last.rows), L, dice(`${plan.seed}/pair`)); if (pair.run()) last.pair = pair; else last.bad = [`the test pair got stuck: ${pair.why}`] }
+    if (!last.bad.length) return last
   }
   return last
 }
@@ -68,30 +72,31 @@ function attempt(plan, D, d) {
   const go = (n, x = (n.x0 + n.x1) >> 1) => { route.push([x, n.h]); cur = n; since++; spots.push(n); if (n.kind === 1 && n.x1 - n.x0 >= 3 && since >= 5) { letters.set(`${n.x0 + 1},${n.h}`, 'C'); since = 0 } }
 
   // ---- moves. Each one looks for room, reserves the air it needs, and lays the next place to stand
+  // what ropes and rings hang from: a small wooden beam. It never blocks anyone
+  const beam = (x, y) => { for (const q of [x - 1, x, x + 1]) if (inside(q, y) && !letters.has(`${q},${y}`) && !G[at(q, y)]) { letters.set(`${q},${y}`, 'Z'); AIR[at(q, y)] = 1 } }
   const edge = dir => dir > 0 ? cur.x1 : cur.x0
   const MOVES = {
     hop(dir, up) {
-      up = Math.min(up, D.jumpUp); const g = up < -1 ? d.int(1, D.jumpAcross) : d.int(up ? 0 : 1, Math.min(D.jumpAcross, 1 + Math.round(2 * hard))), wide = since >= 4 ? d.int(4, 6) : d.int(2, 5), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + up, top = Math.max(h, cur.h)
-      if (up === D.jumpUp && g >= D.jumpAcross || !fits(x0, x0 + wide - 1, h) || !open(a, a, cur.h, top + HEAD) || !open(a + dir, x, Math.min(h, cur.h), top + HEAD)) return false
-      keep(a, a, cur.h, top + HEAD); if (g) { keep(a + dir, x - dir, Math.min(h, cur.h), top + HEAD); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]) } go(lay(x0, x0 + wide - 1, h)); return true
+      up = Math.min(up, D.jumpUp); const g = up < -1 ? d.int(1, D.jumpAcross) : d.int(up ? 0 : 1, Math.min(D.jumpAcross, 1 + Math.round(2 * hard))), wide = since >= 4 ? d.int(4, 6) : d.int(3, 5), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + up, top = Math.max(h, cur.h)
+      if (up === D.jumpUp && g >= D.jumpAcross || !fits(x0, x0 + wide - 1, h) || !open(a, a, cur.h, top + HEAD + 1) || !open(a + dir, x, Math.min(h, cur.h), top + HEAD + 1)) return false
+      keep(a, a, cur.h, top + HEAD + 1); if (g) { keep(a + dir, x - dir, Math.min(h, cur.h), top + HEAD + 1); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]) } go(lay(x0, x0 + wide - 1, h)); return true
     },
-    swing(dir, up) {
-      const most = Math.max(D.jumpAcross + 2, Math.round(D.swingAcross * (.67 + .33 * hard))), g = d.int(Math.min(most, D.jumpAcross + 2), most), wide = d.int(3, 5), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1; up = Math.max(-2, Math.min(D.swingUp, up)); const h = cur.h + up
-      if (g > D.swingAcross || cur.h - D.rope < 1 || !fits(x0, x0 + wide - 1, h) || !open(a + dir, x - dir, cur.h - D.rope, Math.max(h, cur.h) + HEAD)) return false
-      keep(a + dir, x - dir, cur.h - D.rope, Math.max(h, cur.h) + HEAD); keep(a, a, cur.h, Math.max(h, cur.h) + HEAD); gaps.push({ n: cur, dir, x0: a + dir, x1: x - dir, low: cur.h - D.rope }); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]); go(lay(x0, x0 + wide - 1, h)); return true
+    rope(dir, up) { // a swing rope hung from a beam, for a gap nobody can jump. You both grab it
+      const g = d.int(5, 6 + Math.round(3 * hard)), wide = d.int(4, 6), long = d.int(4, 6), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + Math.max(-2, Math.min(1, up)), k = a + dir * Math.min(D.ropeReach - 1, (g + 1) >> 1), y = cur.h + 3, top = y + long
+      if (!fits(x0, x0 + wide - 1, h) || top + 1 >= H || !open(a + dir, x - dir, Math.min(h, cur.h) - 1, y + 2) || !open(k - 2, k + 2, y, top + 1)) return false
+      keep(a + dir, x - dir, Math.min(h, cur.h) - 1, y + 2); keep(a, a, cur.h, y + 1); keep(k - 1, k + 1, y, top - 1); beam(k, top); letters.set(`${k},${y}`, 'I'); route.push([k, y]); since++
+      gaps.push({ n: cur, dir, x0: a + dir, x1: x - dir, low: cur.h - 2 }); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]); go(lay(x0, x0 + wide - 1, h)); return true
     },
-    ring(dir, up) {
-      const n = d.int(1, 1 + Math.round(2 * hard)), low = D.rope + 2, list = []; let x = edge(dir) + dir * d.int(2, D.jumpAcross), y = cur.h + D.ringReach - (up < 0 ? 1 : 0), who = d.chance(50) ? 1 : 2
-      for (let i = 0; i < n; i++) { list.push([x, y]); if (i < n - 1) { x += dir * d.int(Math.min(3, D.ringToRing), D.ringToRing); y += d.int(-1, up > 0 ? D.ringToRingUp : 0) } }
-      const g = d.int(2, Math.min(4, D.ringToLedge)), wide = d.int(3, 5), lx = x + dir * (1 + g), x0 = dir > 0 ? lx : lx - wide + 1, h = y - 1 - d.int(1, 3), xs = list.map(r => r[0]), lo = Math.min(...list.map(r => r[1])) - low, hi = Math.max(...list.map(r => r[1])) + 1, a = edge(dir)
-      if (lo < 1 || !fits(x0, x0 + wide - 1, h) || xs.some(q => q < area.x0 || q > area.x1) || !open(a + dir, lx - dir, lo, hi) || !open(a, a, cur.h, hi)) return false
-      keep(a + dir, lx - dir, lo, hi); keep(a, a, cur.h, hi); gaps.push({ n: cur, dir, x0: a + dir, x1: lx - dir, low: lo }); drops.push([Math.min(a + dir, lx - dir), Math.max(a + dir, lx - dir), cur.h])
-      list.forEach(([q, r], i) => { rings.push([q, r]); letters.set(`${q},${r}`, n > 1 && hard > .2 ? String((who + i - 1) % 2 + 1) : 'O'); route.push([q, r]); since++ }); hangers.push([Math.min(...xs), Math.max(...xs), hi])
-      go(lay(x0, x0 + wide - 1, h)); return true
+    ring(dir, up) { // one holds the ring, the other swings underneath. Two rings: take turns
+      const two = hard > .25 && d.chance(35 + Math.round(30 * hard)), g = two ? 9 : d.int(5, 6), wide = d.int(4, 6), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + (two ? Math.max(-1, Math.min(0, up)) : Math.max(-2, Math.min(0, up))), y = cur.h + (two ? 4 : 3), list = two ? [[a + dir * 3, y], [a + dir * 6, y]] : [[a + dir * 3, y]], lo = cur.h - 3, who = d.chance(50) ? 1 : 2
+      if (lo < 1 || !fits(x0, x0 + wide - 1, h) || !open(a + dir, x - dir, lo, y + 2) || !open(a, a, cur.h, y + 2)) return false
+      const t = y + d.int(3, 5); if (t + 1 >= H || list.some(([q]) => !open(q - 1, q + 1, y + 1, t))) return false
+      keep(a + dir, x - dir, lo, y + 2); keep(a, a, cur.h, y + 2); list.forEach(([q, r], i) => { rings.push([q, r]); letters.set(`${q},${r}`, two && hard > .3 ? String((who + i - 1) % 2 + 1) : 'O'); route.push([q, r]); since++; beam(q, t) })
+      gaps.push({ n: cur, dir, x0: a + dir, x1: x - dir, low: lo }); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]); go(lay(x0, x0 + wide - 1, h)); return true
     },
     net(dir, up) {
       if (up < 1) return false
-      const g = d.int(1, 2), tall = d.int(5, 6 + Math.round(2 * hard)), wide = d.int(3, 4), a = edge(dir), w = a + dir * (1 + g), n = w - dir, x0 = dir > 0 ? w : w - wide + 1, h = cur.h + tall
+      const g = d.int(1, 2), tall = d.int(4, 5), wide = d.int(4, 5), a = edge(dir), w = a + dir * (1 + g), n = w - dir, x0 = dir > 0 ? w : w - wide + 1, h = cur.h + tall
       if (!fits(x0, x0 + wide - 1, h) || !free(w, w, cur.h - 2, h - 2) || !open(a, n, cur.h, h + HEAD)) return false
       keep(a, n, cur.h - 1, h + HEAD); const top = lay(x0, x0 + wide - 1, h); every(w, w, cur.h - 2, h - 2, (x, y) => { G[at(x, y)] = 1 }); for (let y = cur.h + 1; y < h; y++) letters.set(`${n},${y}`, 'N')
       route.push([n, h - 1]); since++; go(top, w); return true
@@ -103,7 +108,7 @@ function attempt(plan, D, d) {
       keep(a, a, cur.h, cur.h + HEAD + 1); for (const [q, y, from, to] of list) { keep(from + dir, to, y, y + HEAD + 1); go(lay(q, q + 1, y, 2)) } keep(x + dir, s - dir, h, h + HEAD); go(lay(x0, x0 + wide - 1, h)); return true
     }
   }
-  const BAG = ['hop', 'hop', 'hop', 'swing', ...likes, ...likes, d.pick(['ring', 'net', 'plank', 'swing'])]
+  const BAG = ['hop', 'hop', 'rope', 'rope', 'ring', 'ring', ...likes, ...likes, d.pick(['net', 'plank'])]
   let before = ''
   const save = dir => ({ G: G.slice(), AIR: AIR.slice(), letters: new Map(letters), n: [route, rings, hangers, spots, gaps, drops].map(l => l.length), cur, since, dir })
   const load = o => { G.set(o.G); AIR.set(o.AIR); letters.clear(); for (const [k, v] of o.letters) letters.set(k, v); [route, rings, hangers, spots, gaps, drops].forEach((l, i) => { l.length = o.n[i] }); cur = o.cur; since = o.since; return o.dir }
@@ -135,7 +140,7 @@ function attempt(plan, D, d) {
     wide(1, 5)
   } else if (plan.shape === 'dive') {
     fill = 2; water = 2; const mid = W >> 1; start(1, 8, H - 9)
-    if (!travel({ x0: 1, x1: mid - 4, lo: 7, hi: H - 8 }, [1, -1], [-4, -1], () => cur.h <= 13, ['hop', 'hop', 'hop', 'swing', 'ring', 'plank'])) return null
+    if (!travel({ x0: 1, x1: mid - 4, lo: 7, hi: H - 8 }, [1, -1], [-4, -1], () => cur.h <= 13, ['hop', 'hop', 'hop', 'rope', 'rope', 'ring', 'ring', 'plank'])) return null
     if (!travel({ x0: 1, x1: W - 2, lo: 8, hi: 18 }, [1], [-1, 2], () => cur.x0 >= mid + 1)) return null
     if (!travel({ x0: mid + 2, x1: W - 2, lo: 8, hi: H - 7 }, [1, -1], [1, 3], () => cur.h >= H - 13)) return null
     wide(1, 3); wide(-1, 2)
@@ -188,9 +193,6 @@ function attempt(plan, D, d) {
     }
   }
   if (bottles < 3) return null
-  for (const [a, b, y] of hangers) { // something for the rings to hang from
-    const t = y + d.int(2, 4); if (t + 1 < H && open(a - 1, b + 1, y + 1, t + 1)) every(a - 1, b + 1, t, t + 1, (x, q) => { if (!AIR[at(x, q)] && (q === t || (x > a - 1 && x < b + 1))) G[at(x, q)] = 1 })
-  }
 
   // ---- turn thin ledges into solid ground
   if (fill) { // carve: rock everywhere except near the route
@@ -210,7 +212,7 @@ function attempt(plan, D, d) {
     props.push([d.pick(d.chance(45) ? land.sits : land.grows), x, n.h, d.int(0, 23)]); taken.add(`${x},${n.h}`)
   }
   if (land.hangs[0] !== 'props/buoy') for (let i = 0, tries = 0; i < 9 && tries < 400; tries++) {
-    const x = d.int(1, W - 2), y = d.int(8, H - 4); if (G[at(x, y)] !== 1 || !open(x - 1, x + 1, y - 3, y - 1) || hang.some(h => Math.abs(h[1] - x) + Math.abs(h[2] - y) < 9)) continue
+    const x = d.int(1, W - 2), y = d.int(8, H - 4); if (G[at(x, y)] !== 1 || !open(x - 1, x + 1, y - 3, y - 1) || !every(x - 1, x + 1, y - 4, y - 1, (q, r) => !letters.has(`${q},${r}`)) || hang.some(h => Math.abs(h[1] - x) + Math.abs(h[2] - y) < 9)) continue
     hang.push([d.pick(land.hangs), x, y, d.int(0, 23)]); i++
   }
   else if (water) for (let i = 0; i < 3; i++) { const x = d.int(8, W - 8); if (open(x - 1, x + 1, water, water + 2) && !G[at(x, water - 1)]) props.push(['props/buoy', x, water - .25, i * 4]) }
@@ -218,5 +220,5 @@ function attempt(plan, D, d) {
   const pools = new Uint8Array(W * H)
   const rows = () => Array.from({ length: H }, (_, r) => { let s = ''; for (let x = 0, y = H - 1 - r; x < W; x++) { const g = G[at(x, y)]; s += letters.get(`${x},${y}`) ?? (g === 1 ? '#' : g === 2 ? 'P' : y < water || pools[at(x, y)] ? '~' : '.') } return s })
   const flood = nodes => { let any = false; for (const n of nodes) { if (n.type !== 'ledge') continue; const shut = x => x < 0 || x >= W || G[at(x, n.h)] || pools[at(x, n.h)]; if (shut(n.x0 - 1) && shut(n.x1 + 1)) { for (let x = n.x0; x <= n.x1; x++) pools[at(x, n.h)] = 1; any = true } else if (fill) { for (let x = n.x0; x <= n.x1; x++) if (!AIR[at(x, n.h)]) { G[at(x, n.h)] = 1; any = true } } } return any }
-  return { rows, flood, set: { land: plan.land, look: plan.light, screens: [], route, props, hang, lifts: [] } }
+  return { rows, flood, swings: gaps.length, set: { land: plan.land, look: plan.light, screens: [], route, props, hang, lifts: [] } }
 }
