@@ -11,6 +11,8 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 | Folder | Contents |
 |---|---|
 | [`docs/plan.md`](docs/plan.md) | The research and the plan: rope, controls, online play, design, and seven phases |
+| [`docs/levels.md`](docs/levels.md) | The world: seven levels, screen by screen, with Level 1 drawn |
+| [`levels`](levels) | Level maps as text files |
 | [`assets`](assets) | All the sprites, with notes on how to load them |
 | [`art-source`](art-source) | The code that draws the sprites |
 | [`preview/index.html`](preview/index.html) | The art moving. Download it and open it in a browser |

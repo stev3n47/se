@@ -186,7 +186,7 @@ Spelunky's creator advises getting a game playable from start to finish before p
 **Phase 2: Online room.** Connect the toy between the iPhone and the Android. Test on the same Wi-Fi, then with one of you on mobile data. Lock a phone mid-swing and check that it recovers. Make the Start, Room and Pause screens here, still plain.
 *Go* if a missed swing feels like the player's fault, not the connection's. *Stop* and lengthen the timing windows if it doesn't. If that fails too, keep online for slower, puzzle-style screens.
 
-**Phase 3: Rough climb.** Build 6 to 10 plain-block screens, a summit, checkpoints, and a level skip for testing.
+**Phase 3: Rough climb.** Build Level 1 from [`levels.md`](levels.md) in plain blocks: eight screens, checkpoints, a simple ending, and a level skip for testing. Fill in the measured distances first and adjust the draft map to fit.
 *Go* if you both reach the top. *Stop* and redesign any screen where you quit twice.
 
 **Phase 4: Dress it up.** Swap the plain blocks for the sea stack art and add sounds and music. Apply the rest of the design section, then play it back in slow motion and look again the next day, which is when flaws show.
@@ -195,7 +195,7 @@ Spelunky's creator advises getting a game playable from start to finish before p
 **Phase 5: Personal layer.** Add notes, photos, jokes, and a summit scene with a tally of falls and rescues.
 *Go* if nothing private opens without the room password. *Stop* and move it if anything does.
 
-**Phase 6: Polish.** Add effects, then perhaps a second zone.
+**Phase 6: Polish and grow.** Add effects, then the next level from [`levels.md`](levels.md), one at a time.
 *Go* only if you both want more. Otherwise, call it finished.
 
 Leave out accounts, matchmaking, extra players, a level editor, random levels and combat.
