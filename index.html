@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rope toy</title>
+<meta name="claude:search" content="A two-player browser game test: two plain boxes joined by one short rope on a single square screen. You launch across a gap, swing, cling, pull each other up and drag a body. Touch buttons, a keyboard for two and controllers, with sliders for every physics number. A co-op rope climbing prototype.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#22323a">
+<link rel="stylesheet" href="play/toy.css">
+</head>
+<body>
+<div id="app">
+  <main id="play">
+    <div id="stage" aria-label="The game">
+      <p id="loading">Loading the rope toy</p>
+      <div id="count" aria-hidden="true"></div>
+      <div id="toast" role="status"></div>
+    </div>
+    <div id="bar">
+      <button id="go" type="button">3, 2, 1, go</button>
+      <button id="quit" type="button"><span>Hold to give up</span></button>
+      <button id="swap" type="button">You: <b>Orange</b></button>
+      <button id="tune" type="button" aria-expanded="false" aria-controls="panel">Tune <i></i></button>
+    </div>
+    <div id="pad">
+      <div id="move">
+        <div class="key" data-act="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 6 12l10 8z"/></svg><span>Left</span></div>
+        <div class="key" data-act="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 10 8-10 8z"/></svg><span>Right</span></div>
+      </div>
+      <div id="act">
+        <div class="key" data-act="pull" id="pull">Pull</div>
+        <div class="key" data-act="hold">Hold</div>
+        <div class="key" data-act="jump">Jump</div>
+      </div>
+    </div>
+  </main>
+  <aside id="panel" aria-label="Tune">
+    <header>
+      <strong>Tune</strong> <span id="changed"></span>
+      <button id="copy" type="button">Copy values</button>
+      <button id="reset" type="button">Reset</button>
+      <button id="close" type="button">Close</button>
+    </header>
+    <div id="scroll">
+      <p id="copied" role="status"></p>
+      <textarea id="text" hidden readonly rows="9" aria-label="The values"></textarea>
+      <fieldset>
+        <legend>Options</legend>
+        <label class="switch"><input type="checkbox" role="switch" data-opt="wake" id="opt-wake"> The body wakes when the survivor reaches the campfire</label>
+        <label class="switch"><input type="checkbox" role="switch" data-opt="close" id="opt-close"> Closer view that follows you both</label>
+        <label class="switch"><input type="checkbox" role="switch" data-opt="lefty" id="opt-lefty"> Swap sides: Jump on the left</label>
+      </fieldset>
+      <fieldset>
+        <legend>Controls</legend>
+        <table>
+          <tr><th></th><th>Orange keys</th><th>Blue keys</th><th>Controller</th></tr>
+          <tr><th>Move</th><td>A D</td><td>← →</td><td>Stick or D-pad</td></tr>
+          <tr><th>Jump</th><td>W</td><td>↑</td><td>Bottom button</td></tr>
+          <tr><th>Hold</th><td>S</td><td>↓</td><td>Trigger</td></tr>
+          <tr><th>Pull</th><td>E</td><td>.</td><td>Right button</td></tr>
+          <tr><th>Count</th><td>Q</td><td>/</td><td>Top button</td></tr>
+          <tr><th>Give up</th><td>hold R</td><td></td><td>hold Back</td></tr>
+        </table>
+        <p id="pads">No controller yet. Press any button on it</p>
+        <p>With one controller, it plays whoever the touch buttons don’t. To try it alone, press Hold and then “You”: the one you leave keeps holding.</p>
+      </fieldset>
+      <div id="sliders"></div>
+    </div>
+  </aside>
+  <p id="turn">Turn your phone upright to play</p>
+</div>
+<script type="module" src="play/toy.mjs"></script>
+</body>
+</html>
