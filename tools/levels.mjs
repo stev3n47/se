@@ -61,7 +61,7 @@ const climb = (L, name) => { if (L.set.route.length < 2) return null; const p = 
 /** Play the recording again: where both went, and a few moments worth drawing */
 function film(L, p) {
   const W = world(L.rows), S = begin(W), n = p.keys.length / 4, trace = [], moments = [], want = new Set()
-  p.log.forEach(([name, end], i) => { if (name === 'swing' || name === 'swing across' || name === 'pull up' || name === 'cling' || name === 'climb wall') { const from = i ? p.log[i - 1][1] : 0; want.add(Math.round(from + (end - from) * (name === 'swing' ? .5 : name === 'cling' ? 1 : name === 'climb wall' ? .72 : .55))) } })
+  p.log.forEach(([name, end], i) => { if (name === 'swing' || name === 'swing across' || name === 'pull up' || name === 'launch' || name === 'cling' || name === 'climb wall') { const from = i ? p.log[i - 1][1] : 0; want.add(Math.round(from + (end - from) * (name === 'swing' ? .5 : name === 'cling' ? 1 : name === 'launch' ? .8 : name === 'climb wall' ? .72 : .55))) } })
   for (let k = 0; k < n; k++) {
     tick(W, S, buttons(p.keys, k)); if (k % 3 === 0) trace.push(S.p.map(a => [Math.round(a.x), Math.round(a.y)]))
     const [a, b] = S.p, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
@@ -71,18 +71,18 @@ function film(L, p) {
 }
 /** the widest gap a pair can cross, for each kind of move */
 function measure() {
-  const tryGap = (gap, up, part) => { // a start, a gap with something in it, and a ledge on the other side
+  const tryGap = (gap, up, part, tiny) => { // a start, a gap with something in it, and a ledge on the other side
     const W = 60, H = 40, h = 14, e = 20, m = Array.from({ length: H }, () => Array(W).fill('.')), put = (x0, x1, y0, y1, c = '#') => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) m[H - 1 - y][x] = c }, route = [[e - 7, h]]
-    put(e - 7, e - 1, 0, h - 1); put(e + gap, e + gap + 5, 0, h + up - 1); put(e - 7, e - 7, h, h, 'A'); put(e - 5, e - 5, h, h, 'B'); part?.(put, route, e, h, gap); route.push([e + gap + 2, h + up])
+    tiny ? put(e - 2, e - 1, h - 1, h - 1) : put(e - 7, e - 1, 0, h - 1); if (tiny) route[0][0] = e - 2; put(e + gap, e + gap + 5, 0, h + up - 1); put(tiny ? e - 2 : e - 7, tiny ? e - 2 : e - 7, h, h, 'A'); put(tiny ? e - 1 : e - 5, tiny ? e - 1 : e - 5, h, h, 'B'); part?.(put, route, e, h, gap); route.push([e + gap + 2, h + up])
     return !!climb(build(m.map(r => r.join('')), { route }, D), 'measure')?.ok }
-  const widest = (up, part, from = 1) => { let best = 0; for (let g = from; g < 17; g++) if (tryGap(g, up, part)) best = g; return best }
+  const widest = (up, part, from = 1, tiny) => { let best = 0; for (let g = from; g < 17; g++) if (tryGap(g, up, part, tiny)) best = g; return best }
   const ring = (put, route, e, h, g) => { put(e + (g >> 1), e + (g >> 1), h + 3, h + 3, 'O'); route.push([e + (g >> 1), h + 3]) }, two = (put, route, e, h, g) => { for (const x of [3, g - 4]) { put(e + x, e + x, h + 4, h + 4, 'O'); route.push([e + x, h + 4]) } }
   const rock = (put, route, e, h, g) => { const x = (g - 1) >> 1; put(e + x + 1, e + x + 1, h + 3, h + 7); put(e + x, e + x, h + 3, h + 3, '+'); route.push([e + x, h + 3]) }, wall = up => (put, route, e, h, g) => { put(e + g - 1, e + g - 1, h + 4, h + 4, '+'); route.push([e + g - 1, h + 4]) }
   const rope = long => (put, route, e, h, g) => { const x = e + (g >> 1); put(x, x, h + 3, h + 3, 'I'); put(x, x, h + 3 + long, h + 3 + long, 'Z'); route.push([x, h + 3]) }
   let high = 0, wallHigh = 4; while (high < 8 && tryGap(0, high + 1)) high++; for (let u = 5; u < 10; u++) if (tryGap(2, u, wall(u))) wallHigh = u
   console.log('What the physics allows, in tiles. A row of numbers: far side lower by 1, level, higher by 1, 2 and 3\n'); const row = (n, f) => console.log(`  ${n.padEnd(26)}${[-1, 0, 1, 2, 3].map(u => String(f(u) || '-').padStart(4)).join('')}`)
-  console.log(`  ${'Jump up'.padEnd(26)}${String(high).padStart(4)}\n  ${'Up a wall, clinging once'.padEnd(26)}${String(wallHigh).padStart(4)}`); row('Jump across', u => widest(u)); row('One ring between', u => widest(u, ring, 4)); row('Two rings between', u => widest(u, two, 7)); row('A hanging rock between', u => widest(u, rock, 4)); for (const l of [4, 5, 6]) row(`Swing rope, ${l} long`, u => widest(u, rope(l), 4))
-  const across = widest(D.jumpUp), bad = []; if (D.jumpUp > high) bad.push(`jumpUp is ${D.jumpUp}, but they can only reach ${high}`); if (D.jumpAcross > across) bad.push(`jumpAcross is ${D.jumpAcross}, but they only make ${across} when landing ${D.jumpUp} higher`)
+  console.log(`  ${'Jump up'.padEnd(26)}${String(high).padStart(4)}\n  ${'Up a wall, clinging once'.padEnd(26)}${String(wallHigh).padStart(4)}`); row('Launch from a cliff', u => widest(u)); row('Launch from a foothold', u => widest(u, null, 1, true)); row('One ring between', u => widest(u, ring, 4)); row('Two rings between', u => widest(u, two, 7)); row('A hanging rock between', u => widest(u, rock, 4)); for (const l of [4, 5, 6]) row(`Swing rope, ${l} long`, u => widest(u, rope(l), 4))
+  const across = widest(D.jumpUp), bad = []; if (D.jumpUp > high) bad.push(`jumpUp is ${D.jumpUp}, but they can only reach ${high}`); if (D.jumpAcross > across) bad.push(`jumpAcross is ${D.jumpAcross}, but even a launch only makes ${across} when landing ${D.jumpUp} higher`)
   console.log(bad.length ? '\n' + bad.map(b => '  PROBLEM ' + b).join('\n') : '\n  distances.json asks for nothing the physics can\'t do'); return bad.length
 }
 

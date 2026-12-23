@@ -35,14 +35,15 @@ These come from the game's own [physics](physics.md), with a little room to spar
 
 | Distance | In use |
 |---|---|
-| Jump up | 3 tiles |
+| Jump up | 4 tiles, if you both jump |
 | Running jump across | 3 tiles |
-| Rope length | 6 tiles |
+| Rope length | 4 tiles |
+| Launch from a ledge | 5 tiles, or 7 from a tiny foothold |
 | Jump to a ring | 4 tiles |
-| Swing from one ring to the next, or to a ledge | 4 tiles |
-| Jump to a swing rope | 5 tiles |
-| Leap from a swing rope to a ledge | 6 tiles |
-| Up a wall, with one cling | 5 tiles |
+| From one ring to the next | 4 tiles, and the next one hangs 1 to 3 lower |
+| Jump to a swing rope | 4 tiles |
+| Leap from a swing rope to a ledge | 5 tiles |
+| Up a wall, both clinging | 6 tiles |
 
 **Every swing has something to hang from:** a ring, a swing rope, a net, or a partner who is standing and holding. When you've played for a while, lower these numbers if a level asks too much of you.
 
@@ -52,15 +53,15 @@ These come from the game's own [physics](physics.md), with a little room to spar
 
 **You learn:** the rope is a tool, not a leash. **Needs:** no new art. Beams are drawn in code. **Map:** [`levels/tide-line`](../levels/tide-line)
 
-53 moves on the main route, 12 of them on rings. The test pair climbs it in about 90 seconds without a mistake.
+52 moves on the main route, 10 of them on rings. The test pair climbs it in about 85 seconds without a mistake.
 
 | Screen | What you do together | Longest fall |
 |---|---|---|
 | 1. The beach | Walk, jump, climb easy steps. The first bottle is up to the left | 8 tiles |
 | 2. Short rope | Ledges far enough apart that one of you has to stop and wait. Campfire at the top | 16 |
-| 3. First swing | Your first ring. One hangs from it, the other swings underneath and across | 15 |
-| 4. The gap | A ring again, going left this time, up to a higher ledge. Campfire at the top | 13 |
-| 5. Pull me up | A wall too high to jump. One of you clings to it, jumps again and gets over the top, then pulls the other one up. Campfire at the top | 17 |
+| 3. First swing | Your first launch. One holds at the edge, the other hangs and builds up a swing, and you let go together | 15 |
+| 4. The gap | Your first ring. One hangs from it, the other swings underneath and up to a higher ledge. Campfire at the top | 13 |
+| 5. Pull me up | A wall taller than your rope. You both cling to it, one goes over the top, then pulls the other one up. Campfire at the top | 17 |
 | 6. There and back | One ring left, a short climb, one ring right. The second bottle is off to the side | 14 |
 | 7. The long one | Campfire first, then the longest ring swing so far | 9 |
 | 8. First light | Easy jumps, the last bottle, and a wide ledge with the final campfire | 14 |
@@ -109,7 +110,7 @@ A **plank** breaks a moment after you step on it and returns when you both leave
 
 The far half of the arch fell into the sea long ago, and its stumps are your stepping stones. Some rings have a ribbon. One long ribbon means only player one can hold it. Two short ribbons mean only player two can. The ribbons take each player's vest colour.
 
-23 moves: 15 on rings, 3 swing ropes and 2 jumps. A splash costs 5 moves at most. The test pair crosses it in about 37 seconds.
+23 moves: 13 on rings, 3 swing ropes, a wall and a launch. A splash costs 5 moves at most. The test pair crosses it in about 42 seconds.
 
 | Screen | What you do together |
 |---|---|
@@ -117,9 +118,9 @@ The far half of the arch fell into the sea long ago, and its stumps are your ste
 | 2. Yours, mine | One ring each, with a wide ledge underneath to practise on. Campfire |
 | 3. Pump it | A swing rope. Push it back and forth together to build speed, then leap. The bottle below is found by falling, and a net brings you back |
 | 4. Let go | Two rings over open water. One holds, the other swings, then you swap. Campfire on the other side |
-| 5. The long crossing | Four rings in a row, and this time player two goes first. A low path leads to a bottle. Campfire |
+| 5. The long crossing | Two rings, player two first, to a foothold just big enough for both of you. Swing all the way round it, then launch. A low path leads to a bottle. Campfire |
 | 6. Ring or swing | Thin stumps with a ring in each gap. Hold it, or swing past |
-| 7. High side | Out from under the arch. A swing rope up to a higher stump. Campfire |
+| 7. High side | Out from under the arch. A swing rope, a campfire, then a wall you climb together |
 | 8. The far stump | The highest swing rope, with the whole sea below. Last campfire |
 
 ![Level 4 in four rows, read like a comic. The dots are where the test pair really went](the-arch.png)
@@ -187,7 +188,7 @@ Eight one-screen machines. Each door stays open once you solve it, so a fall nev
 | 6 | Linked lifts, pushable crate, doors | Pulley, cables, door |
 | 7 | Ending scene | Night sky, stairs, lamp room |
 
-The rope bends around any corner, but a bent rope is a shorter rope. Keep pull-ups to one ledge edge, so nobody gets tangled.
+The rope passes behind rock, so nobody gets tangled. Leave open air where someone has to swing: about 5 tiles below and beside whoever is holding.
 
 ## Finishing a level
 

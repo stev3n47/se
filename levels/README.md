@@ -19,7 +19,7 @@ Each level is a folder with two files. The game should load them from here, so a
 1. `node tools/levels.mjs new sunken-bell crossing` makes a blank map of the right size.
 2. Add it to `world.json` wherever you like. Folder names have no numbers, so nothing needs renaming.
 3. Draw the map in any text editor. In `level.json`, list the main route as `[x, height]` points. Height counts up from the bottom, and you stand on top of the tile below it.
-4. `node tools/levels.mjs check sunken-bell` tests it. The pair needs a ring, swing rope, net or chalk mark wherever a plain jump won't do.
+4. `node tools/levels.mjs check sunken-bell` tests it. The pair needs a ring, swing rope, net or chalk mark wherever a jump or a launch won't do.
 5. `python3 tools/draw-level.py sunken-bell` draws it with the real art.
 6. Play it. A map can pass every check and still not be fun.
 
@@ -27,7 +27,7 @@ Each level is a folder with two files. The game should load them from here, so a
 
 `node tools/levels.mjs seed "any words"` shows the world those words make. `node tools/levels.mjs keep "any words" 3 my-level` saves its third level here as files, ready to edit.
 
-The files in `lib` are plain JavaScript with no packages, so the game can import them as they are. Seeds use whole-number maths and the physics use only simple arithmetic, so an iPhone and an Android should get the same world. Making a level usually takes a tenth of a second and now and then more than one, so do it in a background worker. `preview/seed/page.js` shows how.
+The files in `lib` are plain JavaScript with no packages, so the game can import them as they are. Seeds use whole-number maths and the physics use only simple arithmetic, so an iPhone and an Android should get the same world. Making a level usually takes a fraction of a second and now and then several, so do it in a background worker. `preview/seed/page.js` shows how.
 
 ## What the check looks for
 

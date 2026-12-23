@@ -1,6 +1,6 @@
 // A test pair. They only press the same buttons a player has (left, right, jump, hold, pull) and have to get to the end with the real physics.
 // Before each move they try it in their heads: copy the world, play it out, and keep the first way that works.
-import { FEEL, T, copy, tick, gap, begin } from './physics.mjs'
+import { FEEL, T, copy, tick, hangs, begin } from './physics.mjs'
 const abs = Math.abs, sign = v => v > 0 ? 1 : v < 0 ? -1 : 0, clamp = (v, a, b) => v < a ? a : v > b ? b : v
 
 /** places from core.mjs, in pixels */
@@ -21,16 +21,16 @@ function hop(S, i, m, o, a, s, spot, grab) {
   m.j++; if (p.on && m.j > 6) return { x: steer(p, spot(S)), jump: false, hold: false }
   return { x: steer(p, spot(S)), jump: m.j <= o.hold, hold: !!grab && m.j > 7 }
 }
-/** hang from your partner and pump, always pushing the way you are already going */
+/** push a swing the way it is already going. s: which way to start, or to insist on once it is time to go */
+const pump = (S, i, s) => { const p = S.p[i], o = S.p[1 - i], dx = p.x - o.x, dy = p.y - o.y, turn = p.vx * dy - p.vy * dx; return abs(p.vx) + abs(p.vy) < 14 ? s : sign(turn) || s }
+/** step off, hang from your partner, build up the swing, and land on b or grab the next ring */
 function sway(S, i, m, o, a, s, b, W) {
   const p = S.p[i]; m.t = (m.t ?? 0) + 1
   if (a && !m.up) { const go = (s > 0 ? a.r : a.l) - s * o.off; if ((go - p.x) * s > 0) return { x: s, jump: false, hold: false }; m.up = 1; m.j = 0 }
   m.j = (m.j ?? 0) + 1; const far = b.kind === 'ledge' ? (s > 0 ? b.l : b.r) : W.rings[b.id].x
   if (p.on && b.kind === 'ledge' && onto(p, b)) return { x: steer(p, far + s * 16), jump: false, hold: false }
-  const near = (far - p.x) * s < 40, x = !S.lock ? s : near && p.vx * s > -30 ? s : abs(p.vx) > 12 ? sign(p.vx) : s
+  const near = (far - p.x) * s < 40, x = !hangs(W, S, i) ? s : near && p.vx * s > -30 ? s : pump(S, i, s)
   const close = b.kind === 'ring' && abs(W.rings[b.id].x - p.x) < 26 && abs(W.rings[b.id].y + 44 - p.y) < 30
-  if (o.leap && S.lock && !m.gone && (far - p.x) * s < o.leap && p.vx * s > 0 && p.vy < 20) m.gone = 1
-  if (m.gone) { m.gone++; return { x: b.kind === 'ledge' ? steer(p, far + s * 14) : steer(p, far), jump: m.gone < 26, hold: close } }
   return { x, jump: a ? m.j <= o.hold : false, hold: close }
 }
 const HOP = []; for (const run of [0, 34, 60]) for (const off of [5, 12, 20, 2]) for (const hold of [30, 13, 8, 4]) HOP.push({ off, run, hold })
@@ -73,22 +73,45 @@ export class Pair {
     const k = via[0].kind; if (k === 'wall') return b.n.h === via[0].n.top && (via[0].side > 0 ? b.n.x0 === via[0].n.x0 + 1 : b.n.x1 === via[0].n.x0 - 1) ? this.wall(a, b, via[0], i, s) : this.rings(a, b, via, i, s); return k === 'ring' ? this.rings(a, b, via, i, s) : k === 'knot' ? this.knot(a, b, via[0], i, s) : this.net(a, b, via[0], i, s)
   }
   hopBoth(a, b, i, s) {
-    const W = this.W, j = 1 - i, up = a.y - b.y, inn = q => s > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8), over = b.l < a.r - 1 && b.r > a.l + 1, land = q => over ? () => clamp(this.S.p[i].x, b.l + 8, b.r - 8) : () => inn(q)
-    const go = (who, spot, mate) => tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => spot, 0), typeof mate === 'function' ? mate(S) : mate), S => onto(S.p[who], b) && abs(S.p[who].vx) < 70, 260)
-    const wide = b.r - b.l, one = inn(Math.min(40, wide - 10)), two = inn(12), hold = up >= 0 ? brace : still
-    if (!this.take(go(i, one, S => follow(S, j, a, s, up >= 0)), 'jump')) return false
-    // sometimes the second one is pulled up instead of jumping
-    if (up >= 48 && this.d?.chance(45)) { const S0 = this.S, n = this.keys.length, l = this.log.length; if (this.walk(i, inn(13)) && this.pull(i, b, s)) return true; this.S = S0; this.keys.length = n; this.log.length = l }
-    return this.take(go(j, two, hold), 'jump')
+    const W = this.W, j = 1 - i, up = a.y - b.y, gap = s > 0 ? b.l - a.r : a.l - b.r, inn = q => s > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8), wide = b.r - b.l, one = inn(Math.min(34, wide - 10)), two = inn(12)
+    const tight = Math.hypot(Math.max(0, gap) + 20, up) > FEEL.rope - 8, S0 = this.S, n = this.keys.length, l = this.log.length, back = () => { this.S = S0; this.keys.length = n; this.log.length = l; return false }
+    const together = () => { const o = []; for (const lag of [0, 4, 9, 15]) for (const h of HOP) if (h.run < 40 && h.hold > 7) o.push({ ...h, lag }); return this.take(tryAll(W, this.S, o, (S, m, q) => { m.a ??= {}; m.b ??= {}; m.n = (m.n ?? 0) + 1; return both(i, hop(S, i, m.a, q, a, s, () => one, 0), m.n > q.lag ? hop(S, j, m.b, q, a, s, () => two, 0) : still) }, S => onto(S.p[i], b) && onto(S.p[j], b) && abs(S.p[i].vx) < 80 && abs(S.p[j].vx) < 80, 240), 'jump together') }
+    const apart = () => {
+      const go = (who, spot, mate) => tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => spot, 0), typeof mate === 'function' ? mate(S) : mate), S => onto(S.p[who], b) && abs(S.p[who].vx) < 70, 260), hold = up >= 0 ? brace : still
+      if (!this.take(go(i, one, S => follow(S, j, a, s, up >= 0)), 'jump')) return back()
+      if (up >= 48 && this.d?.chance(55)) { const S1 = this.S, n1 = this.keys.length, l1 = this.log.length; if (this.walk(i, inn(13)) && this.pull(i, b, s)) return true; this.S = S1; this.keys.length = n1; this.log.length = l1 } // sometimes the second one is pulled up instead
+      return this.take(go(j, two, hold), 'jump') || back()
+    }
+    if (gap > T * 3.2 && this.launch(a, b, i, s)) return true; back()
+    return tight || this.d?.chance(20) ? together() || back() || apart() || this.launch(a, b, i, s) : apart() || together()
+  }
+  /** i anchors, j hangs and builds up a swing. At the right moment i jumps, and the swing carries both. ready: i already holds a ring or a wall */
+  launch(a, b, i, s, ready) {
+    const W = this.W, j = 1 - i, S0 = this.S, n = this.keys.length, l = this.log.length, back = () => { this.S = S0; this.keys.length = n; this.log.length = l; return false }
+    if (!ready && !this.walk(i, clamp((s > 0 ? a.r : a.l) - s * 9, a.l + 7, a.r - 7), j, clamp((s > 0 ? a.r : a.l) - s * 26, a.l + 7, a.r - 7))) return back()
+    const S = copy(this.S), keys = [], good = b.kind === 'ledge', spot = q => s > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8), press = q => { keys.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, S, q) }
+    const fly = from => { // let go now, and see where both end up
+      const R = copy(from), k = []; for (let t = 0; t < 190; t++) { const go = (w, x) => { const p = R.p[w]; return p.on && onto(p, b) ? { x: steer(p, x), jump: false, hold: w === j || t > 20 } : { x: s, jump: w === i && t < 28, hold: false } }, q = both(i, go(i, spot(12)), go(j, spot(30))); k.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, R, q); if (R.wet) return null
+        if (onto(R.p[i], b) && onto(R.p[j], b) && abs(R.p[i].vx) < 90 && abs(R.p[j].vx) < 90) return { keys: k, S: R }
+        if (onto(R.p[j], b) && abs(R.p[j].vx) < 60 && !R.p[i].on && hangs(W, R, i)) return { keys: k, S: R, low: 1 }
+        if (R.p[i].on && !onto(R.p[i], b) && t > 40 || R.p[j].on && !onto(R.p[j], b)) return null } return null }
+    if (!good) return back(); let last = null, streak = 0, plain = null
+    const go = r => { for (const v of r.f.keys) r.keys.push(v); this.S = r.f.S; for (const v of r.keys) this.keys.push(v); this.log.push(['launch', this.keys.length / 4]); return r.f.low ? this.pull(j, b, s) || back() : true }
+    for (let t = 0; t < 620; t++) {
+      const p = S.p[j]; if (p.on && t > 90 || S.wet || !S.p[i].hold && ready) break
+      if (t > 30 && t % 2 === 0 && hangs(W, S, j) && p.vx * s > 40) { const f = fly(S); if (f && f.low) plain ??= { f, keys: keys.slice() }; if (f && !f.low) { if (++streak >= 3) return go(last); last = { f, keys: keys.slice() } } else { streak = 0; last = null } } // only when a slightly early or late press works too
+      press(both(i, brace, { x: hangs(W, S, j) ? pump(S, j, s) : s, jump: false, hold: false }))
+    }
+    return plain ? go(plain) : back()
   }
   rings(a, b, via, i, s) { // one holds, the other swings underneath, turn by turn
     const W = this.W, R = v => v.kind === 'wall' ? v : W.rings[v.id], got = via[0].kind === 'wall' ? 5 : 2; let who = i
     if (!this.take(tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => R(via[0]).x, 1), follow(S, 1 - who, a, s, false)), S => S.p[who].hold === got, 200), got === 5 ? 'cling' : 'grab ring')) return false
-    let from = [a, via[0]]; const sw = [], free0 = []; for (const leap of [44, 26, 70, 0, 100]) { free0.push({ off: 0, hold: 0, leap }); for (const off of [3, 16]) for (const hold of [0, 9, 30]) sw.push({ off, hold, leap }) }
-    const slipped = S => !S.p[i].hold; if (got === 5) for (const o of sw) o.stop = slipped // tired hands: the partner has to be quick
+    let from = [a, via[0]]; const slipped = S => got === 5 && !S.p[i].hold, sw = [], free0 = [{ off: 0, hold: 0, stop: slipped }]; for (const off of [3, 16]) for (const hold of [0, 9, 30]) sw.push({ off, hold, stop: slipped })
     for (let n = 1; n <= via.length; n++) { // the free one swings past the holder to the next ring, or to the far side
       const free = 1 - who, to = via[n] ?? b, ground = from[0].kind === 'ledge' ? from[0] : null
       const r = tryAll(W, this.S, ground ? sw : free0, (S, m, o) => both(free, sway(S, free, m, o, ground, s, to, W), brace), S => to.kind === 'ring' ? S.p[free].hold === 2 && S.p[free].ref === to.id : onto(S.p[free], b) && abs(S.p[free].vx) < 90, 900, got === 5)
+      if (!r && to === b && this.launch(ground ?? a, b, who, s, true)) return true // too far to land from the swing: let go together
       if (!this.take(r, 'swing')) return false
       if (to === b) { // now the holder follows: leap, or swing from the partner
         const x = s > 0 ? b.l + 12 : b.r - 12; this.walk(free, s > 0 ? Math.min(b.r - 8, b.l + 40) : Math.max(b.l + 8, b.r - 40))
@@ -99,14 +122,15 @@ export class Pair {
       from = [via[n - 1], to]; who = free
     }
   }
-  wall(a, b, v, i, s) { // jump, cling to the rock, jump again off the wall and over the top. Then pull your partner up
-    const W = this.W, j = 1 - i, inn = q => v.side > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8), o = []; for (const h of HOP) for (const rest of [14, 4]) o.push({ ...h, rest })
-    const up = (who, x, mate) => tryAll(W, this.S, o, (S, m, q) => { const p = S.p[who], pal = typeof mate === 'function' ? mate(S) : mate
-      if (p.hold === 5) { m.on = 1; m.c = (m.c ?? 0) + 1; return both(who, { x: v.side, jump: m.c > q.rest, hold: true }, pal) } if (m.on) { m.c = 0; return both(who, p.on && p.y < b.y + 2 ? { x: steer(p, x), jump: false, hold: false } : { x: v.side, jump: p.vy < 0, hold: p.vy > 40 && p.y > b.y + 12 }, pal) }
-      const h = hop(S, who, m, q, a, s, () => v.x + v.side * 6, 1); return both(who, { ...h, hold: h.hold && p.vy > -70 }, pal) }, S => onto(S.p[who], b) && abs(S.p[who].vx) < 80, 420)
-    if (!this.take(up(i, inn(34), S => follow(S, j, a, s, false)), 'climb wall')) return false
-    const S0 = this.S, n = this.keys.length, l = this.log.length; if (this.walk(i, inn(13)) && this.pull(i, b, v.side)) return true
-    this.S = S0; this.keys.length = n; this.log.length = l; return this.take(up(j, inn(12), brace), 'climb wall')
+  wall(a, b, v, i, s) { // taller than the rope: both cling, one goes over the top from there, then pulls the other up
+    const W = this.W, j = 1 - i, inn = q => v.side > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8)
+    const stick = (who, mate, most = 1e9) => tryAll(W, this.S, HOP, (S, m, q) => { const h = hop(S, who, m, q, a, s, () => v.x + v.side * 6, 1), p = S.p[who]; return both(who, p.hold === 5 ? brace : { ...h, hold: h.hold && p.vy > -50 }, typeof mate === 'function' ? mate(S) : mate) }, S => S.p[who].hold === 5 && S.p[who].y < most, 200)
+    const over = (who, x, mate) => tryAll(W, this.S, [{ rest: 3 }, { rest: 14 }], (S, m, q) => { const p = S.p[who]; m.c = (m.c ?? 0) + 1; return both(who, p.on && p.y < b.y + 2 ? { x: steer(p, x), jump: false, hold: false } : { x: v.side, jump: m.c > q.rest && m.c < q.rest + 34, hold: m.c <= q.rest }, mate) }, S => onto(S.p[who], b) && abs(S.p[who].vx) < 80, 200)
+    if (!this.take(stick(i, S => follow(S, j, a, s, false)), 'cling')) return false
+    if (a.y - b.y > FEEL.rope - 14 && !this.take(stick(j, brace, b.y + FEEL.rope - 12), 'cling')) return false
+    if (!this.take(over(i, inn(13), this.S.p[j].hold === 5 ? brace : still), 'climb wall')) return false
+    const S0 = this.S, n = this.keys.length, l = this.log.length; if (this.pull(i, b, v.side)) return true
+    this.S = S0; this.keys.length = n; this.log.length = l; return this.S.p[j].hold === 5 && this.take(over(j, inn(12), brace), 'climb wall')
   }
   knot(a, b, v, i, s) { // both take the swing rope, build it up, and leap together
     const W = this.W, j = 1 - i, spot = S => S.knots[v.id].x
@@ -121,17 +145,13 @@ export class Pair {
     if (!this.take(tryAll(W, this.S, o, act, S => onto(S.p[i], b) && !S.p[j].on && S.p[i].vx * s < 90 || onto(S.p[j], b) && !S.p[i].on, 900), 'swing across')) return false
     const top = onto(this.S.p[i], b) ? i : j; return this.take(tryAll(W, this.S, [{}], (S, m) => { m.n = (m.n ?? 0) + 1; return both(top, S.p[top].hold === 1 && m.n > 18 ? reel : brace, { x: s, jump: false, hold: false }) }, S => onto(S.p[1 - top], b), 500), 'pull up')
   }
-  net(a, b, v, i, s) {
-    const W = this.W, toward = sign((b.l + b.r) / 2 - v.x) || s
-    const climb = (who, x, mate) => { const o = [], mate2 = typeof mate === 'function' ? mate : () => mate; for (const h of HOP) o.push(h); return tryAll(W, this.S, o, (S, m, q) => { const p = S.p[who]; if (!m.on) { if (p.hold === 3) { m.on = 1; m.c = 0 } else return both(who, hop(S, who, m, q, a, s, () => v.x, 1), mate2(S, m)) }
-      m.c++; if (p.y < b.y - 1 && !p.hold) return both(who, { x: steer(p, x), jump: false, hold: false }, mate2(S, m)); if (p.hold === 3) { m.rest = (m.rest ?? 0) + 1; const go = m.rest > 9; if (go) m.rest = 0; return both(who, { x: 0, jump: go, hold: true }, mate2(S, m)) } if (p.on) return both(who, { x: steer(p, x), jump: false, hold: false }, mate2(S, m))
-      const last = p.y - 62 < b.y; return both(who, { x: last ? (p.y < b.y + 8 ? toward : 0) : 0, jump: true, hold: !last && p.vy > -120 }, mate2(S, m)) }, S => onto(S.p[who], b) && abs(S.p[who].vx) < 80, 700) }
-    const inn = q => toward > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8)
-    const j = 1 - i, near = clamp((s > 0 ? a.r : a.l) - s * 12, a.l + 8, a.r - 8), close = (S, m) => { const p = S.p[j]; if (!p.on || abs(p.x - near) < 4) return brace; return { x: steer(p, near), jump: false, hold: false } }
-    if (!this.take(climb(i, inn(34), close), 'climb net')) return false
-    const haul = () => { const S0 = this.S, n = this.keys.length, l = this.log.length; if (this.walk(i, inn(13)) && this.pull(i, b, toward)) return true; this.S = S0; this.keys.length = n; this.log.length = l; return false }
-    if (this.d?.chance(40) && haul()) return true
-    return this.take(climb(j, inn(12), brace), 'climb net') || haul()
+  net(a, b, v, i, s) { // side by side, because the rope is shorter than the net
+    const W = this.W, j = 1 - i, toward = sign((b.l + b.r) / 2 - v.x) || s, inn = q => toward > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8)
+    const climb = (S, who, m, q, x) => { const p = S.p[who]; if (p.on && onto(p, b)) return { x: steer(p, x), jump: false, hold: true }; if (!m.on) { if (p.hold === 3) { m.on = 1; m.c = 0 } else return hop(S, who, m, q, a, s, () => v.x, 1) }
+      m.c++; if (p.y < b.y - 1 && !p.hold) return { x: steer(p, x), jump: false, hold: false }; if (p.hold === 3) { m.rest = (m.rest ?? 0) + 1; const go = m.rest > q.rest; if (go) m.rest = 0; return { x: 0, jump: go, hold: true } } if (p.on) return { x: steer(p, x), jump: false, hold: false }
+      const last = p.y - 62 < b.y; return { x: last ? (p.y < b.y + 8 ? toward : 0) : 0, jump: true, hold: !last && p.vy > -120 } }
+    const o = []; for (const lag of [8, 0, 18, 30]) for (const rest of [9, 16]) for (const h of quick) o.push({ ...h, lag, rest })
+    return this.take(tryAll(W, this.S, o, (S, m, q) => { m.a ??= {}; m.b ??= {}; m.n = (m.n ?? 0) + 1; return both(i, climb(S, i, m.a, q, inn(32)), m.n > q.lag ? climb(S, j, m.b, q, inn(12)) : still) }, S => onto(S.p[i], b) && onto(S.p[j], b) && abs(S.p[i].vx) < 80 && abs(S.p[j].vx) < 80, 700), 'climb net')
   }
   /** i stands on b and pulls the other one up */
   pull(i, b, toward) { const j = 1 - i; return this.take(tryAll(this.W, this.S, [{}, { out: 1 }], (S, m, o) => { m.n = (m.n ?? 0) + 1; const p = S.p[j]; return both(i, S.p[i].hold === 1 && m.n > 5 ? reel : brace, { x: o.out && p.y > b.y + 50 ? 0 : toward, jump: false, hold: false }) }, S => onto(S.p[j], b), 420), 'pull up') }

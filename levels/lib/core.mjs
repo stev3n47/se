@@ -65,13 +65,15 @@ export function move(L, a, b) {
       }
       if (best) return best
     }
-    return null // too far to jump. A wider gap needs a ring or a swing rope
+    // too far to jump: one anchors, the other swings below them, and they launch together
+    const tiny = a.x1 - a.x0 < 3 && L.clear(a.x0, a.x1, a.h - 6, a.h - 2) // a small foothold with nothing under it: the swinger can go right round
+    return g && gap <= (tiny ? D.launchTiny : D.launchAcross) && up <= D.launchUp && up >= -4 && L.clear(...g, a.h - 5, a.h + D.headroom + 1) ? { kind: 'launch', gap, up } : null
   }
   const low = h => h - 6 // how far down a partner's feet swing below someone holding on at h
   if (a.type === 'ledge') {
     const top = b.type === 'net' ? Math.min(b.h, a.h + D.ringReach) : b.h, r = top - a.h
     const dx = g ? gap + 1 : 0, p = b.x0 > a.x1 ? a.x1 : b.x0 < a.x0 ? a.x0 : b.x0
-    if (dx > (b.type === 'knot' ? D.ropeReach : D.jumpAcross) || r < 1 || r > D.ringReach || (b.low ?? 0) > top) return null
+    if (dx > (b.type === 'knot' ? D.ropeReach : b.type === 'ring' ? D.ringAcross : D.jumpAcross) || r < 1 || r > D.ringReach || (b.low ?? 0) > top) return null
     if (b.type === 'knot') return L.clear(p, b.x0, top - 2 < a.h ? a.h : top - 2, top) ? { kind: 'reach', gap: Math.max(0, dx - 1), up: r } : null
     return L.clear(p, p, a.h, top) && L.clear(p, b.x0, top - 2 < a.h ? a.h : top - 2, top) ? { kind: b.type === 'net' ? 'grip' : b.type === 'wall' ? 'latch' : 'reach', gap: Math.max(0, dx - 1), up: r } : null
   }
@@ -85,7 +87,7 @@ export function move(L, a, b) {
   if (a.type === 'knot') return b.type === 'ledge' && g && gap <= D.ropeToLedge && up <= 0 && up >= -7 && L.clear(...g, a.h - 2, a.h) ? { kind: 'swing', gap, up } : null
   if (b.type === 'knot') return null
   if (b.type === 'ledge') {
-    if (up > (a.type === 'net' ? 1 : 0) || up < -7) return null
+    if (up > (a.type === 'net' ? 1 : D.ringToLedgeUp) || up < -7) return null
     const lim = a.type === 'net' ? D.jumpAcross : D.ringToLedge
     if (!g && a.type === 'ring') return b.h < a.h && L.clear(a.x0, a.x0, b.h, a.h) ? { kind: 'drop', gap: 0, up } : null
     return gap <= lim && (gap < 1 || L.clear(...g, a.type === 'net' ? Math.min(a.h - 2, b.h) : Math.max(low(a.h), 0), a.h)) ? { kind: 'land', gap: Math.max(0, gap), up } : null
@@ -164,7 +166,7 @@ export function check(L, letters) {
   const r = route(L); bad.push(...r.bad)
   const s = r.steps, n = k => s.filter(m => m.kind === k).length, max = a => a.length ? Math.max(...a) : 0
   const falls = s.filter(m => m.fall).map(m => m.fall).sort((a, b) => a - b)
-  tell.push(`${L.W} x ${L.H} tiles, ${s.length} moves on the main route: ${n('jump')} jumps, ${n('swing')} swings, ${s.filter(m => m.a.type === 'ring' || m.b.type === 'ring').length} on rings${n('grip') ? `, ${n('grip')} nets` : ''}${n('latch') ? `, ${n('latch')} walls to cling to` : ''}`)
+  tell.push(`${L.W} x ${L.H} tiles, ${s.length} moves on the main route: ${n('jump')} jumps, ${n('launch')} launches, ${n('swing')} swing ropes, ${s.filter(m => m.a.type === 'ring' || m.b.type === 'ring').length} on rings${n('grip') ? `, ${n('grip')} nets` : ''}${n('latch') ? `, ${n('latch')} walls to cling to` : ''}`)
   tell.push(`${C.length + 1} campfires, ${M.length} bottles${hidden ? `, ${hidden} found only by falling` : ''}`)
   tell.push(`longest fall ${max(falls)}${falls.length ? `, usual fall ${falls[falls.length >> 1]}` : ''}${s.some(m => m.wet) ? `, a splash costs up to ${max(s.map(m => m.redo))} moves` : ''}`)
   if (max(falls) > 20) bad.push(`a miss can cost ${max(falls)} tiles. Keep it under 20`)

@@ -16,7 +16,7 @@ export const tidyWord = w => w.normalize('NFKC').trim().toLowerCase().replace(/[
 
 // ---- what each land looks and feels like
 export const LANDS = {
-  sea: { name: 'Sea Stack', first: ['Salt', 'Gull', 'Slate', 'Foam', 'Tern', 'Thrift', 'Storm', 'Pebble'], likes: ['rope', 'ring'], sits: ['props/crate', 'props/barrel', 'props/rope_coil', 'props/gull_peck_R', 'props/gull_peck_L'], hangs: ['props/buoy'], grows: ['props/grass_a', 'props/grass_b', 'props/sea_pinks'] },
+  sea: { name: 'Sea Stack', first: ['Salt', 'Gull', 'Slate', 'Foam', 'Tern', 'Thrift', 'Storm', 'Pebble'], likes: ['launch', 'ring'], sits: ['props/crate', 'props/barrel', 'props/rope_coil', 'props/gull_peck_R', 'props/gull_peck_L'], hangs: ['props/buoy'], grows: ['props/grass_a', 'props/grass_b', 'props/sea_pinks'] },
   wreck: { name: 'Wreck', first: ['Brass', 'Tar', 'Coral', 'Hollow', 'Bilge', 'Compass', 'Drowned', 'Kelp'], likes: ['net', 'pillar'], sits: ['lands/wreck/anchor', 'lands/wreck/chest', 'lands/wreck/helm', 'lands/wreck/coral', 'props/barrel', 'props/crate'], hangs: ['lands/wreck/lantern'], grows: ['lands/wreck/coral'] },
   town: { name: 'Harbour Town', first: ['Lantern', 'Copper', 'Bell', 'Linen', 'Cinder', 'Marigold', 'Baker\u2019s', 'Velvet'], likes: ['rope', 'wall'], sits: ['lands/town/flower_pot', 'lands/town/chimney', 'lands/town/flower_pot', 'props/crate'], hangs: ['lands/town/paper_lantern', 'lands/town/paper_lantern', 'lands/town/bell'], grows: ['lands/town/flower_pot'] },
   glass: { name: 'Glasshouse', first: ['Fern', 'Honey', 'Moss', 'Orchid', 'Dew', 'Clover', 'Lily', 'Thistle'], likes: ['ring', 'net'], sits: ['lands/glass/watering_can', 'lands/glass/mushroom', 'lands/glass/tall_flower', 'lands/glass/fern'], hangs: ['lands/glass/hanging_pot'], grows: ['lands/glass/fern', 'lands/glass/tall_flower', 'lands/glass/mushroom'] }
@@ -81,14 +81,26 @@ function attempt(plan, D, d) {
       if (up === D.jumpUp && g >= D.jumpAcross || !fits(x0, x0 + wide - 1, h) || !open(a, a, cur.h, top + HEAD + 1) || !open(a + dir, x, Math.min(h, cur.h), top + HEAD + 1)) return false
       keep(a, a, cur.h, top + HEAD + 1); if (g) { keep(a + dir, x - dir, Math.min(h, cur.h), top + HEAD + 1); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]) } go(lay(x0, x0 + wide - 1, h)); return true
     },
+    launch(dir, up) { // nothing to hold on to: one anchors, the other hangs below and builds up a swing, and they let go together
+      const g = d.int(4, hard > .35 ? D.launchAcross : 4), wide = d.int(5, 7), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + Math.max(-2, Math.min(D.launchUp, up)), lo = cur.h - 5
+      if (lo < 1 || !fits(x0, x0 + wide - 1, h) || !open(a + dir, x - dir, lo, cur.h + HEAD + 2) || !open(a, a, cur.h, cur.h + HEAD + 2) || !open(x0, x0 + wide - 1, h, cur.h + HEAD + 2)) return false
+      keep(a + dir, x - dir, lo, cur.h + HEAD + 2); keep(a, a, cur.h, cur.h + HEAD + 2); gaps.push({ n: cur, dir, x0: a + dir, x1: x - dir, low: lo }); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]); go(lay(x0, x0 + wide - 1, h)); keep(x0, x0 + wide - 1, h, cur.h + HEAD + 2); return true
+    },
+    foothold(dir, up) { // a ring, then a foothold barely big enough for two. With nothing around it the swinger can go right round before you launch
+      const g = d.int(5, D.launchTiny - 1), wide = d.int(5, 7), a = edge(dir), q = a + dir * 4, t = q + dir * 3, x = t + dir * (2 + g), x0 = dir > 0 ? x : x - wide + 1, l = Math.min(t, t + dir), h = cur.h + Math.max(-1, Math.min(1, up)), h2 = h - d.int(0, 1), y = cur.h + 4, top = y + d.int(3, 4), lo = h - 6
+      if (hard < .3 || lo < 1 || !fits(l, l + 1, h) || !fits(x0, x0 + wide - 1, h2) || top + 1 >= H || !open(a + dir, x - dir, lo, h + 6) || !open(a, a, cur.h, y + 2) || !open(q - 1, q + 1, y + 1, top)) return false
+      keep(a + dir, x - dir, lo, h - 2); keep(a + dir, x - dir, h, h + 6); keep(a, a, cur.h, y + 2); keep(q, q, h - 1, h - 1); rings.push([q, y]); letters.set(`${q},${y}`, 'O'); route.push([q, y]); since++; beam(q, top)
+      gaps.push({ n: cur, dir, x0: a + dir, x1: t - dir, low: lo }); drops.push([Math.min(a + dir, t - dir), Math.max(a + dir, t - dir), cur.h]); const tiny = lay(l, l + 1, h); tiny.kind = 3; hangers.push([l, l + 1, h]); go(tiny)
+      gaps.push({ n: tiny, dir, x0: t + dir * 2, x1: x - dir, low: lo }); drops.push([Math.min(t + dir * 2, x - dir), Math.max(t + dir * 2, x - dir), h]); go(lay(x0, x0 + wide - 1, h2)); return true
+    },
     rope(dir, up) { // a swing rope hung from a beam, for a gap nobody can jump. You both grab it
-      const g = d.int(5, 6 + Math.round(3 * hard)), wide = d.int(4, 6), long = d.int(4, 6), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + Math.max(-2, Math.min(1, up)), k = a + dir * Math.min(D.ropeReach - 1, (g + 1) >> 1), y = cur.h + 3, top = y + long
+      const g = d.int(5, 6 + Math.round(hard)), wide = d.int(4, 6), long = d.int(4, 6), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + Math.max(-2, Math.min(0, up)), k = a + dir * Math.min(D.ropeReach, (g + 1) >> 1), y = cur.h + 3, top = y + long
       if (!fits(x0, x0 + wide - 1, h) || top + 1 >= H || !open(a + dir, x - dir, Math.min(h, cur.h) - 1, y + 2) || !open(k - 2, k + 2, y, top + 1)) return false
       keep(a + dir, x - dir, Math.min(h, cur.h) - 1, y + 2); keep(a, a, cur.h, y + 1); keep(k - 1, k + 1, y, top - 1); beam(k, top); letters.set(`${k},${y}`, 'I'); route.push([k, y]); since++
       gaps.push({ n: cur, dir, x0: a + dir, x1: x - dir, low: cur.h - 2 }); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]); go(lay(x0, x0 + wide - 1, h)); return true
     },
     ring(dir, up) { // one holds the ring, the other swings underneath. Two rings: take turns
-      const two = hard > .25 && d.chance(35 + Math.round(30 * hard)), g = two ? 9 : d.int(5, 6), wide = d.int(4, 6), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + (two ? Math.max(-1, Math.min(0, up)) : Math.max(-2, Math.min(0, up))), y = cur.h + (two ? 4 : 3), list = two ? [[a + dir * 3, y], [a + dir * 6, y]] : [[a + dir * 3, y]], lo = cur.h - 3, who = d.chance(50) ? 1 : 2
+      const two = hard > .25 && d.chance(35 + Math.round(30 * hard)), g = two ? 9 : d.int(5, 7), wide = d.int(4, 6), a = edge(dir), x = a + dir * (1 + g), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + (two ? -1 : Math.max(-2, Math.min(0, up))), y = cur.h + 4, list = two ? [[a + dir * 4, y], [a + dir * 8, y - d.int(1, 2)]] : [[a + dir * 3, y]], lo = cur.h - (two ? 5 : 3), who = d.chance(50) ? 1 : 2
       if (lo < 1 || !fits(x0, x0 + wide - 1, h) || !open(a + dir, x - dir, lo, y + 2) || !open(a, a, cur.h, y + 2)) return false
       const t = y + d.int(3, 5); if (t + 1 >= H || list.some(([q]) => !open(q - 1, q + 1, y + 1, t))) return false
       keep(a + dir, x - dir, lo, y + 2); keep(a, a, cur.h, y + 2); list.forEach(([q, r], i) => { rings.push([q, r]); letters.set(`${q},${r}`, two && hard > .3 ? String((who + i - 1) % 2 + 1) : 'O'); route.push([q, r]); since++; beam(q, t) })
@@ -96,13 +108,13 @@ function attempt(plan, D, d) {
     },
     wall(dir, up) { // too high to jump: cling to the rock, jump again, then pull your partner up
       if (up < 1) return false
-      const g = d.int(1, 2), tall = 5, wide = d.int(4, 6), a = edge(dir), w = a + dir * (1 + g), n = w - dir, x0 = dir > 0 ? w : w - wide + 1, h = cur.h + tall, y = h - D.wallUp
-      if (y - cur.h > D.wallReach || !fits(x0, x0 + wide - 1, h) || !free(w, w, cur.h - 2, h - 2) || !open(a, n, cur.h, h + HEAD)) return false
+      const g = d.int(1, 2), tall = d.int(5, 4 + D.wallUp), wide = d.int(4, 6), a = edge(dir), w = a + dir * (1 + g), n = w - dir, x0 = dir > 0 ? w : w - wide + 1, h = cur.h + tall, y = cur.h + D.wallReach
+      if (h - y > D.wallUp || !fits(x0, x0 + wide - 1, h) || !free(w, w, cur.h - 2, h - 2) || !open(a, n, cur.h, h + HEAD)) return false
       keep(a, n, cur.h - 1, h + HEAD); const top = lay(x0, x0 + wide - 1, h); every(w, w, cur.h - 2, h - 2, (x, y) => { G[at(x, y)] = 1 }); letters.set(`${n},${y}`, '+')
       route.push([n, y]); since++; drops.push([Math.min(a + dir, n), Math.max(a + dir, n), cur.h]); go(top, w + dir); return true
     },
     pillar(dir, up) { // a hanging rock. One clings to its side while the other swings underneath, then pulls them across
-      const w = d.int(1, 2), g = d.int(4 + w, 6 + (hard > .5 ? 1 : 0)), k = Math.max(1, (g - w) >> 1), a = edge(dir), x = a + dir * (1 + g), wide = d.int(4, 6), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + Math.max(-1, Math.min(1, up)), y = cur.h + 3, t = y + d.int(2, 4), n = a + dir * (1 + k), p = n + dir, q = p + dir * (w - 1), l = Math.min(p, q), r = Math.max(p, q), lo = cur.h - 3
+      const w = d.int(1, 2), g = d.int(4 + w, 6 + (hard > .5 ? 1 : 0)), k = Math.max(1, (g - w) >> 1), a = edge(dir), x = a + dir * (1 + g), wide = d.int(4, 6), x0 = dir > 0 ? x : x - wide + 1, h = cur.h + Math.max(-2, Math.min(0, up)), y = cur.h + 3, t = y + d.int(2, 4), n = a + dir * (1 + k), p = n + dir, q = p + dir * (w - 1), l = Math.min(p, q), r = Math.max(p, q), lo = cur.h - 3
       if (lo < 1 || t + 2 >= H || !fits(x0, x0 + wide - 1, h) || !free(l, r, y, t) || !open(l - 1, r + 1, t + 1, t + 2) || !open(a + dir, x - dir, lo, y - 1) || !open(a, a, cur.h, y + 2) || !open(a + dir, n, y, y + 2)) return false
       keep(a + dir, x - dir, lo, y - 1); keep(a, a, cur.h, y + 2); keep(a + dir, n, y, y + 2); every(l, r, y, t, (x, y) => { G[at(x, y)] = 1 }); letters.set(`${n},${y}`, '+'); hangers.push([l, r, t + 1])
       route.push([n, y]); since++; gaps.push({ n: cur, dir, x0: a + dir, x1: x - dir, low: lo }); drops.push([Math.min(a + dir, x - dir), Math.max(a + dir, x - dir), cur.h]); go(lay(x0, x0 + wide - 1, h)); return true
@@ -121,7 +133,7 @@ function attempt(plan, D, d) {
       keep(a, a, cur.h, cur.h + HEAD + 1); for (const [q, y, from, to] of list) { keep(from + dir, to, y, y + HEAD + 1); go(lay(q, q + 1, y, 2)) } keep(x + dir, s - dir, h, h + HEAD); go(lay(x0, x0 + wide - 1, h)); return true
     }
   }
-  const BAG = ['hop', 'hop', 'rope', 'rope', 'ring', 'ring', 'wall', 'pillar', ...likes, ...likes, d.pick(['net', 'plank'])]
+  const BAG = ['hop', 'hop', 'launch', 'launch', 'rope', 'ring', 'ring', 'foothold', 'wall', 'pillar', ...likes, ...likes, d.pick(['net', 'plank'])]
   let before = ''
   const save = dir => ({ G: G.slice(), AIR: AIR.slice(), letters: new Map(letters), n: [route, rings, hangers, spots, gaps, drops].map(l => l.length), cur, since, dir })
   const load = o => { G.set(o.G); AIR.set(o.AIR); letters.clear(); for (const [k, v] of o.letters) letters.set(k, v); [route, rings, hangers, spots, gaps, drops].forEach((l, i) => { l.length = o.n[i] }); cur = o.cur; since = o.since; return o.dir }
@@ -153,7 +165,7 @@ function attempt(plan, D, d) {
     wide(1, 5)
   } else if (plan.shape === 'dive') {
     fill = 2; water = 2; const mid = W >> 1; start(1, 8, H - 9)
-    if (!travel({ x0: 1, x1: mid - 4, lo: 7, hi: H - 8 }, [1, -1], [-4, -1], () => cur.h <= 13, ['hop', 'hop', 'hop', 'rope', 'rope', 'ring', 'ring', 'pillar', 'plank'])) return null
+    if (!travel({ x0: 1, x1: mid - 4, lo: 7, hi: H - 8 }, [1, -1], [-4, -1], () => cur.h <= 13, ['hop', 'hop', 'hop', 'launch', 'launch', 'rope', 'ring', 'pillar', 'foothold', 'plank'])) return null
     if (!travel({ x0: 1, x1: W - 2, lo: 8, hi: 18 }, [1], [-1, 2], () => cur.x0 >= mid + 1)) return null
     if (!travel({ x0: mid + 2, x1: W - 2, lo: 8, hi: H - 7 }, [1, -1], [1, 3], () => cur.h >= H - 13)) return null
     wide(1, 3); wide(-1, 2)

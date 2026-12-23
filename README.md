@@ -11,7 +11,8 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 | Folder | Contents |
 |---|---|
 | [`docs/plan.md`](docs/plan.md) | The research and the plan: rope, controls, online play, design, and seven phases |
-| [`docs/physics.md`](docs/physics.md) | How moving, swinging and pulling up work, every number you can tune, and what has been tested |
+| [`docs/physics.md`](docs/physics.md) | How moving, launching, clinging and pulling up work, every number you can tune, and what has been tested |
+| [`docs/bread-and-fred.md`](docs/bread-and-fred.md) | How close we are to Bread & Fred, in numbers, and what's still missing |
 | [`docs/levels.md`](docs/levels.md) | World 1: seven levels, screen by screen, with two of them drawn |
 | [`docs/more-worlds.md`](docs/more-worlds.md) | How the game grows: worlds made from a word, level shapes, a box of parts, and three more lands |
 | [`docs/premium.md`](docs/premium.md) | What makes it feel premium, and the check every level has to pass |
@@ -31,9 +32,9 @@ Phase 1 of the plan is a rope test: two plain boxes, one rope, one screen, with 
 - **Phaser 4.3.0**, with the exact version pinned.
 - **The physics are hand-written** and live in one file with no packages. No physics library.
 - **Every swing hangs from something real:** a ring, a swing rope, or a partner who is anchored or clinging on.
-- **The rope bends around rock** and never cuts through it.
+- **The rope is short:** 4 tiles, about two body heights, measured from Bread & Fred. The biggest jumps need you both to jump.
 - **One fixed-step function runs the game.** It takes both players' inputs, so the same code works on one screen and in the online room.
-- **Four actions:** move, jump, hold, pull. Hold anchors on the ground, and in the air it grabs a ring, net, swing rope or, for 2.5 seconds, any rock wall. Pull takes in the rope to bring your partner up.
+- **Four actions:** move, jump, hold, pull. Hold anchors on the ground, and in the air it grabs a ring, net, swing rope or, for 7 seconds, any rock wall. Pull takes in the rope to bring your partner up. Jump while holding is a launch.
 - **Phones are held upright,** with a square view of about 390 x 390 pixels on top and the buttons below.
 - **Levels are files, not code.** A level is a folder with a text map, listed in `levels/world.json`.
 - **A word makes a world.** Seeded levels come from `levels/lib/seed.mjs` and pass the same check as the hand-made ones, including the test climb.

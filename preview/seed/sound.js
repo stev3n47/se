@@ -15,6 +15,7 @@ const SFX = {
   land: p => { tone(130, .16, .16 + p * .2, { to: 46, wet: .15 }); GROUND[cur.land](); GROUND[cur.land]() },
   whoosh: () => hiss(420, .55, .16, { q: 1.4, to: 1500, hit: .22, wet: .35 }),
   rope: () => { tone(92, .22, .20, { type: 'sawtooth', to: 70, wet: .2 }); hiss(1300, .06, .10, { q: 8, to: 800 }) },
+  launch: () => { hiss(380, .7, .24, { q: 1.1, to: 2200, hit: .12, wet: .4 }); for (const [i, k] of [0, 4, 7].entries()) pluck(k + 12, i * .05, .10) },
   clink: () => { for (const [f, v] of [[2090, .05], [3140, .035], [4480, .02]]) tone(f * rnd(.98, 1.02), .35, v, { wet: .6 }) },
   bell: () => { for (const [k, v, t] of [[1, .16, 2.6], [2.01, .09, 1.9], [2.76, .06, 1.3], [5.4, .03, .6]]) tone(294 * k, t, v, { wet: .7 }) },
   leaves: () => { for (let i = 0; i < 3; i++) hiss(rnd(3000, 6500), .09, .05, { q: .8, when: i * .035 }) },

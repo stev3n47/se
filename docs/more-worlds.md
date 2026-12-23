@@ -16,10 +16,10 @@ Open [`preview/seed.html`](../preview/seed.html) and type a word. The same word 
 | Land | Sea stack, wreck, harbour town, glasshouse. Each has its own ground, sky, distance and objects |
 | Shape | Climb, crossing, dive, switchback. Never the same shape twice in a row |
 | Light | Dawn, day, gold, dusk, night, in that order through a world |
-| Moves | Hops, wall climbs, swing ropes, rings, hanging rocks, nets, planks and pull-ups, in a mix that depends on the land. Every level has at least three real swings |
+| Moves | Jumps together, launches, tiny footholds, wall climbs, swing ropes, rings, hanging rocks, nets, planks and pull-ups, in a mix that depends on the land. Every level has at least three real swings |
 | Difficulty | Rises from level 1 to level 6 |
 
-**How it stays playable.** The generator builds a level one move at a time and keeps the air each move needs clear. If it reaches a dead end it steps back. Then it runs the same check as the hand-made maps. Last, two test climbers have to get from start to finish by pressing buttons, with the game's own [physics](physics.md). If they can't, it starts again. In a test of 1,500 levels, the pair finished all 1,500, and every one had at least three real swings. A level usually took a tenth of a second to make, and the slowest took a second and a half. In 47 of them an easier shape stepped in because the planned one kept failing.
+**How it stays playable.** The generator builds a level one move at a time and keeps the air each move needs clear. If it reaches a dead end it steps back. Then it runs the same check as the hand-made maps. Last, two test climbers have to get from start to finish by pressing buttons, with the game's own [physics](physics.md). If they can't, it starts again. In a test of 1,500 levels, the pair finished all 1,500 and no two were the same. Each is built with at least three gaps that need a launch, a ring, a swing rope or a hanging rock. A level usually takes a fraction of a second to make, and now and then several, so make the next one while you're still climbing.
 
 **What it can't do.** It can't tell if a level is fun, and it doesn't know surprises, jokes or stories. The test climbers never miss and never laugh. No person has played one yet. When it makes a level you love, keep it and polish it by hand:
 
@@ -34,7 +34,7 @@ A second look at the game, 23 December 2026. Its variety comes from layers on to
 
 | Layer | In Bread & Fred | In ours |
 |---|---|---|
-| **Areas** | Four named areas, each with its own look and trouble: snowy foothills, mines with lifts and carts, a windy stretch, and the last climb ([The Click](https://www.theclick.gg/?p=135503)). Ice, mud and moving platforms turn up along the way ([GameTyrant](https://gametyrant.com/news/bread-amp-fred-review-fun-strating-mountain-climbing)) | Every level has its own shape and its own main part |
+| **Areas** | Four named areas, each with its own look and trouble: snowy foothills, mines with fish carts, a windy stretch, and the last climb ([The Click](https://www.theclick.gg/?p=135503)). The mines also have a lift ([a player's photo guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3030908860)). Ice, mud and moving platforms turn up along the way ([GameTyrant](https://gametyrant.com/news/bread-amp-fred-review-fun-strating-mountain-climbing)) | Every level has its own shape and its own main part |
 | **Jobs for characters** | Carry a ball from the village to a hoop in the mines, a lost seal to its owner, a canvas from 231 m up to a painter at 309 m, and a rock from the summit back to the start (same guide) | Three carrying jobs in World 1 |
 | **Secrets** | Twelve photos. Some are behind false walls, and one can only be reached by falling ([Kosgames](https://kosgames.com/bread-fred-memories-achievement-guide-44724/)) | Bottles, including some found only by falling |
 | **Short races** | Time trials added in May 2024 ([update list](https://steampeaks.com/app/1607680/bread-fred/patches)). A player's [screenshot](https://steamcommunity.com/app/1607680/screenshots/?browsefilter=toprated) shows at least ten of them, with times of about a minute | One short run per level |
@@ -64,7 +64,7 @@ Each obstacle is a part that works in any level. Build it once, and every later 
 | Part | What it does | Why it takes two | Art |
 |---|---|---|---|
 | The rope | Anchor, swing, pull in | One is the anchor, the other is the swing | Drawn in code |
-| Rock wall | Cling to it for 2.5 seconds before your hands slip | One clings, the other swings from them. Or one gets over the top and pulls the other up | Drawn in code |
+| Rock wall | Cling to it for up to 7 seconds before your hands give out | One clings, the other swings from them. Or one gets over the top and pulls the other up | Drawn in code |
 | Swing rope | Hangs from a beam, with two knots to hold | You both ride it, push together, and leap together | Drawn in code |
 | Net | Hold on to a wall for a short time | Take turns resting | Ready |
 | Lift | Comes when you stand beside it | One rides up and reels in the other | Ready |
@@ -153,7 +153,7 @@ That is 22 levels in all. The full list the game reads is [`../levels/world.json
 ## What order to build in
 
 1. World 1, Level 1, with a simple ending.
-2. **Seeds next.** They only need hops, wall climbs, swing ropes, rings, nets, planks and pools, so they give you many levels early. Turn on one move at a time as you build it.
+2. **Seeds next.** They only need jumps, launches, wall climbs, swing ropes, rings, nets, planks and pools, so they give you many levels early. Turn on one move at a time as you build it.
 3. The rest of World 1, in order.
 4. After Level 5: jobs. After Level 7: runs and twists.
 5. Hand-made levels for the other lands, only if you both still want more. Start from a seeded level you kept.
