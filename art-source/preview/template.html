@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sea stack sprites</title>
+<meta name="claude:search" content="A viewer for a set of stacked pixel-art sprites for a two-player rope climbing game set on a sea stack. Pick two of four animal climbers, watch them in three small scenes, spin the layered models by dragging, pull the layers apart, and play every move. Compare the first and second versions, change outfits, and switch on evening firelight. Bright sea and basalt colours. Also known as a sprite sheet preview, character select or sprite stacking demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--sky:#a6d2d8;--foam:#f3f6e6;--deep:#16324c;--sea:#1e4c68;--ink:#1c1a30;--coral:#d2424a;--gold:#fcc84a;--out:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--sky);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Pixelify Sans",ui-monospace,monospace;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,8vw,52px);letter-spacing:-.01em}h2{font-size:clamp(28px,6vw,40px)}p{margin:8px 0 0;max-width:62ch}
+.band{padding:clamp(28px,5vw,56px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+canvas{display:block;image-rendering:pixelated;touch-action:pan-y}
+button{font:600 16px/1.2 system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--foam);border:0;border-radius:12px;min-height:44px;padding:10px 14px;cursor:pointer;transition:transform 140ms var(--out),background-color 140ms ease;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active{transform:scale(.97);transition-duration:60ms}button:focus-visible,input:focus-visible,#spin:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#top{padding-top:22px;padding-bottom:26px}#top .in{display:grid;gap:16px}
+#scene{width:100%;border-radius:18px;background:#8cc0d0}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row.g3 button{flex:1}
+.pick{display:grid;gap:14px}.pick b{display:block;font-size:16px;margin-bottom:6px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.four button{padding:4px 2px 8px;display:grid;justify-items:center;font-size:15px}
+.four canvas{width:100%;max-width:92px;aspect-ratio:1}
+.dots{display:flex;gap:4px;margin-top:6px}.dots button{width:44px;height:44px;min-height:0;padding:0;background:none;display:grid;place-items:center}.dots i{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 2px var(--foam)}.dots button[aria-pressed=true]{background:none}.dots button[aria-pressed=true] i{box-shadow:0 0 0 3px var(--ink)}
+@media(min-width:820px){#top .in{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:32px;align-items:start}#stage{grid-row:1/4}#top header{padding-top:8px}}
+</style>
+<section class="band" id="top"><div class="in">
+<header><h1>Sea stack sprites</h1><p>Two climbers, one rope, and a tower of rock in the ocean. This shows the art moving; it isn't the game.</p></header>
+<div id="stage"><canvas id="scene" role="img" aria-label="Animated pixel art scene with the two chosen climbers roped together on a sea stack"></canvas>
+<div class="row g3" id="scenes" style="margin-top:10px"></div><button type="button" id="eve" aria-pressed="false" style="width:100%;margin-top:8px">Evening firelight</button></div>
+<div class="pick"><div><b>First climber</b><div class="four" id="p0"></div><div class="dots" id="d0"></div></div><div><b>Second climber</b><div class="four" id="p1"></div><div class="dots" id="d1"></div></div></div>
+</div></section>
+<style>
+#ba{background:var(--foam)}#ba .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}#ba canvas{width:100%;border-radius:18px;background:#a0d2da}#ba figure{font-weight:600;font-size:16px}
+</style>
+<section class="band" id="ba"><div class="in"><h2>Before and after</h2><p>Same climber, same size on screen. The new one has over twice the pixels, more frames, and ears, tail and scarf that trail behind.</p>
+<div class="two"><figure><canvas id="old" role="img" aria-label="First version of the climber"></canvas>First version</figure><figure><canvas id="new" role="img" aria-label="New version of the climber"></canvas>New version</figure></div></div></section>
+<style>
+#turn{background:var(--deep);color:var(--foam)}#turn .in{display:grid;gap:18px}
+#spinbox{display:grid;place-items:center;background:var(--sea);border-radius:18px;padding:8px;touch-action:none;cursor:grab}#spinbox:active{cursor:grabbing}#spin{touch-action:none}
+label{display:grid;gap:6px;font-weight:600}input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}
+#turn button{background:#2c6e88;color:#fff}#turn button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+@media(min-width:820px){#turn .in{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;column-gap:36px}#spinbox{grid-column:2;grid-row:1/4}}
+</style>
+<section class="band" id="turn"><div class="in">
+<div><h2>Spin the stack</h2><p>Each one is a pile of flat pixel slices, drawn one above the other. Drag to turn it. Pull the layers apart to see how it's built.</p></div>
+<div id="spinbox"><canvas id="spin" tabindex="0" role="img" aria-label="Layered model. Drag, or use the left and right arrow keys, to turn it"></canvas></div>
+<div style="display:grid;gap:14px"><label for="gap">Pull the layers apart<input type="range" id="gap" min="1" max="4" step="0.05" value="1"></label><div class="row" id="things"></div></div>
+</div></section>
+<style>
+#moves{background:var(--gold)}#moves .in{display:grid;gap:18px}#mv{width:100%;border-radius:18px;background:#a6d2d8}
+#mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}#mlist button{padding:10px 6px}
+@media(min-width:820px){#moves .in{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:36px;align-items:start}#moves .in>div:first-child{grid-column:1/3}}
+</style>
+<section class="band" id="moves"><div class="in"><div><h2>Every move</h2><p>Sixteen moves for each climber: 241 frames, drawn for both directions so the light always falls the same way.</p></div>
+<canvas id="mv" role="img" aria-label="The two chosen climbers playing the selected move"></canvas><div id="mlist"></div></div></section>
+<style>
+#kit{background:var(--foam)}#pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:20px 10px;margin-top:20px}
+figure{margin:0;display:grid;justify-items:center;align-content:end;gap:6px;text-align:center;font-size:15px;line-height:1.25}figure.wet canvas{background:#2c6e88;border-radius:10px}
+#btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#btns button{background:none;padding:0;border-radius:18px;min-height:0}#btns button:active{transform:none}
+</style>
+<section class="band" id="kit"><div class="in"><h2>The rest of the kit</h2><div id="pieces"></div>
+<h2 style="margin-top:36px;font-size:28px">Touch buttons</h2><p>Press them. They drop the moment your finger lands.</p><div id="btns"></div></div></section>
+<script>
+{
+const A=/*DATA*/null, IM={}, $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CW=92,CH=96,AX=46,AY=76,COLS=16,TS=24,TH=42,NAMES=['otter','cat','fox','bunny'],LABEL={otter:'Otter',cat:'Cat',fox:'Fox',bunny:'Bunny'},OWN={otter:'yellow',cat:'red',fox:'teal',bunny:'violet'},VEST={yellow:'#f8bc40',red:'#e2525a',teal:'#36a08e',violet:'#8e78cc'};
+let who=['fox','otter'],fit_=['teal','yellow'],scene='swing',move='run',thing='fox',spread=1,ang=-.6,vel=.7,held=false,moveT=0,eveSet=null;
+try{const s=JSON.parse(localStorage.getItem('climbers'));if(Array.isArray(s)&&s.every(n=>NAMES.includes(n))){who=s;fit_=who.map(n=>OWN[n])}}catch{}
+const load=Object.entries(A.img).map(([k,v])=>new Promise(r=>{const i=new Image;i.onload=i.onerror=r;i.src=v;IM[k]=i}));
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+// whole-number scaling keeps every art pixel square
+function fit(c,want,ratio=1){const css=c.clientWidth||c.parentNode.clientWidth-16,d=devicePixelRatio||1,s=Math.max(1,Math.round(css*d/want)),w=Math.max(32,Math.floor(css*d/s)),h=Math.round(w*ratio);if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.style.aspectRatio=w+'/'+h;const g=c.getContext('2d');g.imageSmoothingEnabled=false;return g}
+// outfits: swap the vest's exact colours for another set
+const dyed={};
+function skin(n,col){if(!col||col===OWN[n])return IM['c_'+n];const k=n+'_'+col;if(dyed[k])return dyed[k];const im=IM['c_'+n],c=mk(im.width,im.height),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),p=new Uint32Array(d.data.buffer),h=x=>(255<<24|parseInt(x.slice(5,7),16)<<16|parseInt(x.slice(3,5),16)<<8|parseInt(x.slice(1,3),16))>>>0,m=new Map(Object.entries(A.outfits[k]).map(([a,b])=>[h(a),h(b)]));for(let i=0;i<p.length;i++){const v=m.get(p[i]);if(v!==undefined)p[i]=v}g.putImageData(d,0,0);return dyed[k]=c}
+const IDX=new Map(A.order.map((n,i)=>[n,i]));
+let NG=null;                                        // second canvas that collects light directions
+function climber(g,s,m,t,x,y,left,o={}){const n=o.n||who[s],a=A.moves[m];let i=o.i??(a.fps?Math.floor(t*a.fps):0);i=a.loop?i%a.n:Math.min(i,a.n-1);const k=IDX.get(m==='turn'?'turn_'+i:`${m}_${left?'L':'R'}_${i}`),r=A.rope[n][k];
+ if(o.ring){x-=r[0];y-=r[1]}x=Math.round(x);y=Math.round(y);if(!o.dry){const q=[k%COLS*CW,Math.floor(k/COLS)*CH,CW,CH,x-AX,y-AY,CW,CH];g.drawImage(o.n?IM['c_'+n]:skin(n,fit_[s]),...q);if(NG)NG.drawImage(IM['n_'+n],...q)}return[x+r[0],y+r[1]]}
+function sheet(g,n,t,x,y,o={}){const s=A.sheets[n],im=IM[n],i=o.i??(s.fps?Math.floor(t*s.fps)%s.frames:0),[w,h]=s.frame,f=s.foot||[0,0],q=[i*w,0,w,h,Math.round(x-f[0]),Math.round(y-f[1]),w,h];if(im)g.drawImage(im,...q);if(NG&&IM[n+'_n'])NG.drawImage(IM[n+'_n'],...q)}
+const RC={ink:'#1a1424',a:['#f0d9a2','#d4b478','#a88458'],t:['#fff2cc','#f0d9a2','#c29a68']};
+function rope(g,p,q,L){const d=Math.hypot(q[0]-p[0],q[1]-p[1]),sag=d>=L?0:Math.sqrt(L*L-d*d)*.46,n=Math.ceil(Math.max(L,d)*2),P=[];for(let i=0;i<=n;i++){const u=i/n,x=Math.round(p[0]+(q[0]-p[0])*u)-1,y=Math.round(p[1]+(q[1]-p[1])*u+sag*4*u*(1-u))-1,l=P[P.length-1];if(!l||l[0]!==x||l[1]!==y)P.push([x,y])}
+ g.fillStyle=RC.ink;for(const[x,y]of P){g.fillRect(x-1,y,5,3);g.fillRect(x,y-1,3,5)}const c=sag?RC.a:RC.t;P.forEach(([x,y],k)=>{g.fillStyle=c[k%6<4?1:2];g.fillRect(x,y,3,3);g.fillStyle=c[0];if(k%6<4)g.fillRect(x,y,1,1),g.fillRect(x+1,y,1,1)})}
+const MAPS={
+swing:[".................",".................",".................",".............####","............#####","..............###","######...........","#####............","###..............","###........####..","####.......####..","####........##...","#####............","#####............","######.........##","######........###","#######......####"],
+climb:[".................",".................",".................",".................",".###.............",".###.............","..#.....#########","........#########","........#########","........#########","........#########","........#########","####.....########","#####....########","####.....########","###.......#######","###.......#######"],
+summit:[".................",".................",".................",".................",".................",".................",".................",".................",".................",".................",".................","..#############..",".###############.",".###############.","..#############..","..#############..","...###########..."]};
+const baked={};
+function bake(k){if(baked[k])return baked[k];const m=MAPS[k],H=17,W=17,c=mk(W*TS,H*TS+18),n=mk(W*TS,H*TS+18),g=c.getContext('2d'),e=n.getContext('2d'),s=(x,y)=>{if(y<0)return false;y=Math.min(y,H-1);x=Math.max(0,Math.min(W-1,x));return m[y][x]==='#'};
+ for(let y=H-1;y>=0;y--)for(let x=0;x<W;x++)if(s(x,y)){const b=(s(x,y-1)?1:0)|(s(x+1,y)?2:0)|(s(x,y+1)?4:0)|(s(x-1,y)?8:0),q=(x%4)+((H-1-y)%4)*4,d=b===15&&[-1,1].every(a=>s(x+a,y-1)&&s(x+a,y+1)),r=[q*TS,d?0:b*TH,TS,TH,x*TS,y*TS-12,TS,TH];g.drawImage(IM[d?'inside':'ledges'],...r);e.drawImage(IM[d?'inside_n':'ledges_n'],...r)}
+ return baked[k]=[c,n]}
+// light pass: each pixel is lit by which way it faces, in clean steps
+const gc=mk(8,8),gl=gc.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});let prog,tex=[];
+if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}'));
+gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 v;uniform sampler2D a,n;uniform vec2 r;uniform vec3 amb;uniform vec4 lp[3];uniform vec3 lc[3];void main(){vec2 u=vec2(v.x,1.-v.y);vec4 c=texture2D(a,u);if(c.a<.01){gl_FragColor=vec4(0.);return;}vec4 m=texture2D(n,u);vec3 N=m.a>.5?normalize(m.rgb*2.-1.):vec3(0.,0.,1.);vec3 l=amb;vec2 f=floor(u*r)+.5;for(int i=0;i<3;i++){vec3 L=vec3(lp[i].x-f.x,f.y-lp[i].y,lp[i].z);float d=length(L.xy*vec2(1.,1.15));float k=clamp(1.-d/lp[i].w,0.,1.);k=k*k*1.35;k=floor(k*9.+.5)/9.;l+=lc[i]*k*(.28+1.05*max(dot(N,normalize(L)),0.));}gl_FragColor=vec4(min(c.rgb*l,vec3(1.))*1.,c.a);}`));
+gl.linkProgram(prog);if(gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.useProgram(prog);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(prog,0,'p');gl.vertexAttribPointer(gl.getAttribLocation(prog,'p'),2,gl.FLOAT,false,0,0);for(let i=0;i<2;i++){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)}}else prog=null}
+function light(ca,cn,amb,L){if(!prog)return ca;const w=ca.width,h=ca.height;if(gc.width!==w||gc.height!==h){gc.width=w;gc.height=h}gl.viewport(0,0,w,h);[ca,cn].forEach((c,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)});const U=n=>gl.getUniformLocation(prog,n);gl.uniform1i(U('a'),0);gl.uniform1i(U('n'),1);gl.uniform2f(U('r'),w,h);gl.uniform3f(U('amb'),...amb);const p=[],c=[];for(let i=0;i<3;i++){const l=L[i]||[0,0,10,1,0,0,0];p.push(...l.slice(0,4));c.push(...l.slice(4))}gl.uniform4fv(U('lp'),p);gl.uniform3fv(U('lc'),c);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);return gc}
+const wa=mk(8,8),wn=mk(8,8),wt=mk(8,8);
+function drawScene(t){const c=$('scene'),G=fit(c,390),V=c.width,S=408,ox=Math.round((V-S)/2),oy=V-S,eve=eveSet??(scene==='summit'),E=eve?'_evening':'';G.setTransform(1,0,0,1,0,0);
+ for(const o of[wa,wn,wt])if(o.width!==V){o.width=V;o.height=V}else{const q=o.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,V,V)}
+ const sk=IM['sky'+E];for(let x=0;x<V;x+=480)G.drawImage(sk,40,scene==='summit'?(eve?520:330):470,440,V,x,0,440,V);
+ const dr=Math.round(t*2.5)%720;for(const x of[-dr,720-dr])G.drawImage(IM['clouds'+E],x,scene==='summit'?10:26);
+ G.drawImage(IM['far'+E],ox-60-(scene==='climb'?130:0),V-370+(scene==='summit'?70:0));G.drawImage(IM['near'+E],ox-20-(scene==='climb'?290:0),V-396+(scene==='summit'?84:0));
+ const sea=scene!=='summit',si=Math.floor(t*8)%12;if(sea){for(let x=0;x<V;x+=96)G.drawImage(IM.sea,si*96,0,96,84,x,V-70,96,84);if(eve){G.fillStyle='rgba(74,34,96,.42)';G.fillRect(0,V-70,V,70)}}
+ const g=wa.getContext('2d');NG=wn.getContext('2d');for(const q of[g,NG]){q.imageSmoothingEnabled=false;q.setTransform(1,0,0,1,ox,oy)}const b=Math.sin(t*1.7),K=bake(scene);let fire=null,L=[];
+ g.drawImage(K[0],0,0);NG.drawImage(K[1],0,0);const sh=(x,y)=>{const n=NG;NG=null;g.drawImage(IM.shadow_m,x-15,y-5);NG=n};
+ if(scene==='swing'){sheet(g,'sea_pinks',t,342,216);sheet(g,'grass_a',t,26,144);sheet(g,'crate',t,322,96);sheet(g,'bottle_spin',t,364,330+Math.round(b*2));sheet(g,'campfire_out',t,300,217);fire=[300,217];sheet(g,'gull_fly_R',t,((t*34)%540)-70,84+Math.round(Math.sin(t*1.1)*10));
+  const a=still?.35:.09+Math.sin(t*1.8)*.52,R=88,p0=climber(g,0,'brace',t,124,144,0,{dry:1}),q=[p0[0]+Math.sin(a)*R,p0[1]+Math.cos(a)*R];sh(124,144);rope(g,p0,q,R-2);climber(g,1,'swing',t,q[0],q[1],0,{ring:1,i:Math.max(0,Math.min(8,Math.round(a/.62*4)+4))});climber(g,0,'brace',t,124,144,0)}
+ if(scene==='climb'){for(let y=7;y<11;y++)for(let x=0;x<2;x++){const f=x?0:1;g.drawImage(IM.net,f*32,0,32,24,(8+x)*24-4,y*24+6,32,24)}sheet(g,'bottle_spin',t,54,286+Math.round(b*2));sheet(g,'gull_peck_R',t,58,97);sheet(g,'lift_48',t,144,264+Math.round(Math.sin(t*.8)*13));sheet(g,'barrel',t,352,144);sheet(g,'grass_b',t,312,144);sheet(g,'sea_pinks',t,278,143);sheet(g,'mooring_ring',t,300,196);
+  const y=226+Math.round(Math.sin(t*.9)*4),p=climber(g,0,'haul',t,236,144,1,{dry:1}),q=climber(g,1,'grip',t,176,y,0,{dry:1});sh(236,144);climber(g,0,'haul',t,236,144,1);climber(g,1,'grip',t,176,y,0);rope(g,[p[0]-1,p[1]],[p[0]-34,152],35);rope(g,[p[0]-34,152],[q[0]+1,q[1]-2],80)}
+ if(scene==='summit'){sheet(g,'lighthouse',t,312,258);sheet(g,'grass_a',t,62,264);sheet(g,'sea_pinks',t,86,265);sheet(g,'rope_coil',t,246,268);sheet(g,'campfire_out',t,166,267);fire=[166,267];sh(112,264);sh(218,264);climber(g,0,'sit',t,114,264,0);climber(g,1,'sit',t+.4,218,264,1);L.push([312+ox,140+oy,26,90,eve?1.5:.1,eve?1.1:.08,eve?.5:.04])}
+ NG=null;const fl=1+.07*Math.sin(t*11)+.05*Math.sin(t*23+1);if(fire)L.unshift([fire[0]+ox,fire[1]-15+oy,24,(eve?190:96)*fl,...(eve?[1.62,.80,.30]:[.62,.30,.06])]);
+ G.drawImage(light(wa,wn,eve?[.50,.44,.66]:[1,1,1],L),0,0);
+ if(fire){G.setTransform(1,0,0,1,ox,oy);sheet(G,'campfire_lit',t,fire[0],fire[1]);G.setTransform(1,0,0,1,0,0)}
+ if(scene==='summit'&&eve){const bx=Math.cos(t*.6)*330,x=312+ox,y=140+oy,q=G.createLinearGradient(x,0,x+bx,0);q.addColorStop(0,'rgba(255,236,180,.46)');q.addColorStop(1,'rgba(255,236,180,0)');G.fillStyle=q;G.beginPath();G.moveTo(x,y-5);G.lineTo(x+bx,y-42);G.lineTo(x+bx,y+44);G.lineTo(x,y+5);G.fill()}
+ if(sea){const w=wt.getContext('2d');for(let x=0;x<V;x+=96)w.drawImage(IM.wave_front,si*96,0,96,52,x,V-34,96,52);if(eve){w.globalCompositeOperation='source-atop';w.fillStyle='rgba(74,34,96,.46)';w.fillRect(0,V-40,V,40);w.globalCompositeOperation='source-over'}if(scene==='climb')G.setTransform(1,0,0,1,ox,oy),sheet(G,'buoy',t,178,386),G.setTransform(1,0,0,1,0,0);G.drawImage(wt,0,0)}
+}
+// live stack: turn each slice, then lay it one step above the last
+const o1=mk(8,8),o2=mk(8,8);
+function stack(G,n,a,cx,cy,gap){const s=A.stacks[n],im=IM['s_'+n],w=s.slice[0],W=G.canvas.width,H=G.canvas.height;for(const o of[o1,o2]){o.width=W;o.height=H}const g=o1.getContext('2d'),q=o2.getContext('2d');g.imageSmoothingEnabled=false;for(let k=0;k<s.layers;k++){g.save();g.translate(Math.round(cx),Math.round(cy-k*gap));g.scale(1,.5);g.rotate(a);g.drawImage(im,k*w,0,w,w,-w/2,-w/2,w,w);g.restore()}
+ if(gap<1.35){for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]])q.drawImage(o1,x,y);q.globalCompositeOperation='source-in';q.fillStyle='#1a1424';q.fillRect(0,0,W,H);G.drawImage(o2,0,0)}G.drawImage(o1,0,0)}
+function drawSpin(){const c=$('spin'),s=A.stacks[thing],box=$('spinbox').clientWidth-16;c.style.width=Math.min(box,460)+'px';const need=s.layers*spread+s.slice[0]*.5+10,g=fit(c,Math.max(84,s.layers*1.5+30,need*.94),1);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);const cy=c.height/2+(s.layers*spread)/2-1;
+ g.fillStyle='rgba(10,16,34,.35)';g.beginPath();g.ellipse(c.width/2,cy+2,s.slice[0]*.36,s.slice[0]*.18,0,0,7);g.fill();stack(g,thing,ang,c.width/2,cy,spread)}
+function drawMove(t){const c=$('mv'),g=fit(c,230,.52),w=c.width,h=c.height;g.setTransform(1,0,0,1,0,0);g.drawImage(IM.sky,0,520,480,140,0,0,Math.max(480,w),h);g.drawImage(IM.clouds,-30,-6);const y=h-22;for(let x=0;x<w;x+=TS)g.drawImage(IM.ledges,((x/TS)%4)*TS,14*TH,TS,TH,x,y-12,TS,TH);
+ const a=A.moves[move],air=/rise|apex|fall|hang|swing|tumble/.test(move)?8:0;let o={};if(move==='swing'){const k=Math.floor(moveT*11)%16;o.i=k<9?k:16-k}else if(!a.loop)o.i=Math.floor((moveT*(a.fps||2))%(a.n+7));
+ if(!air){g.drawImage(IM.shadow_m,Math.round(w*.3)-15,y-5);g.drawImage(IM.shadow_m,Math.round(w*.7)-15,y-5)}climber(g,0,move,moveT,w*.3,y-air,0,o);climber(g,1,move,moveT,w*.7,y-air,1,o)}
+// both versions at the same size on screen: one old pixel is as wide as 1.5 new ones
+function drawBA(t){const N=$('new'),O=$('old'),run=t%6>3,n=who[0],css=N.clientWidth,d=devicePixelRatio||1,s=Math.max(1,Math.round(css*d/70/2)*2)||2,so=Math.round(s*1.5);for(const[c,k]of[[N,s],[O,so]]){const w=Math.floor(css*d/k),h=Math.floor(css*1.12*d/k);if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.style.aspectRatio=css+'/'+css*1.12;c.getContext('2d').imageSmoothingEnabled=false}
+ let g=N.getContext('2d');g.clearRect(0,0,N.width,N.height);climber(g,0,run?'run':'idle',t,N.width/2,N.height-12,0);g=O.getContext('2d');g.clearRect(0,0,O.width,O.height);const i=run?12+Math.floor(t*14)%8:Math.floor(t*6)%12;g.drawImage(IM['old_'+n],i*56,0,56,60,Math.round(O.width/2-28),O.height-8-48,56,60)}
+const M=[['idle','Stand'],['run','Run'],['rise','Jump'],['apex','Peak'],['fall','Fall'],['land','Land'],['brace','Anchor'],['grip','Grip'],['hang','Hang'],['swing','Swing'],['haul','Reel in'],['tumble','Tumble'],['turn','Turn'],['signal','Wave'],['cheer','Cheer'],['sit','Rest']],
+T=[...NAMES.map(n=>[n,LABEL[n]]),['crate','Crate'],['barrel','Barrel'],['bottle','Bottle'],['buoy','Buoy'],['campfire','Campfire'],['coil','Rope'],['lighthouse','Lighthouse']],
+SC=[['swing','Swing'],['climb','Climb'],['summit','Summit']],again=()=>{if(still)frame(1)};
+const press=(box,list,get,set)=>{box.innerHTML=list.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${k===get()}">${l}</button>`).join('');box.onclick=e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.k);for(const x of box.children)x.setAttribute('aria-pressed',x===b)}};
+const eveBtn=()=>$('eve').setAttribute('aria-pressed',eveSet??(scene==='summit'));
+press($('scenes'),SC,()=>scene,k=>{scene=k;eveBtn();again()});press($('things'),T,()=>thing,k=>{thing=k;again()});press($('mlist'),M,()=>move,k=>{move=k;moveT=0;again()});$('eve').onclick=()=>{eveSet=!(eveSet??(scene==='summit'));eveBtn();again()};
+const dots=s=>{$('d'+s).innerHTML=Object.keys(VEST).map(c=>`<button type="button" data-c="${c}" aria-label="${c} vest" aria-pressed="${fit_[s]===c}"><i style="background:${VEST[c]}"></i></button>`).join('')};
+[0,1].forEach(s=>{const b=$('p'+s);dots(s);$('d'+s).onclick=e=>{const c=e.target.closest('button')?.dataset.c;if(c){fit_[s]=c;dots(s);again()}};b.innerHTML=NAMES.map(n=>`<button type="button" data-k="${n}" aria-pressed="${who[s]===n}"><canvas width="66" height="66"></canvas>${LABEL[n]}</button>`).join('');b.onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;who[s]=k;fit_[s]=OWN[k];dots(s);try{localStorage.setItem('climbers',JSON.stringify(who))}catch{}for(const x of b.children)x.setAttribute('aria-pressed',x.dataset.k===k);again()}});
+const PZ=[['campfire_lit','Checkpoint, lit'],['campfire_out','Checkpoint, unlit'],['bottle_spin','Message in a bottle'],['lift_48','Moving lift'],['plank_crumble','Crumbling plank'],['mooring_ring','Rope anchor'],['crate_spin','Crate'],['barrel','Barrel'],['buoy','Buoy'],['gull_fly_R','Gull'],['gull_peck_R','Gull, pecking'],['rope_coil','Rope coil'],['sea_pinks','Sea pinks'],['grass_a','Grass'],['starfish','Starfish'],['splash','Splash'],['dust','Landing dust'],['sparkle','Pickup sparkle'],['rope_tight_flash','Rope goes tight']];
+$('pieces').innerHTML=PZ.map(([k,l])=>{const[w,h]=A.sheets[k].frame;return`<figure${/splash|dust|spark|tight/.test(k)?' class="wet"':''}><canvas data-k="${k}" width="${w}" height="${h}" style="width:${Math.round(w*1.34)}px"></canvas>${l}</figure>`}).join('');
+const pc=[...document.querySelectorAll('#pieces canvas')];
+$('btns').innerHTML=['left','right','jump','hold','count','signal','pause','note'].map(k=>`<button type="button" aria-label="${k}"><canvas data-b="${k}" width="60" height="58" style="width:80px"></canvas></button>`).join('');
+function btn(c,d){const g=c.getContext('2d');g.clearRect(0,0,60,58);g.drawImage(IM['b_'+c.dataset.b],d*60,0,60,58,0,0,60,58)}
+for(const b of $('btns').children){const c=b.firstChild;b.onpointerdown=()=>btn(c,1);b.onpointerup=b.onpointerleave=b.onpointercancel=()=>btn(c,0)}
+$('gap').oninput=e=>{spread=+e.target.value;again()};
+{const s=$('spinbox');let lx=0,lt=0;s.onpointerdown=e=>{held=true;lx=e.clientX;lt=e.timeStamp;vel=0;s.setPointerCapture(e.pointerId)};s.onpointermove=e=>{if(!held)return;const d=(e.clientX-lx)*.012,dt=Math.max(1,e.timeStamp-lt)/1000;ang-=d;vel=vel*.5-(d/dt)*.5;lx=e.clientX;lt=e.timeStamp;again()};s.onpointerup=s.onpointercancel=e=>{held=false;if(e.timeStamp-lt>90)vel=0};
+$('spin').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ang+=e.key==='ArrowLeft'?.2:-.2;vel=0;e.preventDefault();again()}}}
+// only draw what is on screen
+const seen=new Set(['scene']),io=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?seen.add(e.target.id):seen.delete(e.target.id)},{rootMargin:'80px'});for(const i of['scene','spin','mv','new','pieces','p0','p1'])io.observe($(i));
+let last=0,idle=0;
+function frame(ms){const t=ms/1000,dt=Math.min(.05,t-last||0);last=t;if(!held&&!still){ang+=vel*dt;vel*=Math.pow(.18,dt);idle=Math.abs(vel)<.25?idle+dt:0;if(idle>1.2)vel+=(.7-vel)*Math.min(1,dt*1.5),idle=1.3}moveT+=dt;const on=i=>still||seen.has(i);if(on('scene'))drawScene(t);if(on('spin'))drawSpin();if(on('mv'))drawMove(t);if(on('new'))drawBA(t);
+ if(on('pieces'))for(const c of pc){const k=c.dataset.k,s=A.sheets[k],g=c.getContext('2d'),n=s.frames,f=s.fps||(k==='plank_crumble'?3:0),i=still?(/splash|dust|tight|sparkle/.test(k)?3:0):/splash|dust|tight|sparkle/.test(k)?Math.min(n-1,Math.floor(t*f)%(n+10)):Math.floor(t*f)%n;g.clearRect(0,0,c.width,c.height);g.drawImage(IM[k],i*s.frame[0],0,...s.frame,0,0,...s.frame)}
+ for(const s of[0,1])if(on('p'+s))for(const b of $('p'+s).children){const g=b.firstChild.getContext('2d');g.clearRect(0,0,66,66);climber(g,s,'idle',t+s*.7,34,62,0,{n:b.dataset.k})}
+ if(!still)requestAnimationFrame(frame)}
+Promise.all(load).then(()=>{document.querySelectorAll('[data-b]').forEach(c=>btn(c,0));window.__ready=1;requestAnimationFrame(frame)});
+}
+</script></body></html>

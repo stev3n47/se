@@ -1,0 +1,98 @@
+{
+ "otter": {
+  "slice": [
+   52,
+   52
+  ],
+  "layers": 43,
+  "order": "left to right = bottom to top"
+ },
+ "cat": {
+  "slice": [
+   52,
+   52
+  ],
+  "layers": 49,
+  "order": "left to right = bottom to top"
+ },
+ "fox": {
+  "slice": [
+   52,
+   52
+  ],
+  "layers": 52,
+  "order": "left to right = bottom to top"
+ },
+ "bunny": {
+  "slice": [
+   52,
+   52
+  ],
+  "layers": 59,
+  "order": "left to right = bottom to top"
+ },
+ "crate": {
+  "slice": [
+   34,
+   34
+  ],
+  "layers": 22,
+  "order": "left to right = bottom to top"
+ },
+ "barrel": {
+  "slice": [
+   28,
+   28
+  ],
+  "layers": 26,
+  "order": "left to right = bottom to top"
+ },
+ "bottle": {
+  "slice": [
+   20,
+   20
+  ],
+  "layers": 25,
+  "order": "left to right = bottom to top"
+ },
+ "buoy": {
+  "slice": [
+   30,
+   30
+  ],
+  "layers": 34,
+  "order": "left to right = bottom to top"
+ },
+ "coil": {
+  "slice": [
+   34,
+   34
+  ],
+  "layers": 13,
+  "order": "left to right = bottom to top"
+ },
+ "starfish": {
+  "slice": [
+   24,
+   24
+  ],
+  "layers": 6,
+  "order": "left to right = bottom to top"
+ },
+ "campfire": {
+  "slice": [
+   36,
+   36
+  ],
+  "layers": 11,
+  "order": "left to right = bottom to top"
+ },
+ "lighthouse": {
+  "slice": [
+   76,
+   76
+  ],
+  "layers": 135,
+  "order": "left to right = bottom to top"
+ }
+}

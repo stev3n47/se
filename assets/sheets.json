@@ -1,0 +1,450 @@
+{
+ "tiles/net": {
+  "frame": [
+   32,
+   24
+  ],
+  "frames": 3,
+  "fps": 0
+ },
+ "props/campfire_out": {
+  "frame": [
+   64,
+   68
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   32,
+   56
+  ],
+  "normals": true
+ },
+ "props/campfire_lit": {
+  "frame": [
+   64,
+   68
+  ],
+  "frames": 12,
+  "fps": 14,
+  "foot": [
+   32,
+   56
+  ]
+ },
+ "props/bottle_spin": {
+  "frame": [
+   36,
+   40
+  ],
+  "frames": 16,
+  "fps": 12,
+  "foot": [
+   18,
+   34
+  ],
+  "normals": true
+ },
+ "props/crate": {
+  "frame": [
+   44,
+   46
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   22,
+   36
+  ],
+  "normals": true
+ },
+ "props/crate_spin": {
+  "frame": [
+   44,
+   46
+  ],
+  "frames": 16,
+  "fps": 14,
+  "foot": [
+   22,
+   36
+  ],
+  "normals": true
+ },
+ "props/barrel": {
+  "frame": [
+   40,
+   48
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   20,
+   38
+  ],
+  "normals": true
+ },
+ "props/buoy": {
+  "frame": [
+   44,
+   56
+  ],
+  "frames": 12,
+  "fps": 7,
+  "foot": [
+   22,
+   46
+  ],
+  "normals": true
+ },
+ "props/mooring_ring": {
+  "frame": [
+   28,
+   36
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   14,
+   28
+  ],
+  "normals": true
+ },
+ "props/rope_coil": {
+  "frame": [
+   44,
+   36
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   21,
+   26
+  ],
+  "normals": true
+ },
+ "props/starfish": {
+  "frame": [
+   26,
+   20
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   13,
+   12
+  ],
+  "normals": true
+ },
+ "props/grass_a": {
+  "frame": [
+   38,
+   34
+  ],
+  "frames": 8,
+  "fps": 7,
+  "foot": [
+   19,
+   27
+  ],
+  "normals": true
+ },
+ "props/grass_b": {
+  "frame": [
+   38,
+   34
+  ],
+  "frames": 8,
+  "fps": 7,
+  "foot": [
+   19,
+   27
+  ],
+  "normals": true
+ },
+ "props/sea_pinks": {
+  "frame": [
+   38,
+   34
+  ],
+  "frames": 8,
+  "fps": 7,
+  "foot": [
+   19,
+   27
+  ],
+  "normals": true
+ },
+ "props/lift_48": {
+  "frame": [
+   84,
+   40
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   42,
+   16
+  ],
+  "normals": true
+ },
+ "props/lift_32": {
+  "frame": [
+   60,
+   40
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   30,
+   16
+  ],
+  "normals": true
+ },
+ "props/plank_crumble": {
+  "frame": [
+   68,
+   54
+  ],
+  "frames": 4,
+  "fps": 0,
+  "foot": [
+   34,
+   18
+  ],
+  "normals": true
+ },
+ "props/gull_fly_R": {
+  "frame": [
+   64,
+   50
+  ],
+  "frames": 8,
+  "fps": 12,
+  "foot": [
+   32,
+   40
+  ],
+  "normals": true
+ },
+ "props/gull_peck_R": {
+  "frame": [
+   64,
+   50
+  ],
+  "frames": 8,
+  "fps": 8,
+  "foot": [
+   32,
+   40
+  ],
+  "normals": true
+ },
+ "props/gull_fly_L": {
+  "frame": [
+   64,
+   50
+  ],
+  "frames": 8,
+  "fps": 12,
+  "foot": [
+   32,
+   40
+  ],
+  "normals": true
+ },
+ "props/gull_peck_L": {
+  "frame": [
+   64,
+   50
+  ],
+  "frames": 8,
+  "fps": 8,
+  "foot": [
+   32,
+   40
+  ],
+  "normals": true
+ },
+ "props/lighthouse": {
+  "frame": [
+   76,
+   172
+  ],
+  "frames": 1,
+  "fps": 0,
+  "foot": [
+   38,
+   150
+  ],
+  "normals": true
+ },
+ "effects/sea": {
+  "frame": [
+   96,
+   84
+  ],
+  "frames": 12,
+  "fps": 9
+ },
+ "effects/wave_front": {
+  "frame": [
+   96,
+   52
+  ],
+  "frames": 12,
+  "fps": 9
+ },
+ "effects/splash": {
+  "frame": [
+   80,
+   80
+  ],
+  "frames": 12,
+  "fps": 18,
+  "foot": [
+   40,
+   66
+  ]
+ },
+ "effects/dust": {
+  "frame": [
+   60,
+   26
+  ],
+  "frames": 8,
+  "fps": 20,
+  "foot": [
+   30,
+   21
+  ]
+ },
+ "effects/rope_tight_flash": {
+  "frame": [
+   36,
+   36
+  ],
+  "frames": 6,
+  "fps": 24,
+  "foot": [
+   18,
+   18
+  ]
+ },
+ "effects/sparkle": {
+  "frame": [
+   24,
+   24
+  ],
+  "frames": 8,
+  "fps": 14,
+  "foot": [
+   12,
+   12
+  ]
+ },
+ "effects/rope_slack": {
+  "frame": [
+   12,
+   6
+  ],
+  "frames": 1,
+  "fps": 0
+ },
+ "effects/rope_tight": {
+  "frame": [
+   12,
+   6
+  ],
+  "frames": 1,
+  "fps": 0
+ },
+ "effects/shadow_s": {
+  "frame": [
+   22,
+   8
+  ],
+  "frames": 1,
+  "fps": 0
+ },
+ "effects/shadow_m": {
+  "frame": [
+   30,
+   11
+  ],
+  "frames": 1,
+  "fps": 0
+ },
+ "effects/shadow_l": {
+  "frame": [
+   38,
+   13
+  ],
+  "frames": 1,
+  "fps": 0
+ },
+ "buttons/left": {
+  "frame": [
+   60,
+   58
+  ],
+  "frames": 2,
+  "fps": 0
+ },
+ "buttons/right": {
+  "frame": [
+   60,
+   58
+  ],
+  "frames": 2,
+  "fps": 0
+ },
+ "buttons/jump": {
+  "frame": [
+   60,
+   58
+  ],
+  "frames": 2,
+  "fps": 0
+ },
+ "buttons/hold": {
+  "frame": [
+   60,
+   58
+  ],
+  "frames": 2,
+  "fps": 0
+ },
+ "buttons/count": {
+  "frame": [
+   60,
+   58
+  ],
+  "frames": 2,
+  "fps": 0
+ },
+ "buttons/signal": {
+  "frame": [
+   60,
+   58
+  ],
+  "frames": 2,
+  "fps": 0
+ },
+ "buttons/pause": {
+  "frame": [
+   60,
+   58
+  ],
+  "frames": 2,
+  "fps": 0
+ },
+ "buttons/note": {
+  "frame": [
+   60,
+   58
+  ],
+  "frames": 2,
+  "fps": 0
+ }
+}
