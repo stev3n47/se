@@ -49,7 +49,7 @@ Their early levels use the same ideas ours do: hanging rocks to grab while your 
 | Wind in gusts you wait for | Steady wind that changes your swing | One reviewer said the gusts slow it to a crawl |
 | Checkpoints and Pull are options you turn on | Always on | Reviewers name checkpoints as what helped weaker partners most |
 | No grip meter seen | A small bar | You can see a slip coming |
-| Falling only costs height, as far as I could find | A fall of more than 11 tiles kills, and the survivor drags the body to the end | Your idea. It makes the rope matter even more |
+| Falling only costs height, as far as I could find | A fall of more than 11 tiles kills. If only one of you dies, the other drags the body to the end | Your idea. It makes the rope matter even more |
 | Single mountain | Many short levels, plus worlds from a word | Easier to fit into an evening |
 
 ## What's still missing, most important first

@@ -162,7 +162,7 @@ Tell your assistant to use exactly **Phaser 4.3.0**, released 10 December 2026 (
 
 **This part is now written:** [`physics.md`](physics.md) explains it, and the code is [`../levels/lib/physics.mjs`](../levels/lib/physics.mjs). Import it into the game rather than writing it again.
 
-**Falling too far kills, and the other one drags the body.** A fall of more than 11 tiles kills one of you. The body stays on the rope, limp, and the survivor has to get it to the end. The rules are in [`physics.md`](physics.md#falling-too-far), and they're already in the physics file.
+**Falling too far kills, and the other one drags the body.** A fall of more than 11 tiles kills. Each of you is judged by your own fall, so a big enough drop takes you both out and you restart at the last campfire. If only one of you dies, the body stays on the rope, limp, and the survivor has to get it to the end. The rules are in [`physics.md`](physics.md#falling-too-far), and they're already in the physics file.
 
 **The dead player still needs something to do.** Dragging a body through a whole level can take many minutes, and one of you would only be watching. So give them the small ghost that floats up when they die. They can fly it around the screen, point at things and use the quick signals, but never touch anything. That's a suggestion, so try it before you keep it. The other fix is a setting that wakes the body at the next campfire. It's off unless you turn it on.
 

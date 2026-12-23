@@ -37,7 +37,7 @@ The files in `lib` are plain JavaScript with no packages, so the game can import
 - The test pair gets from the start to the end with the real physics
 - Every campfire and bottle can be reached, and no bottle needs a fall that kills
 - There is nowhere you can fall into and not get back out
-- How often a slip in mid-air would kill one of you
+- How often a slip in mid-air would kill one of you, or both
 - A missed move costs 20 tiles at most, and a splash 8 moves at most
 - No two levels in a row share a shape or a main part, and no level teaches more than two new parts
 

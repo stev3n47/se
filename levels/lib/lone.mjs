@@ -46,19 +46,19 @@ function tidy(W, S0, me, way, done) {
   return { ...best, ticks }
 }
 
-/** Both drop out of the sky onto the start, from too high: one dies and the other lands softly. me: who lives. Null if there is no room above */
+/** Both drop out of the sky onto the start. One falls from 13 tiles and dies, the other from 10 and lives. me: who lives. Null if there is no room above */
 export function drop(rows, me) {
   const W = world(rows), S = begin(W), up = 13 * T; for (const p of S.p) for (let y = 4; y < up + 44; y += 8) if (W.at(p.x - 7, p.y - y) || W.at(p.x + 7, p.y - y)) return null
-  S.p.forEach((p, i) => { p.y -= up + (i === me ? 0 : 5); p.top = p.y; p.on = 0 }); const start = copy(S); let n = 0
+  S.p.forEach((p, i) => { p.y -= i === me ? up - 3 * T : up; p.top = p.y; p.on = 0 }); const start = copy(S); let n = 0
   while (n < 300 && (n < 20 || S.p.some(p => !p.on || p.vx * p.vx > 9))) { tick(W, S, [still, still]); n++ }
   for (let i = 0; i < 50; i++) { tick(W, S, [still, still]); n++ } // a moment to take it in
   return S.p[1 - me].dead && !S.p[me].dead && !S.wet ? { start, S, n } : null
 }
 
-/** How dangerous is a level? Along the pair's climb, both let go in mid-air every third of a second. How many of those falls kill one of them, and how many end in the water */
+/** How dangerous is a level? Along the pair's climb, both let go in mid-air every third of a second. How many of those falls kill just one of them, how many kill both, and how many end in the water */
 export function danger(rows, keys) {
-  const W = world(rows), S = begin(W), o = { slips: 0, deadly: 0, wet: 0 }
-  for (let k = 0; k < keys.length / 4; k++) { if (k % 20 === 7 && S.p.some(p => !p.on)) { const s = copy(S); for (let t = 0; t < 420 && !s.wet && !s.p.some(p => p.dead) && (t < 60 || s.p.some(p => !p.on)); t++) tick(W, s, [still, still]); o.slips++; if (s.p.some(p => p.dead)) o.deadly++; else if (s.wet) o.wet++ } tick(W, S, buttons(keys, k)) }
+  const W = world(rows), S = begin(W), o = { slips: 0, one: 0, both: 0, wet: 0 }
+  for (let k = 0; k < keys.length / 4; k++) { if (k % 20 === 7 && S.p.some(p => !p.on)) { const s = copy(S); for (let t = 0; t < 420 && !s.wet && !s.over && (t < 60 || s.p.some(p => !p.on)); t++) tick(W, s, [still, still]); o.slips++; if (s.over) o.both++; else if (s.wet) o.wet++; else if (s.p.some(p => p.dead)) o.one++ } tick(W, S, buttons(keys, k)) }
   return o
 }
 const standing = (S, me, n) => { const p = S.p[me]; return n.kind === 'ledge' && p.on && Math.abs(p.y - n.y) < 1.5 && p.x > n.l - 7 && p.x < n.r + 7 }

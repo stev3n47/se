@@ -17,7 +17,7 @@ export const FEEL = {
   rope: 96, shortest: 34, haul: 60,                      // rope length from waist to waist (4 tiles, about 2 body heights), the shortest it gets, pull-up speed
   pump: 260, whirl: 850, swingDrag: .05, bounce: .85,    // how hard you push a swing, the fastest a swing gets at the bottom, how slowly it dies, how much speed is left after you kick off a wall
   drag: 260, tow: 45,                                    // standing with a partner on the end of the rope: your grip on the ground, and how fast you can walk while hauling them
-  deadly: 264, cushion: 1.5, scrape: 420, lug: 95, light: 1.1, fling: 600,        // the longest fall you survive (11 tiles, about 5 body heights, just as you reach top speed), and how many seconds after a death the partner still lands softly. A body: how it grips the ground, how fast you can drag it, how light it is (1 is as heavy as you), how hard you can swing it
+  deadly: 264, cushion: 0, scrape: 420, lug: 95, light: 1.1, fling: 600,        // the longest fall you survive (11 tiles, about 5 body heights, just as you reach top speed), and an old idea that is off: seconds after a death when the partner lands softly. A body: how it grips the ground, how fast you can drag it, how light it is (1 is as heavy as you), how hard you can swing it
   bend: 0,                                               // 1: the rope bends around rock. 0: it passes behind, which keeps every swing the same
   reach: 18, grip: 2.4, mantle: 11, mantleRope: 34,      // how close a hand must be, seconds on a net, how low your feet can be and still climb onto a ledge
   wall: 7, strain: 3.8, slip: 1.2, wallJump: 2.6, wallLeap: .85, rest: .8, // seconds you can cling to rock, how much is left when it starts to hurt and when you start to slip, what a jump from it costs, how strong that jump is, and how fast hanging from a partner rests you
@@ -100,7 +100,7 @@ export function tick(W, S, inp) {
   if (S.p[0].dead || S.p[1].dead) inp = inp.map((q, i) => S.p[i].dead ? { x: S.p[1 - i].hold && S.p[1 - i].hold !== 4 ? q0(inp[1 - i].x) : 0, jump: false, hold: false, pull: false } : q) // a body presses nothing, but whoever is holding on can swing it
   for (let i = 0; i < 2; i++) { const p = S.p[i], q = inp[i]; p.land = 0; p.died = 0; if (q.jump && !p.was) p.want = FEEL.buffer; p.was = q.jump ? 1 : 0 }
   const was = [waist(S.p[0]), waist(S.p[1])]; for (let n = 0; n < STEPS; n++) sub(W, S, inp); if (FEEL.bend) wrap(W, S, was)
-  // how far has each one fallen since they last had hold of anything? Too far kills. When both go down together only one of them dies: whoever fell furthest, and the other lands softly
+  // how far has each one fallen since they last had hold of anything? Too far kills, and each is judged by their own fall, so a big drop takes both. (With cushion above 0, whoever fell furthest dies and the other lands softly)
   const fell = S.p.map(p => p.land && !p.dead && p.y - p.top > FEEL.deadly ? p.y - p.top : 0)
   for (const i of fell[1] > fell[0] ? [1, 0] : [0, 1]) if (fell[i] && !(S.p[1 - i].dead && S.t - S.hit < FEEL.cushion * 60)) { const p = S.p[i]; p.dead = p.died = 1; p.hold = p.pulled = p.dug = 0; S.hit = S.t }
   S.p.forEach((p, i) => { if (p.dead && p.land > 260) { p.vy = -p.land * .2; p.on = 0 } // a body flops once

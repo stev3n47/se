@@ -23,7 +23,7 @@ These are design choices to test, not facts.
 1. **At most two new parts per level.** Show each somewhere safe, use it, combine it, then test it.
 2. **No two levels in a row share a shape or a main part.** The level checker enforces this.
 3. **Campfires are frequent.** A campfire saves for both of you. There is one every one to three screens.
-4. **A miss costs about one screen at most.** Over rock you land on a lower ledge. Over water you splash and restart from the last campfire. **A fall of more than 11 tiles kills one of you,** and the other has to drag the body on ([how](physics.md#falling-too-far)). `check` says how often a slip would kill, so keep it rare early on.
+4. **A miss costs about one screen at most.** Over rock you land on a lower ledge. Over water you splash and restart from the last campfire. **A fall of more than 11 tiles kills.** If only one of you dies, the other has to drag the body on ([how](physics.md#falling-too-far)). `check` says how often a slip would kill, so keep it rare early on.
 5. **You never lose a whole level.** Lighting the last campfire closes the level below you.
 6. **Nobody waits.** Lifts come when you stand beside them. No gusts, and no timers on the main route.
 7. **Hanging from an anchored partner rests your hands,** so the rope is always a way to get your grip back.

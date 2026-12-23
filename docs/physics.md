@@ -57,8 +57,8 @@ If they're holding on to something, nothing moves until they let go.
 
 - The fall is measured from your highest point since you last stood, held on to something, or hung from a partner who was holding on. So jumping off a ledge leaves you less room than stepping off it.
 - **Grabbing anything saves you both:** a wall, a ring, a net or a swing rope. So does a partner who holds before the rope goes tight.
-- **When you fall together, only one of you dies:** whoever fell furthest. The other lands softly. Without this rule about half of all deadly slips would kill you both, and there would be nobody left to drag the body.
-- If the survivor falls too far as well, you both go back to the last campfire. Water does the same.
+- **Each of you is judged by your own fall.** Nobody is spared because the other one died. The rope keeps you within 4 tiles of each other, so one can die while the other lands on something higher and lives. In simulated slips, falls of 11 to 13 tiles mostly killed one of the pair, and falls over 14 more often killed both.
+- **If you both die,** let the moment play for about a second and a half, then restart you both at the last campfire. Water sends you back too.
 
 ## Dragging the body
 
@@ -97,7 +97,7 @@ All of them are in `FEEL` at the top of the file, in pixels and seconds. A tile 
 | `rest` | .8 | Seconds of grip you get back for each second you hang from a partner |
 | `grip` | 2.4 | Seconds you can hold a net. Every new grab is a full one |
 | `deadly` | 264 | The longest fall you survive: 11 tiles. A huge number turns death off |
-| `cushion` | 1.5 | Seconds after a death when the partner still lands softly. 0 lets a shared fall kill you both |
+| `cushion` | 0 | Off. Above 0, it's how many seconds after a death the partner still lands softly, so a shared fall kills only one |
 | `lug`, `scrape` | 95, 420 | How fast you can drag the body, and how quickly it stops sliding |
 | `light` | 1.1 | How easily the body is moved. 1 is your own weight, and lower is heavier |
 | `fling` | 600 | How hard you can swing the body |
@@ -137,9 +137,9 @@ With a body instead of a partner, the timing is tighter. For a level launch you 
 
 - 1,500 seeded levels: the pair finished all 1,500. Between them they launched 4,496 times, jumped together 11,100 times and pulled each other up 8,825 times.
 - **One survivor with a body:** a way to the end was found in all 300 seeded levels tried, and in Tide Line and The Arch with either climber alive. Each recording was then played back and reached the end.
-- Two players mashing random buttons for about 940,000 steps never got stuck inside rock and never broke anything. 248 of them fell to their deaths along the way. The rope stretched by more than 10 pixels in about 1 step in 3,000.
+- Two players mashing random buttons for about 730,000 steps never got stuck inside rock and never broke anything. 406 climbers fell to their deaths along the way. The rope stretched by more than 10 pixels in about 1 step in 3,000.
 - An independent audit found two bugs, both now fixed: anchoring in mid-air after being lifted, and hidden speed building up while hanging. Before the fixes, a random-play test hit the first one 210 times. After them, never.
-- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 7 kills one of you. In The Arch none do, because the sea is below.
+- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 14 kills one of you, and the same again kills you both. In The Arch none do, because the sea is below.
 - The same buttons gave the same result, to the last bit, in two different JavaScript engines (V8 and QuickJS), including four runs with a death and a body. It uses only add, subtract, multiply, divide and square root, because browsers can disagree on sine and cosine.
 
 **Not checked:** a real iPhone or Android, the online room, or how it feels in your hands. Good numbers can still feel wrong. Trust your thumbs over this page.
