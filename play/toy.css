@@ -1,0 +1,64 @@
+:root { color-scheme: dark; --bg: #22323a; --key: #3a4f59; --line: #55707c; --ink: #f2f6f7; --dim: #b4c4ca; --orange: #f0701f; --blue: #2b6fe0; --out: cubic-bezier(.23, 1, .32, 1) }
+* { box-sizing: border-box; min-width: 0 }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, sans-serif }
+#app { position: fixed; inset: 0; container-type: size; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+button { font: inherit; color: inherit; background: var(--key); border: 1px solid var(--line); border-radius: 10px; min-height: 44px; padding: 0 12px }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px }
+
+/* a square view on top, the buttons under it */
+#play { height: 100%; display: flex; flex-direction: column; align-items: center; container-type: size; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
+#stage { position: relative; flex: none; width: max(220px, min(100cqw, 100cqh - 238px)); aspect-ratio: 1; overflow: hidden; background: #d9e6ea }
+#stage canvas { display: block }
+#loading { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: #1d2a30 }
+#count { position: absolute; inset: 12% 0 auto; text-align: center; font-size: 72px; font-weight: 800; line-height: 1; color: #1d2a30; -webkit-text-stroke: 6px #fff; paint-order: stroke fill; pointer-events: none }
+#count.go { color: #1c7a3d }
+#toast { position: absolute; inset: 8px 8px auto; width: fit-content; margin: 0 auto; padding: 6px 12px; border-radius: 10px; background: #1d2a30e6; color: #fff; font-size: 15px; text-align: center; opacity: 0; transition: opacity .2s var(--out); pointer-events: none }
+#toast.on { opacity: 1 }
+
+#bar { flex: none; width: 100%; max-width: 640px; display: grid; grid-template-columns: 1.1fr 1.4fr 1.1fr auto; gap: 6px; padding: 8px 8px 0 }
+#bar button { padding: 0 6px; font-size: 14px; line-height: 1.15; touch-action: none; transition: transform .12s var(--out) }
+#bar button.down, .key.down { transform: scale(.97) }
+#go { background: #f2f6f7; color: #1d2a30; font-weight: 700 }
+#quit { position: relative; overflow: hidden }
+#quit::before { content: ''; position: absolute; inset: 0; background: #b3372d; transform: scaleX(var(--k, 0)); transform-origin: left }
+#quit span { position: relative }
+#swap b { display: block } [data-me='0'] #swap { border: 2px solid var(--orange) } [data-me='1'] #swap { border: 2px solid var(--blue) }
+#tune i { font-style: normal; font-weight: 700; color: #ffd166 }
+
+#pad { flex: 1; width: 100%; max-width: 640px; max-height: 330px; margin-top: auto; padding: 10px 10px 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 22px; touch-action: none }
+#move, #act { display: grid; gap: 12px; height: 100%; max-height: 236px }
+#move { flex: 1 1 0; max-width: 200px; grid-template-columns: 1fr 1fr; align-items: end }
+#act { flex: 1.15 1 0; max-width: 230px; grid-template: 'pull .' 2fr 'hold jump' 3fr / 1fr 1fr }
+.key { display: grid; place-content: center; justify-items: center; background: var(--key); border: 2px solid var(--line); border-radius: 18px; font-weight: 700; font-size: 17px; cursor: pointer; transition: transform .12s var(--out), background-color .12s var(--out) }
+#move .key { height: 62% } .key svg { width: 34px; height: 34px; fill: currentColor } .key span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.key[data-act='pull'] { grid-area: pull; border-radius: 14px } .key[data-act='hold'] { grid-area: hold } .key[data-act='jump'] { grid-area: jump }
+.key.lit { border-color: #ffd166; color: #ffd166 }
+[data-me='0'] .key.down { background: var(--orange); border-color: var(--orange); color: #1d1004 } [data-me='1'] .key.down { background: var(--blue); border-color: var(--blue); color: #fff }
+.lefty #pad { flex-direction: row-reverse } .lefty #act { grid-template: '. pull' 2fr 'jump hold' 3fr / 1fr 1fr }
+
+/* the sliders slide up over the buttons, so you can still see the game */
+#panel { position: absolute; z-index: 2; inset: calc(env(safe-area-inset-top) + max(220px, min(100cqw, 100cqh - 238px))) 0 0; padding-bottom: env(safe-area-inset-bottom); display: flex; flex-direction: column; background: #1a272d; border-top: 1px solid var(--line); visibility: hidden; transform: translateY(100%); transition: transform .2s var(--out), visibility 0s .2s }
+.tuning #panel { visibility: visible; transform: none; transition: transform .25s var(--out) }
+#panel header { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #ffffff1f }
+#changed { flex: 1; color: var(--dim); font-size: 14px; line-height: 1.15 } #panel header button { font-size: 14px; padding: 0 10px } #copy { background: #f2f6f7; color: #1d2a30; font-weight: 700 }
+#scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 24px; -webkit-overflow-scrolling: touch }
+#copied:empty { display: none } #text { width: 100%; font: 13px/1.4 ui-monospace, monospace; background: #0f191d; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px }
+fieldset { border: 0; margin: 14px 0 0; padding: 0 } legend { padding: 0; font-weight: 700; font-size: 18px }
+#panel p { margin: 8px 0; color: var(--dim); font-size: 15px }
+.switch { display: flex; align-items: center; gap: 12px; min-height: 44px } .switch input { flex: none; appearance: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: #50656f; position: relative; transition: background-color .15s var(--out) }
+.switch input::after { content: ''; position: absolute; inset: 3px auto 3px 3px; width: 22px; border-radius: 50%; background: #fff; transition: transform .15s var(--out) } .switch input:checked { background: #2f9e5b } .switch input:checked::after { transform: translateX(18px) }
+table { width: 100%; border-collapse: collapse; font-size: 14px } th, td { text-align: left; padding: 5px 6px 5px 0; border-bottom: 1px solid #ffffff1a; font-weight: 400 } tr:first-child th, th:first-child { color: var(--dim) }
+.slider { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: baseline; padding: 8px 0 2px } .slider label { font-size: 15px; line-height: 1.3 } .slider code { font: 700 14px ui-monospace, monospace; color: #ffd166 } .slider output { font-variant-numeric: tabular-nums; font-weight: 700 }
+.slider input { grid-column: 1 / -1; width: 100%; height: 34px; margin: 0; accent-color: #9fc3d1; touch-action: pan-y } .slider.off input { accent-color: #ffd166 } .slider button { grid-column: 1 / -1; justify-self: end; min-height: 36px; font-size: 14px } .slider button[hidden] { display: none }
+
+/* a laptop: the sliders stay open beside the game */
+@media (min-width: 900px) {
+  #app { display: grid; grid-template-columns: 1fr 400px }
+  #pad { max-height: 200px; margin-top: 0 }
+  #panel { position: static; height: 100cqh; min-height: 0; visibility: visible; transform: none; border: 0; border-left: 1px solid var(--line) }
+  #tune, #close { display: none } #bar { grid-template-columns: 1fr 1fr 1fr }
+}
+/* a phone on its side has no room for the buttons */
+#turn { display: none; position: absolute; z-index: 3; inset: 0; margin: 0; place-items: center; background: var(--bg); font-size: 20px; font-weight: 700 }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 457px) { #turn { display: grid } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

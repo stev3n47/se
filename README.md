@@ -2,7 +2,7 @@
 
 A two-player browser game. Two climbers share one rope and climb a sea stack, a tall rock tower in the ocean. One anchors, the other swings, and then they launch together. Fall too far and you die. If your partner lives, they have to drag your body to the end.
 
-**Status:** the plan, the art, the physics and the level tools are done. The game itself isn't built yet.
+**Status:** the plan, the art, the physics and the level tools are done. Phase 1, the rope toy, is ready to try on phones. The rest of the game isn't built yet.
 
 ![Two climbers on a cliff with a rope between them](docs/climb.png)
 
@@ -16,8 +16,9 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 | [`docs/levels.md`](docs/levels.md) | World 1: seven levels, screen by screen, with two of them drawn |
 | [`docs/more-worlds.md`](docs/more-worlds.md) | How the game grows: worlds made from a word, level shapes, a box of parts, and three more lands |
 | [`docs/premium.md`](docs/premium.md) | What makes it feel premium, and the check every level has to pass |
+| [`index.html`](index.html) and [`play`](play) | The rope toy: two plain boxes and one rope on one screen, with touch buttons, keys for two, controllers, and a slider for every number in `FEEL` |
 | [`levels`](levels) | The level list, the parts list and the maps, with how to add a level |
-| [`tools`](tools) | Checks a level by having two test climbers play it, and by looking for a way one can finish with a body, starts a new one, and draws a map with the real art |
+| [`tools`](tools) | Checks a level by having two test climbers play it, and by looking for a way one can finish with a body, starts a new one, and draws a map with the real art. `play-toy.mjs` plays the rope toy in a real browser |
 | [`assets`](assets) | All the sprites, with notes on how to load them |
 | [`art-source`](art-source) | The code that draws the sprites |
 | [`preview/seed.html`](preview/seed.html) | Type a word and watch two climbers play the world it makes, with the real physics. **One dies** shows a survivor dragging the body. Download it and open it in a browser |
@@ -25,7 +26,13 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 
 ## Next step
 
-Phase 1 of the plan is a rope test: two plain boxes, one rope, one screen, with touch buttons and controller support. The physics are ready to import from `levels/lib/physics.mjs`. No art and no online play yet. Try it on both phones, and carry on only if swinging is fun.
+Try the rope toy on both phones, and carry on only if swinging is fun. To run it on a computer, start a web server in this folder with `python3 -m http.server` and open `http://localhost:8000`. It needs no build step, so any host that serves this folder works, GitHub Pages included.
+
+- Press **Tune** for the sliders, the controls and the switch that wakes the body at the campfire. **Copy values** gives you a block to paste over `FEEL` in `levels/lib/physics.mjs`.
+- To try it alone, press Hold and then **You**. The climber you leave keeps holding.
+- `node tools/play-toy.mjs` plays it with real key presses and touches. It needs Playwright.
+
+Phase 2 is next: the physics in the online room.
 
 ## Decisions so far
 
