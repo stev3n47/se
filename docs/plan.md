@@ -156,6 +156,8 @@ The pause sheet leaves the way it came, by sliding down. Labels say exactly what
 
 ## Write the rope yourself; use free tools for the rest
 
+**Changed since:** the game now draws on a plain canvas with the seed page's own code, because that code already draws the whole world. Phaser is only used by the tuning page. The rest of this paragraph is kept for the record.
+
 Tell your assistant to use exactly **Phaser 4.3.0**, released 10 December 2026 ([npm](https://registry.npmjs.org/phaser)). Phaser 4 rebuilt its graphics system, so some Phaser 3 tutorials no longer apply ([Phaser releases](https://github.com/phaserjs/phaser/releases)). It ships guidance files for AI coding agents ([Phaser README](https://cdn.jsdelivr.net/npm/phaser@4.3.0/README.md)), whose quality was not tested.
 
 **The rope is one rule plus a drawing.** The rule: if the players are farther apart than the rope allows, pull them back and keep their sideways speed. A Spider-Man 2 programmer described the same approach for web swinging ([Tuts+](https://code.tutsplus.com/swinging-physics-fur-spielerbewegungen-wie-in-spider-man-2-und-energy-hook--gamedev-8782t)). The sagging rope on screen is only decoration. An anchored player simply can't be moved by the rope.
@@ -179,6 +181,8 @@ It uses stacked sprites: small 3D shapes cut into flat pixel slices, which gives
 **Keep the personal parts private.** On GitHub's free plan, Pages only publishes from public repositories ([GitHub](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)), so anyone could open your photos and private jokes. Since you will have an online room anyway, store those there and send them only after the right room password is entered.
 
 ## Seven phases, each with a stop-or-go test
+
+**Where we are:** Phase 1 is done, and the art from Phase 4 was brought forward, so the game already looks like itself. From here on, build everything into `game.html` with the real art. Next is Phase 2.
 
 No reliable figure was found for how long this takes. Two small gift games took about six months ([Time Extension](https://www.timeextension.com/news/2024/04/random-ex-sea-of-thieves-dev-makes-adorable-playdate-proposal)) and roughly nine ([Every Day The Game](https://hinasakazaki.com/post/everyday/)). Both predate today's AI coding tools, so they are not predictions.
 

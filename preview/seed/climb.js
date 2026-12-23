@@ -3,7 +3,7 @@
 const PX = LIB.physics, REST = { x: 0, jump: false, hold: false, pull: false }, STAY = { ...REST, hold: true }, WAIT = calm ? .2 : 1.1, OUTRO = 3.2
 const soul = () => ({ x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, d: 'R', f: 'idle_R_0', k: 'idle', t: 0, far: 0, down: 9, a: 0, v: 0, foot: 0, turn: 0, ko: 0, air: 0, vault: 0, next: '', wait: 0 }), duo = [soul(), soul()], [lead, tail] = duo, body = duo
 let S = null, was = null, tk = 0, pressed = [REST, REST], reel = 0, passed = 0, tugged = 0, calmFor = 99
-const press = (run, k) => k < run.n ? LIB.climber.buttons(run.keys, k) : run.lone ? [STAY, STAY] : [REST, REST]
+const press = (run, k) => k < run.n ? run.live ? run.live() : LIB.climber.buttons(run.keys, k) : run.lone ? [STAY, STAY] : [REST, REST]
 const mark = () => ({ p: S.p.map(p => [p.x, p.y]), k: S.knots.map(q => [q.x, q.y]) })
 const opening = b => b.run.start ? PX.copy(b.run.start) : PX.begin(b.G)
 function rewind() { S = opening(cur); was = mark(); tk = 0; reel = 0; souls.length = 0; pressed = [REST, REST]; duo.forEach((m, i) => Object.assign(m, soul(), { x: S.p[i].x, y: S.p[i].y })); ropeReset() }

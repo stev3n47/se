@@ -472,5 +472,13 @@
   ],
   "frames": 2,
   "fps": 0
+ },
+ "buttons/pull": {
+  "frame": [
+   60,
+   58
+  ],
+  "frames": 2,
+  "fps": 0
  }
 }

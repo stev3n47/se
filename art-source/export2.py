@@ -75,7 +75,7 @@ def world():
     S('props/lighthouse',[lighthouse()],(38,150))
     S('effects/sea',[sea(i) for i in range(12)],None,9); S('effects/wave_front',[wave(i) for i in range(12)],None,9); S('effects/splash',[splash(i) for i in range(12)],(40,66),18); S('effects/dust',[dust(i) for i in range(8)],(30,21),20); S('effects/rope_tight_flash',[flash(i) for i in range(6)],(18,18),24); S('effects/sparkle',[sparkle(i) for i in range(8)],(12,12),14); S('effects/rope_slack',[ropestrip(0)]); S('effects/rope_tight',[ropestrip(1)])
     for n,w in (('s',22),('m',30),('l',38)): S(f'effects/shadow_{n}',[shadow(w)])
-    for k in ('left','right','jump','hold','count','signal','pause','note'): S(f'buttons/{k}',[button(k,0),button(k,1)])
+    for k in ('left','right','jump','hold','pull','count','signal','pause','note'): S(f'buttons/{k}',[button(k,0),button(k,1)])
     save('background/sky.png',sky()); save('background/sky_evening.png',sky(SKE)); save('background/clouds.png',clouds()); save('background/clouds_evening.png',clouds(CLE))
     for tag,pal in (('',SK),('_evening',SKE)): print('far colors',save(f'background/stacks_far{tag}.png',snapcolors(far(FAR,.60,pal=pal,lvl=.55 if not tag else .60),40)),save(f'background/stacks_near{tag}.png',snapcolors(far(NEAR,.36,h=330,pal=pal,lvl=.5 if not tag else .45),48)))
     json.dump(man,open(f'{OUT}/sheets.json','w'),indent=1)

@@ -980,7 +980,7 @@ const FLY = ['p', 'y', 'v', 'w', 'o'].map(c => [tiny([`${c}${c}.${c}${c}`, `${c}
 const PX = LIB.physics, REST = { x: 0, jump: false, hold: false, pull: false }, STAY = { ...REST, hold: true }, WAIT = calm ? .2 : 1.1, OUTRO = 3.2
 const soul = () => ({ x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, d: 'R', f: 'idle_R_0', k: 'idle', t: 0, far: 0, down: 9, a: 0, v: 0, foot: 0, turn: 0, ko: 0, air: 0, vault: 0, next: '', wait: 0 }), duo = [soul(), soul()], [lead, tail] = duo, body = duo
 let S = null, was = null, tk = 0, pressed = [REST, REST], reel = 0, passed = 0, tugged = 0, calmFor = 99
-const press = (run, k) => k < run.n ? LIB.climber.buttons(run.keys, k) : run.lone ? [STAY, STAY] : [REST, REST]
+const press = (run, k) => k < run.n ? run.live ? run.live() : LIB.climber.buttons(run.keys, k) : run.lone ? [STAY, STAY] : [REST, REST]
 const mark = () => ({ p: S.p.map(p => [p.x, p.y]), k: S.knots.map(q => [q.x, q.y]) })
 const opening = b => b.run.start ? PX.copy(b.run.start) : PX.begin(b.G)
 function rewind() { S = opening(cur); was = mark(); tk = 0; reel = 0; souls.length = 0; pressed = [REST, REST]; duo.forEach((m, i) => Object.assign(m, soul(), { x: S.p[i].x, y: S.p[i].y })); ropeReset() }
@@ -1079,7 +1079,7 @@ function bake(lv) {
   for (const [x, y] of find('Z')) if (at(x - 1, y) !== 'Z') { let e = x; while (at(e + 1, y) === 'Z') e++; const X = x * T + 2, w = (e - x + 1) * T - 4, top = Y(y) - 12
     for (const q of [X + 7, X + w - 9]) { let u = y + 1; const c = Math.floor(q / T); while (u < H && !rock(c, u)) u++; const sky = u >= H; x2.fillStyle = sky ? 'rgba(255,255,255,.42)' : '#1a1424'; x2.fillRect(q, u >= H ? 0 : Y(u) - 6, sky ? 1 : 3, top - (sky ? 0 : Y(u) - 6)); if (!sky) { x2.fillStyle = '#a88458'; x2.fillRect(q + 1, Y(u) - 6, 1, top - Y(u) + 6) } }
     x2.fillStyle = '#1a1424'; x2.fillRect(X - 1, top - 1, w + 2, 11); x2.fillStyle = '#8a5a3c'; x2.fillRect(X, top, w, 9); x2.fillStyle = '#b8845a'; x2.fillRect(X, top, w, 3); x2.fillStyle = '#d8a878'; x2.fillRect(X, top, w, 1); x2.fillStyle = '#6a4230'; for (let k = 5; k < w - 6; k += 13) x2.fillRect(X + k, top + 5, 7, 1); x2.fillStyle = '#e8c07a'; for (const q of [X + 6, X + w - 10]) x2.fillRect(q, top + 3, 3, 3) }
-  for (const [x, y] of find('O12')) { let u = y + 1; while (u < H && !rock(x, u) && at(x, u) !== 'Z') u++; if (u >= H) continue; for (let p = Y(u) - 8; p < Y(y + 1) + 6; p += 4) x2.drawImage(rope, x * T + 10, p) }
+  for (const [x, y] of find('O12')) { let u = y + 1; while (u < H && !rock(x, u) && at(x, u) !== 'Z') u++; if (u >= H) { x2.fillStyle = 'rgba(255,255,255,.42)'; x2.fillRect(x * T + 11, 0, 1, Y(y + 1) + 6); continue } for (let p = Y(u) - 8; p < Y(y + 1) + 6; p += 4) x2.drawImage(rope, x * T + 10, p) }
   for (let h = 0; h < H; h++) for (let x = 0; x < W; x++) if (rock(x, h)) {
     const m = rock(x, h + 1) + 2 * rock(x + 1, h) + 4 * rock(x, h - 1) + 8 * rock(x - 1, h), k = x % 4 + h % 4 * 4, deep = m === 15 && rock(x - 1, h - 1) && rock(x + 1, h - 1) && rock(x - 1, h + 1) && rock(x + 1, h + 1)
     if (deep) x2.drawImage(inside, k * T, 0, T, 42, x * T, Y(h + 1) - 12, T, 42); else x2.drawImage(ground, k * T, m * 42, T, 42, x * T, Y(h + 1) - 12, T, 42)

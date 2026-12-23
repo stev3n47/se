@@ -141,6 +141,9 @@ def icon(k):
     if k=='hold':
         for i,(x,t) in enumerate(((4,7),(9,4),(14,4),(19,7))): P((x,t),(x+3,t),(x+3,14),(x,14))
         P((4,13),(22,13),(22,18),(18,23),(8,23),(4,18)); P((1,12),(4,11),(7,16),(5,18)); m[12:13,8:9]=0
+    if k=='pull': # a fist closed on a rope, and an arrow showing which way it comes
+        for y in range(1,25,4): P((4,y+2),(8,y),(8,y+2),(4,y+4))
+        P((2,9),(12,9),(12,17),(2,17)); m[11:12,3:11]=0; m[14:15,3:11]=0; P((18,3),(24,11),(20,11),(20,22),(16,22),(16,11),(12,11))
     if k=='pause': P((5,4),(10,4),(10,21),(5,21)); P((15,4),(20,4),(20,21),(15,21))
     if k=='note': P((2,5),(23,5),(23,20),(2,20)); [m.__setitem__((slice(7+i,9+i),slice(3+i,5+i)),0) for i in range(8)]; [m.__setitem__((slice(7+i,9+i),slice(21-i,23-i)),0) for i in range(8)]
     if k=='signal': P((2,4),(23,4),(23,17),(12,17),(7,22),(7,17),(2,17)); m[6:12,11:14]=0; m[13:16,11:14]=0
@@ -150,7 +153,7 @@ def icon(k):
                 if c=='#': m[2+j*4:6+j*4,5+i*4:9+i*4]=255
     return m>0
 def button(k,down):
-    w,h=60,58; im=np.zeros((h,w,4),np.uint8); pal=ramp({'jump':'4a1230 8c2440 cc3e50 f0685e ff9a80 ffd2b4','hold':'4a2a1c 8c5420 cc8628 f4b440 ffdc7c fff4c8'}.get(k,'0f2440 1c4468 2f6e92 4c9ab4 84c6cc c8ecdc'),7); y,x=np.mgrid[0:h,0:w]; L=2 if down else 8
+    w,h=60,58; im=np.zeros((h,w,4),np.uint8); pal=ramp({'jump':'4a1230 8c2440 cc3e50 f0685e ff9a80 ffd2b4','hold':'4a2a1c 8c5420 cc8628 f4b440 ffdc7c fff4c8','pull':'0e2c3e 154e58 1f7672 36a08e 6cc8ac b2ecd0'}.get(k,'0f2440 1c4468 2f6e92 4c9ab4 84c6cc c8ecdc'),7); y,x=np.mgrid[0:h,0:w]; L=2 if down else 8
     def rr(x0,y0,x1,y1,r): cx=np.clip(x,x0+r,x1-r); cy=np.clip(y,y0+r,y1-r); return np.hypot(x-cx,y-cy)<=r+.3
     out=rr(0,8-0 if down else 0+0,59,57,13) if not down else rr(0,6,59,57,13); im[out]=(*INK,255); side=rr(1,(7 if down else 1),58,56,12); im[side,:3]=pal[0]; band=side&(y>44); im[band,:3]=pal[1]
     y0=9-L+(1 if not down else 0); y1=y0+46-(0 if down else 1); lip=rr(1,y0-0,58,y1+1,12); im[lip&(y>y0+10)&~rr(1,y0-2,58,y1-1,12),:3]=INK

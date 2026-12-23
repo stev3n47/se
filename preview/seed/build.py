@@ -16,6 +16,19 @@ def wrap(n):  # each file of the game keeps its own names
     return f'const {n} = (() => {{\n' + re.sub(r'^export ', '', t, flags=re.M) + f'\nreturn {{ {", ".join(out)} }}\n}})()\n'
 code = 'function library() {\n' + ''.join(wrap(n) for n in ('core', 'physics', 'climber', 'seed', 'lone')) + 'return { core, physics, climber, seed, lone }\n}\nconst LIB = library(), { makeWorld, tidyWord, dice } = LIB.seed\n'
 page = open(os.path.dirname(os.path.abspath(__file__)) + '/template.html').read(); small = lambda o: json.dumps(o, separators=(',', ':'))
-here = os.path.dirname(os.path.abspath(__file__)); parts = ''.join(open(f'{here}/{n}.js').read() + '\n' for n in ('base', 'climb', 'bake', 'sound', 'life', 'draw', 'page'))
-for k, v in (('/*CODE*/', code), ('/*PARTS*/', parts), ('/*ART*/', small({k: uri(p) for k, p in art.items()})), ('/*SHEET*/', small({n: sheet[n] for n in names})), ('/*ANIM*/', small(anim)), ('/*DIST*/', small(json.load(open(R + '/levels/distances.json'))))): page = page.replace(k, v, 1)
+here = os.path.dirname(os.path.abspath(__file__)); join = lambda ns: ''.join(open(f'{here}/{n}.js').read() + '\n' for n in ns)
+def fill(page, *pairs):
+    for k, v in pairs: assert k in page, k; page = page.replace(k, v, 1)
+    return page
+rest = (('/*SHEET*/', small({n: sheet[n] for n in names})), ('/*ANIM*/', small(anim)), ('/*DIST*/', small(json.load(open(R + '/levels/distances.json')))))
+page = fill(page, ('/*CODE*/', code), ('/*PARTS*/', join(('base', 'climb', 'bake', 'sound', 'life', 'draw', 'page'))), ('/*ART*/', small({k: uri(p) for k, p in art.items()})), *rest)
 open(R + '/preview/seed.html', 'w').write(page); print('preview/seed.html', round(len(page) / 1e6, 2), 'MB', len(art), 'images')
+
+# the game: the same drawing, with your own buttons instead of a recording (game.html)
+def module(path, name):  # a file from play/, as it is, with its own names kept inside
+    t = open(f'{R}/{path}').read()
+    return f'const {name} = (() => {{\n' + re.sub(r'^export ', '', t, flags=re.M) + f'\nreturn {name}\n}})()\n'
+maps = [dict(id=i, name=n, rows=open(f'{R}/levels/{i}/map.txt').read().replace('\r', '').strip('\n').split('\n'), set=json.load(open(f'{R}/levels/{i}/level.json')), shape=k) for i, n, k in (('rope-toy', 'Practice', 'climb'), ('tide-line', 'Tide Line', 'climb'), ('the-arch', 'The Arch', 'crossing'))]
+pads = {k: uri(f'buttons/{k}.png') for k in ('left', 'right', 'pull', 'hold', 'jump')}
+game = fill(open(here + '/game.template.html').read(), ('/*CODE*/', code + module('play/input.mjs', 'Input')), ('/*PARTS*/', join(('base', 'climb', 'bake', 'sound', 'life', 'draw', 'game'))), ('/*ART*/', small({k: uri(p) for k, p in art.items()})), ('/*MAPS*/', small(maps)), ('/*PADS*/', small(pads)), *rest)
+open(R + '/game.html', 'w').write(game); print('game.html', round(len(game) / 1e6, 2), 'MB')
