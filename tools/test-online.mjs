@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import { Room, goodLevel } from '../online/room.mjs'
 import { Link } from '../online/link.mjs'
-import { toBits, openMatch, stepMatch, isCode, CODE, ahead, skip, STUCK } from '../online/match.mjs'
+import { toBits, openMatch, stepMatch, isCode, CODE, ahead, skip, STUCK, LONG, AGAIN } from '../online/match.mjs'
 import { Pair, buttons } from '../levels/lib/climber.mjs'
 import { build } from '../levels/lib/core.mjs'
 import { dice as roll } from '../levels/lib/seed.mjs'
@@ -62,6 +62,10 @@ const LV = Object.fromEntries(['rope-toy', 'tide-line', 'the-arch'].map(id => [i
 for (const l of Object.values(LV)) if (l.id !== 'rope-toy') { const M = openMatch(l.rows, l.set.route), k = KEYS[l.id]; let n = 0; for (; n < k.length / 4 + 300 && !M.done; n++) { const b = n < k.length / 4 ? buttons(k, n).map(toBits) : [0, 0]; stepMatch(M, b[0], b[1]) } ok(M.done && !M.life, `${l.id}: the test pair's climb ends at the top with the shared rules, ${Math.round(n / 60)} s`); ok(!M.N.falls && M.N.saves > 0, `and counts no falls and ${M.N.saves} rescues on the way`)
   const Q = openMatch(l.rows, l.set.route); let hops = 0; for (let i = 0; i < 1500 && !Q.done; i++) { if (i % 30 === 20 && ahead(Q) >= 0) { skip(Q); hops++ } stepMatch(Q, 0, 0) } ok(Q.done && hops === Q.W.fires.length - 1 && Q.lit.every(Boolean), `skipping goes from campfire to campfire in the right order, ${hops} times, and ends at the top`) }
 { const l = LV['the-arch'], M = openMatch(l.rows, l.set.route), right = toBits({ x: 1 }); let n = 0; for (; n < 6000 && M.life < 3; n++) stepMatch(M, right, right); ok(M.life === 3 && M.N.falls === 3 && M.N.stuck === 3, 'three walks into the sea together count as three falls, not six') }
+{ const l = LV['rope-toy'], M = openMatch(l.rows, l.set.route); M.N.stuck = 9; ok(ahead(M) === -1, 'Practice is a playground, so it never offers to skip') }
+{ // beginners who can't get high enough to fall need the offer most
+  const l = LV['tide-line'], M = openMatch(l.rows, l.set.route), d = roll('beginners'), keys = [0, 0], until = [0, 0]; let n = 0, last = 0, fires = 0; for (; n < LONG * 3 && M.N.stuck < STUCK && !M.done; n++) { for (const i of [0, 1]) if (n >= until[i]) { keys[i] = toBits({ x: d.pick([1, 0, -1]), jump: d.chance(35), hold: d.chance(35) }); until[i] = n + d.int(8, 70) } const f = M.fire; stepMatch(M, ...keys); if (M.fire !== f) { last = n + 1; fires++ } }
+  ok(M.N.stuck >= STUCK && n - last <= LONG && M.N.falls < STUCK, `beginners pressing at random on Tide Line get the offer after ${((n - last) / 3600).toFixed(1)} minutes on one stretch, with ${M.N.falls} falls`); const was = M.N.stuck; for (let i = 0; i < AGAIN; i++) stepMatch(M, 0, 0); ok(M.N.stuck === was + 1, 'and once more two minutes later'); skip(M); ok(M.N.stuck === 0 && M.N.since === 0, 'a new campfire starts the clock again') }
 
 console.log('two phones, one climb')
 for (const [name, net] of [['same Wi-Fi', { delay: 8, jitter: 6 }], ['two homes', { delay: 30, jitter: 20 }], ['mobile data', { delay: 55, jitter: 45 }], ['bad mobile data', { delay: 90, jitter: 80, stall: .01 }]]) for (const id of ['tide-line', 'the-arch']) {
@@ -115,7 +119,7 @@ console.log('stopping and carrying on')
   const life = M().life, fire = M().fire, next = ahead(M()); w.say(a, { k: 'skip' }); w.run(400); ok(M().life === life && b.seats.asks[0] && !b.seats.asks[1], 'one of you asks: the other phone hears it, and nothing moves yet'); w.drop(0); w.run(600); ok(!w.room.seats[0].skip, 'leaving takes the question back'); w.join(0); w.run(5000)
   w.say(a, { k: 'skip' }); w.run(300); w.say(b, { k: 'pause' }); w.run(500); w.say(b, { k: 'skip' }); w.run(5000); const F = M().W.fires[next]
   ok(next !== fire && M().fire === next && M().N.stuck === 0 && !w.room.stopped && M().S.p.every(p => !p.dead && Math.abs(p.x - F[0]) < 20) && w.phones.every(p => p.V.why === 'skip' && p.link.M.fire === next) && w.room.seats.every(s => !s.skip), 'both want it: you both stand at the next campfire, also from the Pause sheet'); const falls = M().N.falls
-  const old = JSON.parse(JSON.stringify(w.store)); delete old.mark.N; const R = new Room({ now: w.now, send() {}, save() {} }, old); ok(R.M.N.falls === 0 && R.M.fire === next, 'a climb saved by the older version still opens')
+  const old = JSON.parse(JSON.stringify(w.store)); delete old.mark.N.since; const R0 = new Room({ now: w.now, send() {}, save() {} }, JSON.parse(JSON.stringify(old))); stepMatch(R0.M, 0, 0); ok(R0.M.N.since === 1, 'a climb saved before the clock existed gets one'); delete old.mark.N; const R = new Room({ now: w.now, send() {}, save() {} }, old); ok(R.M.N.falls === 0 && R.M.fire === next, 'a climb saved by the older version still opens')
   while (ahead(M()) >= 0) { M().N.stuck = STUCK; w.say(a, { k: 'skip' }); w.say(b, { k: 'skip' }); const l = M().life; w.run(4000, () => !M() || M().life > l) } w.run(6000); ok(a.end && b.end && a.end.falls === falls && b.end.falls === falls && a.end.saves === b.end.saves && w.phones.every(p => p.link.stats.wrong === 0), 'at the end both phones get the same count of falls and rescues')
 }
 console.log('how steady it looks')

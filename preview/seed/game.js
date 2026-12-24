@@ -13,7 +13,7 @@ const countDown = () => { if (two.on) two.send({ k: 'count' }); else if (!cur.sc
 
 // ---- a level. spot is the last campfire you lit, where you both come back
 let level = null, campfire = null, done = 0, over = 0
-const { survey, newTale, follow, ahead, afresh, STUCK, END } = LIB2.match
+const { survey, newTale, follow, ahead, afresh, onward, STUCK, END } = LIB2.match
 function open_(lv, first) {
   level = lv; const land = lv.set.land ?? 'sea', path = n => n.includes('/') ? n : 'props/' + n
   const set = { look: 'day', ...lv.set, land, props: (lv.set.props ?? []).map(([n, ...r]) => [path(n), ...r]), hang: (lv.set.hang ?? []).map(([n, ...r]) => [path(n), ...r]) }
@@ -31,7 +31,7 @@ function back(why) {
   cur.run.start = s; cur.run.n = Infinity; rewind(); clock = WAIT; over = quit = 0; veil = .7; cam.free = 0; afresh(cur.tale.N); if (why) say(why)
 }
 function rules(dt) { // what the game adds to the physics: campfires, both dying, the water and the end
-  for (const f of cur.fires) if (f.lit && !f.known) { f.known = 1; if (f !== campfire && clock > WAIT + .4 && campfire) say('Saved'); campfire = f; cur.tale.N.stuck = 0 }
+  for (const f of cur.fires) if (f.lit && !f.known) { f.known = 1; if (f !== campfire && clock > WAIT + .4 && campfire) say('Saved'); campfire = f; onward(cur.tale.N) }
   if (done) { done -= dt; if (done < 1.8) pullBack(); if (done <= 0) { done = 0; goSummit(level, cur.tale.N) } return }
   if (S.wet) { drops(...wetAt(), 24); sfx('splash'); buzz(20); return back(campfire ? 'Back to the campfire' : 'Back to the start') }
   if (S.over && !over) over = 1.6; if (over && (over -= dt) <= 0) return back('That was too far for both of you')
@@ -169,7 +169,7 @@ addEventListener('keydown', e => { const s = ['Digit1', 'Digit2', 'Digit3', 'Dig
 for (const b of $('#calls').children) b.addEventListener('click', e => { if (!e.detail) call([...$('#calls').children].indexOf(b)) }) // from a keyboard or a screen reader
 const padWas = {}; function padCalls() { if (cur.scene || !input.pads.size) return; for (const p of navigator.getGamepads?.() ?? []) if (p?.connected) { const i = input.pads.get('pad' + p.index)?.i, down = [12, 13, 10, 2].map(k => !!p.buttons[k]?.pressed); if (i !== undefined) down.forEach((d, s) => { if (d && !padWas[p.index]?.[s]) call(s, i) }); padWas[p.index] = down } } // on a controller: up, down, press the left stick, X
 
-// ---- stuck? After a few falls on one stretch, a quiet way past it. Online it takes both of you
+// ---- stuck? After a few falls or a few minutes on one stretch, a quiet way past it. Online it takes both of you
 let offerT = 0, offerIs = '', stuckWas = 0
 const taleNow = () => two.on ? two.link.M : { ...cur.tale, lit: cur.G.fires.map(f => fireAt(f)?.lit) }, fireAt = ([x, y]) => cur.fires.find(f => Math.abs(f.x - x) < 4 && Math.abs(f.y - y) < 4)
 function canSkip() { if (!cur || cur.scene || done || two.on && two.V?.done) return -1; const M = taleNow(); return M.N.stuck >= STUCK ? ahead(M) : -1 }
@@ -179,7 +179,7 @@ function offer(dt) {
   const on = offerT > 0 && !paused && !callT && !(two.on && two.stopped), w = f >= 0 ? skipWords(f) : null, is = w ? w.join() : ''; if (is !== offerIs) { offerIs = is; if (w) for (const b of [$('#offer'), $('#p-skip')]) label(b, ...w); $('#p-skip').hidden = !w; fitWide() }
   if ($('#offer').classList.contains('on') !== on) { $('#offer').classList.toggle('on', on); $('#offer').inert = !on }
 }
-function skipOn() { const f = canSkip(); if (f < 0) return; if (two.on) { if (!two.asks[two.me]) two.send({ k: 'skip' }); return } campfire = fireAt(cur.G.fires[f]); campfire.lit = campfire.known = 1; cur.tale.N.stuck = stuckWas = 0; stop = false; sheet(false); back('Skipped ahead') }
+function skipOn() { const f = canSkip(); if (f < 0) return; if (two.on) { if (!two.asks[two.me]) two.send({ k: 'skip' }); return } campfire = fireAt(cur.G.fires[f]); campfire.lit = campfire.known = 1; onward(cur.tale.N); stuckWas = 0; stop = false; sheet(false); back('Skipped ahead') }
 $('#offer').addEventListener('pointerup', e => { if ($('#offer').contains(document.elementFromPoint(e.clientX, e.clientY))) skipOn() }); $('#offer').addEventListener('click', e => { if (!e.detail) skipOn() })
 
 // ---- Pause: a sheet that slides up from the bottom, and leaves the same way

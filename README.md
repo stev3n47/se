@@ -49,7 +49,7 @@ Put the game online with the steps in [`online/README.md`](online/README.md), th
 - **The rope is short:** 4 tiles, about two body heights, measured from Bread & Fred. The biggest jumps need you both to jump.
 - **One fixed-step function runs the game.** It takes both players' inputs, so the same code works on one screen and in the online room.
 - **The online room is the referee.** It runs both climbers and the rope. Each phone guesses a few steps ahead, so your own buttons work at once, and the room's answer always wins. If one of you is gone, the game stops for both.
-- **Stuck is not the end.** After five falls on one stretch, the game offers to skip to the next campfire. On two phones, you both have to press it.
+- **Stuck is not the end.** After five falls or four minutes on one stretch, the game offers to skip to the next campfire. On two phones, you both have to press it.
 - **The end counts falls and rescues, for the two of you together.** No scores, no times, and no count per person.
 - **Quick signals:** the speech button says "I'll anchor", "You anchor", "Sorry" or a cheer over your climber's head. Holding down **3, 2, 1** opens the same choices, for when your other thumb is on Hold.
 - **Four actions:** move, jump, hold, pull. Hold anchors on the ground, and in the air it grabs a ring, net, swing rope or, for 7 seconds, any rock wall. Pull takes in the rope to bring your partner up. Jump while holding is a launch.

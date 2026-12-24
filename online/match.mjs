@@ -4,8 +4,8 @@ import { T, FEEL, world, begin, tick, copy, hangs } from '../levels/lib/physics.
 
 /** ticks: how long a double death plays before you both restart, and how long the cheer at the end lasts */
 export const OVER = 96, END = 204
-/** falls on one stretch before the game offers to skip to the next campfire */
-export const STUCK = 5
+/** falls on one stretch before the game offers to skip to the next campfire. LONG: steps on one stretch that count the same, for when you can't even get high enough to fall (4 minutes). AGAIN: then it offers once more every 2 minutes */
+export const STUCK = 5, LONG = 4 * 3600, AGAIN = 2 * 3600
 /** room codes: no vowels, so a code is never a word, and no 0, 1 or I to mix up */
 export const CODE = 'BCDFGHJKLMNPQRSTVWXZ'
 export const isCode = c => c.length === 5 && [...c].every(k => CODE.includes(k))
@@ -26,9 +26,11 @@ export function survey(W, route) {
 }
 /** how far along the route this spot is. Height counts more, so the ledge you stand on wins from the one above it */
 function along(W, x, y) { let best = -1, least = Infinity; W.path.forEach(([X, Y], i) => { const d = (X - x) ** 2 + 9 * (Y - y) ** 2; if (d < least) { least = d; best = i } }); return best }
-/** the campfire after the furthest one you lit, or -1 */
-export const ahead = ({ W, lit }) => { let k = -1; W.way.forEach((f, i) => { if (lit[f]) k = i }); return W.way[k + 1] ?? -1 }
-export const newTale = () => ({ falls: 0, saves: 0, stuck: 0, wait: 0, best: -1, hung: [0, 0] })
+/** the campfire after the furthest one you lit, or -1. A level with one campfire and an end, like Practice, is a playground: nothing to skip */
+export const ahead = ({ W, lit }) => { if (W.fires.length < 3) return -1; let k = -1; W.way.forEach((f, i) => { if (lit[f]) k = i }); return W.way[k + 1] ?? -1 }
+export const newTale = () => ({ falls: 0, saves: 0, stuck: 0, since: 0, wait: 0, best: -1, hung: [0, 0] })
+/** a new campfire: a new stretch begins */
+export const onward = N => { N.stuck = N.since = 0 }
 /** you are both back at a campfire: the next fall is a new one */
 export const afresh = N => { N.best = -1; N.hung = [0, 0]; N.wait = 0 }
 const fell = N => { if (!N.wait) { N.falls++; N.stuck++ } N.wait = 90 } // you are on one rope, so falling together is one fall
@@ -36,6 +38,7 @@ const fell = N => { if (!N.wait) { N.falls++; N.stuck++ } N.wait = 90 } // you a
  *  A rescue: your partner pulls you up at least a tile, or the rope catches you after a long drop, and you get hold of something again */
 export function follow(N, W, S, inp) {
   const was = S.p.map((p, i) => [p.top, p.on, hangs(W, S, i)]), rope = S.lock || FEEL.rope; tick(W, S, inp); if (N.wait) N.wait--
+  N.since = (N.since || 0) + 1; if (N.since >= LONG && (N.since - LONG) % AGAIN === 0) N.stuck = Math.max(STUCK, N.stuck + 1)
   S.p.forEach((p, i) => {
     const [top, on, hung] = was[i], drop = p.y - top; if (p.died) fell(N); if (p.dead) { N.hung[i] = 0; return }
     if (hangs(W, S, i)) { N.hung[i] = !hung && drop > 4.5 * T ? 99 : N.hung[i] + Math.max(0, rope - (S.lock || FEEL.rope)); return }
@@ -67,13 +70,13 @@ export function goBack(M, why) {
   return M
 }
 /** past the spot you're stuck on: both alive again at the next campfire */
-export function skip(M) { const f = ahead(M); if (f >= 0) { M.fire = f; M.lit[f] = 1; M.N.stuck = 0; goBack(M, 'skip') } return M }
+export function skip(M) { const f = ahead(M); if (f >= 0) { M.fire = f; M.lit[f] = 1; onward(M.N); goBack(M, 'skip') } return M }
 
 /** one step of 1/60 s. a and b: each climber's buttons, as bits. Changes M and returns it */
 export function stepMatch(M, a, b) {
   const { W } = M, S = follow(M.N, W, M.S, M.done ? [toPress(0), toPress(0)] : [toPress(a), toPress(b)])
   W.fires.forEach(([x, y], k) => {
-    if (!M.lit[k] && S.p.some(p => p.on && Math.abs(x - p.x) < 92 && Math.abs(y - p.y) < 12)) { M.lit[k] = 1; M.fire = k; M.N.stuck = 0 }
+    if (!M.lit[k] && S.p.some(p => p.on && Math.abs(x - p.x) < 92 && Math.abs(y - p.y) < 12)) { M.lit[k] = 1; M.fire = k; onward(M.N) }
   })
   if (M.done) { M.done++; return M }
   if (S.wet) return goBack(M, 'wet')
