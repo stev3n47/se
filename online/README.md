@@ -33,7 +33,7 @@ With a terminal instead: run `npx wrangler deploy` in the main folder of the rep
 - **Quick signals** go straight to the other phone, at most four a second. They never touch the climb.
 - **The ghost is only drawn.** A dead climber's phone sends where its ghost is, at most nine times a second and only while it moves. The room passes that on and never looks at it, so it can't change the climb.
 - **Skipping a hard spot takes both of you.** The room counts the falls since the last campfire. From five on, or after four minutes on one stretch, each phone can ask. Once both have, you stand at the next campfire.
-- **Your seat is yours.** A room holds two. Your phone keeps a secret for its seat, so you come back as the same climber. Someone else can only take a seat after it has been empty for a minute.
+- **Your seat is yours.** A room holds two. Your phone keeps a secret for its seat, so you come back as the same climber, also from an icon on your home screen. Someone else can only take a seat after it has been empty for a minute.
 
 ## Test it
 

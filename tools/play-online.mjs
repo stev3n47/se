@@ -90,6 +90,9 @@ if (part === 'visit') {
   // a world made from a word, sent to the other phone
   await b.tap('#s-two'); await moved([a, b]); await a.tap('#level'); await wait(500); await a.tap('#p-other'); await a.fill('#word', 'lantern'); await a.tap('#form button'); await a.locator('#list .wide').first().tap(); ok((await Promise.all([a, b].map(p => p.until(() => game.two.n >= 2 && game.two.on && game.two.link.live && game.two.link.n > 5 && game.two.link.n < 900, null, 25000)))).every(Boolean), 'a level grown from a word opens on both phones'); await b.look('world')
   await wait(500); ok((await a.state()).stats.wrong + (await b.state()).stats.wrong === 0, 'both phones agree about it')
+  // the icon on an iPhone's home screen: a new memory, with only the cookies copied into it
+  const saved = (await a.context().cookies()).filter(q => q.name === 'climb'); ok(saved.length === 1 && saved[0].sameSite === 'Strict' && !!code && saved[0].value.endsWith('.' + code), 'the seat and the room also stand in a cookie'); const h = await phone('icon', a.L, 'iPhone 15', { storageState: { cookies: saved, origins: [] } }); ok((await h.state()).screen === 'start' && await h.evaluate(() => !location.hash), 'the icon opens on Start'); await h.tap('#s-two')
+  ok(await h.until(() => game.two.joined && game.two.me === 0) && await h.evaluate(() => game.two.code) === code, '“Two phones” takes you back to your room, as the same climber'); ok(await a.until(() => game.two.stopped === 'moved'), 'and the page you left open steps aside')
 }
 /** buttons for a fall on Tide Line that kills one of you, or both */
 function search(want) {

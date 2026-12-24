@@ -2053,6 +2053,9 @@ setInterval(awake, 4000); document.addEventListener('visibilitychange', awake); 
 
 // ---- two phones. online/link.mjs keeps this phone a little ahead of the room. This part connects them and shows what the room says
 const { Link } = LIB2.link, { isCode, CODE, toBits } = LIB2.match
+// An iPhone gives a page on the home screen a memory of its own, and copies nothing into it but cookies. So your seat and your room also stand in one: the icon then opens as you, not as a third climber
+const alsoCookie = () => { if (store('climb-me')) try { document.cookie = `climb=${store('climb-me')}.${store('climb-room') ?? ''}; Path=/; Max-Age=31536000; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}` } catch {} }
+if (!store('climb-me')) { const [, me, room] = document.cookie.match(/(?:^|; )climb=([0-9a-f]{32})\.(\w*)/) ?? []; if (me) { keep('climb-me', me); if (isCode(room)) keep('climb-room', room) } }
 const ME = (() => { let t = store('climb-me'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(16)), v => v.toString(16).padStart(2, '0')).join(''); keep('climb-me', t) } return t })()
 const two = {
   code: '', ws: null, link: new Link(m => two.send(m)), me: 0, on: false, here: [false, false], away: '', n: -1, ms: 60, theirMs: 0, V: null, turn: null, lag: 0, fire: -1, goAt: 0, goT: 0, tries: 0, joined: false, stopped: '', saved: false, name: '', party: 0, asks: [false, false],
@@ -2078,7 +2081,7 @@ const two = {
   // ---- what the room says
   does: {
     room(m) {
-      const first = !this.joined; Object.assign(this, { me: m.me, joined: true, tries: 0, stopped: '' }); this.link.me = input.me = m.me; who(); keep('climb-room', this.code); history.replaceState(null, '', '#' + this.code); this.seats(m)
+      const first = !this.joined; Object.assign(this, { me: m.me, joined: true, tries: 0, stopped: '' }); this.link.me = input.me = m.me; who(); keep('climb-room', this.code); alsoCookie(); history.replaceState(null, '', '#' + this.code); this.seats(m)
       for (const t of [0, 250, 500]) setTimeout(() => this.ping(), t); if (first) this.ms = 60
       if (m.climbing) this.does.level.call(this, m); else if (this.on) { this.on = false; sheet(false); goRoom() } else this.show()
     },
@@ -2129,7 +2132,7 @@ const two = {
   line() { if (!this.on) return; const o = NAME[1 - this.me], y = $('#you'), gone = !this.here[1 - this.me], slow = this.ms > 170 ? 'Your line is slow' : this.theirMs > 170 ? `${o} has a slow line` : ''; y.textContent = o; y.dataset.line = gone ? 'away' : slow ? 'slow' : 'good'; y.setAttribute('aria-label', gone ? `${o} is away` : slow || `${o} is here`) },
   show() {
     const you = NAME[this.me], o = NAME[1 - this.me], st = this.stopped; if (this.on) { this.line(); return st === 'lost' ? held('Connecting again', 'Your line dropped. The climb is safe in the room.') : st === 'gone' && this.who !== this.me ? held('Waiting for your partner', `The game stands still for both of you until ${o} is back.`) : held() }
-    if (cur?.scene?.k !== 'room') return; const both = this.here[0] && this.here[1], main = $('#r-main'), a = $('#r-a'), b = $('#r-b'), set = (h, p) => { $('#room b').textContent = h; $('#room small').textContent = p }, bad = { far: ['Can’t reach the room', 'Check your connection. Two phones only works from the game’s own web address.'], none: ['No room has that code', 'Check the letters with your partner.'], full: ['That room is full', 'Two climbers are already in it.'], moved: ['You’re in on another page', 'This room is open somewhere else on this phone.'] }[st]
+    if (cur?.scene?.k !== 'room') return; const both = this.here[0] && this.here[1], main = $('#r-main'), a = $('#r-a'), b = $('#r-b'), set = (h, p) => { $('#room b').textContent = h; $('#room small').textContent = p }, bad = { far: ['Can’t reach the room', 'Check your connection. Two phones only works from the game’s own web address.'], none: ['No room has that code', 'Check the letters with your partner.'], full: ['That room is full', 'Two climbers are already in it. If one of them was you, try again in a minute.'], moved: ['You’re in on another page', 'This room is open somewhere else on this phone.'] }[st]
     $('#room h1').textContent = `Room ${[...this.code].join(' ')}`; main.disabled = false
     const does = (el, t, sub, skin, go) => { label(el, t, sub, skin); el.onclick = go }, type = () => typeCode(true), fresh = () => this.enter('')
     if (bad) { set(...bad); does(main, st === 'moved' ? 'Play here' : 'Try again', '', 'hold', () => { this.stopped = ''; this.show(); this.connect(false) }); does(a, 'I have a code', '', 'left', type); does(b, 'New room', '', 'left', fresh) }
