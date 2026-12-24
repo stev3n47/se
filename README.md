@@ -10,6 +10,8 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 
 <img src="docs/online.png" width="760" alt="The Start screen with the title on hanging boards, the Room screen with its five-letter code on wooden tiles, and both climbers by the fire">
 
+<img src="docs/ending.png" width="760" alt="Quick words on small wooden boards over the climbers, the offer to skip to the next campfire, and the summit: a lighthouse, both climbers by the fire, and boards that say 7 falls and 12 rescues">
+
 ## What's here
 
 | Folder | Contents |
@@ -33,7 +35,7 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 
 ## Next step
 
-Put the game online with the steps in [`online/README.md`](online/README.md), then play it on an iPhone and an Android: first on the same Wi-Fi, then with one of you on mobile data. Go on to Phase 3 if a missed swing feels like your own fault, not the connection's.
+Put the game online with the steps in [`online/README.md`](online/README.md), then play it on an iPhone and an Android: first on the same Wi-Fi, then with one of you on mobile data. Go on to Phase 3 if a missed swing feels like your own fault, not the connection's. Until then, leave jump timing, grip, the rope and new levels alone.
 
 - To change the feel, open `index.html` and press **Tune**. **Copy values** gives you a block to paste over `FEEL` in `levels/lib/physics.mjs`. Then run `python3 preview/seed/build.py`, which rebuilds the game.
 - To try it alone, press Hold and then **You**. The climber you leave keeps holding.
@@ -47,6 +49,9 @@ Put the game online with the steps in [`online/README.md`](online/README.md), th
 - **The rope is short:** 4 tiles, about two body heights, measured from Bread & Fred. The biggest jumps need you both to jump.
 - **One fixed-step function runs the game.** It takes both players' inputs, so the same code works on one screen and in the online room.
 - **The online room is the referee.** It runs both climbers and the rope. Each phone guesses a few steps ahead, so your own buttons work at once, and the room's answer always wins. If one of you is gone, the game stops for both.
+- **Stuck is not the end.** After five falls on one stretch, the game offers to skip to the next campfire. On two phones, you both have to press it.
+- **The end counts falls and rescues, for the two of you together.** No scores, no times, and no count per person.
+- **Quick signals:** the speech button says "I'll anchor", "You anchor", "Sorry" or a cheer over your climber's head. Holding down **3, 2, 1** opens the same choices, for when your other thumb is on Hold.
 - **Four actions:** move, jump, hold, pull. Hold anchors on the ground, and in the air it grabs a ring, net, swing rope or, for 7 seconds, any rock wall. Pull takes in the rope to bring your partner up. Jump while holding is a launch.
 - **A fall of more than 11 tiles kills.** A big enough drop takes you both, and you restart at the last campfire. If only one of you dies, the body stays on the rope for the rest of the level and the survivor has to haul it to the end.
 - **Phones are held upright,** with a square view of about 390 x 390 pixels on top and the buttons below.

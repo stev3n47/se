@@ -54,10 +54,10 @@ Their early levels use the same ideas ours do: hanging rocks to grab while your 
 
 ## What's still missing, most important first
 
-1. **Playing apart has to be solid.** Eight of the ten top negative Steam reviews are about multiplayer failing or crashing. Our plan (one room runs the game for both) is the right shape, but nothing is built. Test it before adding more levels.
-2. **Saving.** Closing both phones shouldn't lose the climb. Keep the last campfire in the online room, and let you both come back another day.
-3. **A way past a spot you're stuck on.** Offer "skip to the next campfire" after several falls, plus a longer rope or a longer grip for one player. One critic's friend and wife gave up on the first gap after about 20 minutes combined.
-4. **Quick signals.** A "3, 2, 1, go" that also works while you're holding on, "you anchor", "I'll anchor", "sorry", and a cheer.
+1. **Playing apart has to be solid.** Eight of the ten top negative Steam reviews are about multiplayer failing or crashing. *Built, and tested over pretend bad connections.* Real phones on mobile data are the test that counts. Do that before adding more levels.
+2. **Saving.** *Built.* The online room keeps your level, the last campfire and the exact spot, so you can both come back another day.
+3. **A way past a spot you're stuck on.** *Built:* after five falls on one stretch, the game offers to skip to the next campfire. Still to come: a longer rope or a longer grip for one player. One critic's friend and wife gave up on the first gap after about 20 minutes combined.
+4. **Quick signals.** *Built:* "3, 2, 1, go", "you anchor", "I'll anchor", "sorry", and a cheer. All of them work while you're holding on.
 5. **Variety in World 1.** Their mines bring carts and moving platforms by the first quarter. Ours save sliding, moving and turning ground for later worlds. Bring one slippery surface and one always-moving platform forward.
 6. **How much you can see.** They show about 12 body heights, we show 8. On most new phones, drawing each art pixel as 2 screen pixels instead of 3 gives about 12, but everything gets smaller. Try both.
 

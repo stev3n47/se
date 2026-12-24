@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import { Room, goodLevel } from '../online/room.mjs'
 import { Link } from '../online/link.mjs'
-import { toBits, openMatch, stepMatch, isCode, CODE } from '../online/match.mjs'
+import { toBits, openMatch, stepMatch, isCode, CODE, ahead, skip, STUCK } from '../online/match.mjs'
 import { Pair, buttons } from '../levels/lib/climber.mjs'
 import { build } from '../levels/lib/core.mjs'
 import { dice as roll } from '../levels/lib/seed.mjs'
@@ -34,8 +34,8 @@ class World_ {
   drop(i, quietly) { const p = this.phones[i]; p.up = false; p.life++; if (!quietly) this.room.leave(p.seat, this.now) }
   phone(p, m) {
     const L = p.link; p.seen.push(m.k); p[m.k] = m
-    if (m.k === 'room') { L.me = m.me; L.ms = this.delay * 2; if (m.M && m.climbing) { L.start(m.level.rows, m.t, m.M); p.tk = m.t; p.V = L.get(m.t); this.say(p, { k: 'ready', n: m.n }) } }
-    else if (m.k === 'level') { L.start(m.level.rows, m.t, m.M); p.tk = m.t; p.V = L.get(m.t); this.say(p, { k: 'ready', n: m.n }) }
+    if (m.k === 'room') { L.me = m.me; L.ms = this.delay * 2; if (m.M && m.climbing) { L.start(m.level.rows, m.t, m.M, m.level.set.route); p.tk = m.t; p.V = L.get(m.t); this.say(p, { k: 'ready', n: m.n }) } }
+    else if (m.k === 'level') { L.start(m.level.rows, m.t, m.M, m.level.set.route); p.tk = m.t; p.V = L.get(m.t); this.say(p, { k: 'ready', n: m.n }) }
     else if (m.k === 'hold') { L.hold(m, this.now); p.tk = m.t; p.V = L.get(m.t); if (m.why === 'gone' && m.who === L.me && !p.hidden) this.say(p, { k: 'back' }) }
     else if (m.k === 'go') { L.go(m, this.now); p.tk = m.t; p.V = L.get(m.t) } else if (m.k === 't') L.news(m, this.now)
   }
@@ -59,7 +59,9 @@ console.log('the rules')
 ok(isCode('BCDFG') && !isCode('BCDF') && !isCode('ABCDE') && CODE.length === 20, 'room codes are five letters with no vowels')
 { const l = load('rope-toy'); ok(goodLevel(l) && !goodLevel({ ...l, rows: l.rows.slice(1).concat('x') }) && !goodLevel({ ...l, rows: ['<b>'] }) && !goodLevel(null), 'the room only takes a real map') }
 const LV = Object.fromEntries(['rope-toy', 'tide-line', 'the-arch'].map(id => [id, load(id)])), KEYS = Object.fromEntries(Object.values(LV).map(l => [l.id, recorded(l)]))
-for (const l of Object.values(LV)) if (l.id !== 'rope-toy') { const M = openMatch(l.rows), k = KEYS[l.id]; let n = 0; for (; n < k.length / 4 + 300 && !M.done; n++) { const b = n < k.length / 4 ? buttons(k, n).map(toBits) : [0, 0]; stepMatch(M, b[0], b[1]) } ok(M.done && !M.life, `${l.id}: the test pair's climb ends at the top with the shared rules, ${Math.round(n / 60)} s`) }
+for (const l of Object.values(LV)) if (l.id !== 'rope-toy') { const M = openMatch(l.rows, l.set.route), k = KEYS[l.id]; let n = 0; for (; n < k.length / 4 + 300 && !M.done; n++) { const b = n < k.length / 4 ? buttons(k, n).map(toBits) : [0, 0]; stepMatch(M, b[0], b[1]) } ok(M.done && !M.life, `${l.id}: the test pair's climb ends at the top with the shared rules, ${Math.round(n / 60)} s`); ok(!M.N.falls && M.N.saves > 0, `and counts no falls and ${M.N.saves} rescues on the way`)
+  const Q = openMatch(l.rows, l.set.route); let hops = 0; for (let i = 0; i < 1500 && !Q.done; i++) { if (i % 30 === 20 && ahead(Q) >= 0) { skip(Q); hops++ } stepMatch(Q, 0, 0) } ok(Q.done && hops === Q.W.fires.length - 1 && Q.lit.every(Boolean), `skipping goes from campfire to campfire in the right order, ${hops} times, and ends at the top`) }
+{ const l = LV['the-arch'], M = openMatch(l.rows, l.set.route), right = toBits({ x: 1 }); let n = 0; for (; n < 6000 && M.life < 3; n++) stepMatch(M, right, right); ok(M.life === 3 && M.N.falls === 3 && M.N.stuck === 3, 'three walks into the sea together count as three falls, not six') }
 
 console.log('two phones, one climb')
 for (const [name, net] of [['same Wi-Fi', { delay: 8, jitter: 6 }], ['two homes', { delay: 30, jitter: 20 }], ['mobile data', { delay: 55, jitter: 45 }], ['bad mobile data', { delay: 90, jitter: 80, stall: .01 }]]) for (const id of ['tide-line', 'the-arch']) {
@@ -104,6 +106,17 @@ console.log('stopping and carrying on')
   S.p[0].x = 21.5 * 24; S.p[0].y = S.p[0].top = 10 * 24; S.p[0].on = 0; S.p[1].x = 19 * 24; S.p[1].y = S.p[1].top = w.room.M.W.PH - 14 * 24; S.p[1].on = 0; w.room.flush(true); w.run(200); for (const p of w.phones) p.link.stats.wrong = 0; let died = [0, 0]
   w.run(4000, () => { w.phones.forEach((p, i) => { if (p.V.S.p.some(q => q.dead)) died[i] = 1 }) }); ok(died[0] && died[1] || w.room.M.life > 0, 'both phones see the fall')
   ok(w.phones.every(p => p.link.stats.wrong === 0), 'and agree about it')
+}
+{ // quick signals, and the way past a hard spot
+  const w = new World_({ delay: 45, jitter: 30, seed: 9 }), [a, b] = w.phones; w.join(0, true); w.join(1); w.run(300); w.say(a, { k: 'open', level: LV['the-arch'] }); w.run(1500); const M = () => w.room.M, heard = p => p.seen.filter(k => k === 'say').length
+  w.say(a, { k: 'say', s: 0 }); w.run(300); ok(heard(b) === 1 && b.say.s === 0 && !heard(a), 'a quick signal reaches your partner, and only them'); for (let i = 0; i < 20; i++) w.say(a, { k: 'say', s: 2 }); for (const s of [9, -1, 1.5, 'x', null]) w.say(b, { k: 'say', s }); w.run(400); ok(heard(b) <= 3 && !heard(a), 'a flood of them, or nonsense, is left out')
+  const first = M().fire; w.say(a, { k: 'skip' }); w.say(b, { k: 'skip' }); w.run(400); ok(M().fire === first && M().life === 0 && !w.room.seats[0].skip, 'no skipping before you are stuck')
+  const right = toBits({ x: 1 }); for (const p of w.phones) p.press = () => right; w.run(60000, () => M().N.stuck >= STUCK); for (const p of w.phones) p.press = () => 0; w.run(1500); ok(M().N.stuck >= STUCK && w.phones.every(p => p.link.M.N.stuck === M().N.stuck), `after ${STUCK} falls on one stretch, both phones know`)
+  const life = M().life, fire = M().fire, next = ahead(M()); w.say(a, { k: 'skip' }); w.run(400); ok(M().life === life && b.seats.asks[0] && !b.seats.asks[1], 'one of you asks: the other phone hears it, and nothing moves yet'); w.drop(0); w.run(600); ok(!w.room.seats[0].skip, 'leaving takes the question back'); w.join(0); w.run(5000)
+  w.say(a, { k: 'skip' }); w.run(300); w.say(b, { k: 'pause' }); w.run(500); w.say(b, { k: 'skip' }); w.run(5000); const F = M().W.fires[next]
+  ok(next !== fire && M().fire === next && M().N.stuck === 0 && !w.room.stopped && M().S.p.every(p => !p.dead && Math.abs(p.x - F[0]) < 20) && w.phones.every(p => p.V.why === 'skip' && p.link.M.fire === next) && w.room.seats.every(s => !s.skip), 'both want it: you both stand at the next campfire, also from the Pause sheet'); const falls = M().N.falls
+  const old = JSON.parse(JSON.stringify(w.store)); delete old.mark.N; const R = new Room({ now: w.now, send() {}, save() {} }, old); ok(R.M.N.falls === 0 && R.M.fire === next, 'a climb saved by the older version still opens')
+  while (ahead(M()) >= 0) { M().N.stuck = STUCK; w.say(a, { k: 'skip' }); w.say(b, { k: 'skip' }); const l = M().life; w.run(4000, () => !M() || M().life > l) } w.run(6000); ok(a.end && b.end && a.end.falls === falls && b.end.falls === falls && a.end.saves === b.end.saves && w.phones.every(p => p.link.stats.wrong === 0), 'at the end both phones get the same count of falls and rescues')
 }
 console.log('how steady it looks')
 for (const [name, net] of [['two homes', { delay: 30, jitter: 20 }], ['mobile data', { delay: 55, jitter: 45 }]]) {

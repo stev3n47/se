@@ -15,8 +15,8 @@ export class Link {
     this.stats = { corrections: 0, worst: 0, late: 0, wrong: 0 }
   }
   /** a level begins, or you are back in one. rows: null keeps the map you have */
-  start(rows, t, M) {
-    const W = rows ? openMatch(rows).W : this.M.W
+  start(rows, t, M, route) {
+    const W = rows ? openMatch(rows, route).W : this.M.W
     this.M = { ...M, W }; this.at(t)
   }
   /** stand still at step t, exactly where the room says */

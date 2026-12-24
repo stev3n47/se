@@ -35,7 +35,7 @@ button{border:0;cursor:pointer;min-height:44px}
 #pad{flex:none;display:grid;grid-template-columns:auto auto 1fr auto auto;gap:4px 6px;align-items:end;justify-items:center;padding:8px max(10px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto;touch-action:none}
 .key{width:calc(60px*var(--k));height:calc(58px*var(--k));background-size:calc(120px*var(--k)) calc(58px*var(--k));image-rendering:pixelated}
 .key.down{background-position:calc(-60px*var(--k)) 0}
-[data-act=left]{grid-area:2/1}[data-act=right]{grid-area:2/2}[data-act=hold]{grid-area:2/4}[data-act=jump]{grid-area:2/5}[data-act=pull]{grid-area:1/4}
+[data-act=left]{grid-area:2/1}[data-act=right]{grid-area:2/2}[data-act=hold]{grid-area:2/4}[data-act=jump]{grid-area:2/5}[data-act=pull]{grid-area:1/4}#signal{grid-area:1/5;background-color:#0000;touch-action:none}
 #side{grid-area:1/1/2/3;display:flex;gap:6px;align-self:center;justify-self:stretch}
 #side button{flex:1;background:var(--mid);border-radius:14px;font-weight:600;font-size:14px;padding:0 4px;min-height:48px;touch-action:none}
 #you{box-shadow:inset 0 0 0 2px #36a08e}body[data-me='1'] #you{box-shadow:inset 0 0 0 2px #f8bc40}
@@ -62,22 +62,30 @@ button{border:0;cursor:pointer;min-height:44px}
 .wide:disabled{filter:saturate(.35) brightness(.8);cursor:default}
 #dock{flex:none;display:none;width:100%;max-width:520px;margin:0 auto;padding:12px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
 #dock section{display:none;gap:4px 8px;justify-items:center}
-[data-screen=start] #dock,[data-screen=room] #dock{display:block}
+[data-screen=start] #dock,[data-screen=room] #dock,[data-screen=summit] #dock{display:block}
 [data-screen=start] #d-start{display:grid}
-[data-screen=room] #d-room{display:grid;grid-template-columns:1fr 1fr}#r-main{grid-column:1/3}
+[data-screen=room] #d-room,[data-screen=summit] #d-room{display:grid;grid-template-columns:1fr 1fr}#r-main{grid-column:1/3}
 #d-room .wide:not(#r-main) span,#sheet .half span{font-size:18px}
 #pad,#quit,#level{display:none}[data-screen=climb] #pad{display:grid}[data-screen=climb] #quit,[data-screen=climb] #level,[data-screen=room] #level{display:inline-flex;align-items:center;gap:8px}
 [data-screen=climb] #level i,[data-screen=room] #level i{flex:none;width:18px;height:18px;background:var(--icon) 0 0/100% 100%;image-rendering:pixelated}
 #sound{margin-left:auto}
 /* the room's words, under the hanging letters */
 #room{position:absolute;left:18px;right:18px;top:142px;margin:0;text-align:center;display:none;z-index:2;pointer-events:none}
-[data-screen=room] #room{display:block}
+[data-screen=room] #room,[data-screen=summit] #room{display:block}
+/* quick signals, and the way past a hard spot: both ease in and out at the edges of the glass */
+#calls{position:absolute;left:8px;right:8px;bottom:8px;max-width:420px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px 4px;justify-items:center;z-index:4;touch-action:none}
+#calls .wide,#offer{--kw:var(--ks)}#calls .wide{padding-inline:3px;font-size:14.5px}#offer{font-size:17px}#offer small{font-size:13px}#offer span,#p-skip span{padding:4px 0 0}#offer small,#p-skip small{line-height:1.15}
+@media (max-width:365px){#calls{grid-template-columns:1fr 1fr}}
+#offer{position:absolute;left:0;right:0;top:100px;width:min(270px,80%);margin:0 auto;z-index:3}
+#calls,#offer{opacity:0;transform:translateY(14px);visibility:hidden;transition:opacity .2s ease-out,transform .2s ease-out,visibility 0s .2s}
+#offer{transform:translateY(-14px)}
+#calls.on,#offer.on{opacity:1;transform:none;visibility:visible;transition-duration:.25s;transition-delay:0s}
 #room h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 #room b,#held b{display:block;font:800 25px/1.1 Gabarito,system-ui,sans-serif;text-shadow:0 2px 0 #0009,0 0 18px #000a;text-wrap:balance}
 #room small,#held small{display:block;max-width:310px;margin:6px auto 0;font-size:15px;font-weight:600;line-height:1.35;text-shadow:0 1px 2px #000c,0 0 12px #000a;text-wrap:balance}
 #held{position:absolute;inset:0;display:grid;align-content:center;padding:0 24px;margin:0;text-align:center;background:#0c1a2699;opacity:0;visibility:hidden;transition:opacity 0s,visibility 0s;z-index:2;pointer-events:none}
 #held.on{opacity:1;visibility:visible;transition-duration:.25s}
-#you[data-line]{display:flex;align-items:center;justify-content:center;gap:7px;cursor:default}
+#you[data-line]{display:flex;align-items:center;justify-content:center;gap:4px;padding:0;cursor:default}
 #you[data-line]::before{content:'';flex:none;width:15px;height:14px;--on:#7df0c0;--off:#ffffff30;background:linear-gradient(var(--one,var(--on)) 0 0) 0 100%/4px 6px,linear-gradient(var(--two,var(--on)) 0 0) 5px 100%/4px 10px,linear-gradient(var(--two,var(--on)) 0 0) 10px 100%/4px 14px;background-repeat:no-repeat}
 #you[data-line=slow]::before{--one:var(--hot);--two:var(--off)}#you[data-line=away]::before{--one:var(--off);--two:var(--off)}
 /* Pause slides up from the bottom, in the same wooden frame as the box */
@@ -88,19 +96,21 @@ button{border:0;cursor:pointer;min-height:44px}
 #sheet header{grid-column:1/3;justify-self:stretch;display:flex;align-items:center;gap:10px;margin-bottom:6px}
 #sheet h2{flex:1;margin:0;font:800 26px/1.1 Gabarito,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #p-help{background:var(--mid);border-radius:22px;padding:0 16px;font-weight:600;font-size:14px}
-#p-go,#p-fire,#help2{grid-column:1/3}
+#p-go,#p-fire,#p-skip,#help2{grid-column:1/3}#p-skip[hidden]{display:none}
 #help2{margin:0 0 8px;font-size:15px;color:var(--soft)}#help2[hidden]{display:none}
 #code{display:block;width:100%;height:76px;border:0;border-radius:14px;background:var(--mid);text-align:center;text-indent:.3em;letter-spacing:.3em;text-transform:uppercase;font:800 40px/1 Gabarito,system-ui,sans-serif;letter-spacing:.3em;user-select:text;-webkit-user-select:text}
 #code::placeholder{color:#ffffff2e}
 #type p{color:var(--soft);margin:12px auto}
 @media (hover:hover) and (pointer:fine){[data-screen=climb] #pad{display:none}}
-@media(orientation:landscape) and (max-height:520px){#stage{flex:1}body{display:grid;grid-template-rows:1fr}#pad{position:fixed;left:0;right:0;bottom:0;max-width:none;pointer-events:none;z-index:4;opacity:.85}#pad>*{pointer-events:auto}[data-screen=start],[data-screen=room]{grid-template-columns:1fr 330px}#dock{align-self:center}}
+@media(orientation:landscape) and (max-height:520px){#stage{flex:1}body{display:grid;grid-template-rows:1fr}#pad{position:fixed;left:0;right:0;bottom:0;max-width:none;pointer-events:none;z-index:4;opacity:.85}#pad>*{pointer-events:auto}[data-screen=start],[data-screen=room],[data-screen=summit]{grid-template-columns:1fr 330px}#dock{align-self:center}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <main id="stage"><div id="glass">
   <canvas id="view" role="img" aria-label="The game: a fox and an otter on one rope"></canvas>
   <div id="tools"><button id="level" type="button"><i aria-hidden="true"></i><span>Pause</span></button><button id="sound" type="button" aria-pressed="false">Sound</button><button id="quit" type="button">Hold to give up</button></div>
-  <div id="room" role="status"><h1>Room</h1><b></b><small></small></div><p id="held" role="status"><b></b><small></small></p><p id="say" role="status"></p><div id="count" aria-hidden="true"></div><p id="wait">Setting up the box</p>
+  <div id="room" role="status"><h1>Room</h1><b></b><small></small></div><p id="held" role="status"><b></b><small></small></p><p id="say" role="status"></p><div id="count" aria-hidden="true"></div><button class="wide" id="offer" type="button" data-skin="left" inert><span>Skip ahead<small>to the next campfire</small></span></button>
+  <div id="calls" role="group" aria-label="Say something quickly" inert><button class="wide" type="button" data-skin="pull"><span>I’ll anchor</span></button><button class="wide" type="button" data-skin="hold"><span>You anchor</span></button><button class="wide" type="button" data-skin="left"><span>Sorry</span></button><button class="wide" type="button" data-skin="left"><span>Cheer</span></button></div>
+  <p id="wait">Setting up the box</p>
 </div></main>
 <div id="dock">
   <section id="d-start" aria-label="Start"><button class="wide" id="s-same" type="button" data-skin="pull"><span>Same screen<small>Both of you on this one</small></span></button><button class="wide" id="s-two" type="button" data-skin="hold"><span>Two phones<small>Each on your own, from anywhere</small></span></button></section>
@@ -108,15 +118,16 @@ button{border:0;cursor:pointer;min-height:44px}
 </div>
 <div id="pad">
   <div id="side"><button id="you" type="button">You: Fox</button><button id="ready" type="button">3, 2, 1</button></div>
-  <div class="key" data-act="pull" role="img" aria-label="Pull"></div>
+  <div class="key" data-act="pull" role="img" aria-label="Pull"></div><button class="key" id="signal" type="button" aria-label="Say something quickly" aria-expanded="false"></button>
   <div class="key" data-act="left" role="img" aria-label="Left"></div><div class="key" data-act="right" role="img" aria-label="Right"></div>
   <div class="key" data-act="hold" role="img" aria-label="Hold"></div><div class="key" data-act="jump" role="img" aria-label="Jump"></div>
 </div>
 <section id="sheet" tabindex="-1" role="dialog" aria-label="Pause" inert><div>
   <header><h2></h2><button id="p-help" type="button">How to play</button></header>
-  <p id="help2" hidden><b>Hold</b> anchors you on the ground and grabs rings, nets, ropes and walls. <b>Pull</b> takes in the rope to bring your partner up. Swing them, then let go together to launch: press Jump while holding. A long fall kills, and whoever is left drags the body.</p>
+  <p id="help2" hidden><b>Hold</b> anchors you on the ground and grabs rings, nets, ropes and walls. <b>Pull</b> takes in the rope to bring your partner up. Swing them, then let go together to launch: press Jump while holding. A long fall kills, and whoever is left drags the body. The <b>speech button</b> says a quick word over your head. Fall a few times on one stretch and you can skip it.</p>
   <button class="wide" id="p-go" type="button" data-skin="hold"><span>Carry on</span></button>
   <button class="wide" id="p-fire" type="button" data-skin="pull"><span>Back to the campfire</span></button>
+  <button class="wide" id="p-skip" type="button" data-skin="left" hidden><span>Skip ahead</span></button>
   <button class="wide half" id="p-other" type="button" data-skin="left"><span>Another climb</span></button><button class="wide half" id="p-leave" type="button" data-skin="left"><span>Leave</span></button>
 </div></section>
 <section id="type" class="page" aria-label="Type a code">
@@ -128,7 +139,7 @@ button{border:0;cursor:pointer;min-height:44px}
   <header><h1>Where to?</h1><button id="close" type="button">Back</button></header>
   <form id="form"><input id="word" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your word" placeholder="Any word makes a world"><button>Build</button></form>
   <div id="list"></div>
-  <p id="help"><b>Fox:</b> A D to move, W jump, S hold, E pull. <b>Otter:</b> arrows, with up to jump, down to hold and full stop to pull. Q counts down. Hold R to give up. A controller plays whoever touch doesn’t. Alone? Press Hold, then You: the one you leave keeps holding.</p>
+  <p id="help"><b>Fox:</b> A D to move, W jump, S hold, E pull. <b>Otter:</b> arrows, with up to jump, down to hold and full stop to pull. Q counts down. 1 to 4 say something. Hold R to give up. A controller plays whoever touch doesn’t. Alone? Press Hold, then You: the one you leave keeps holding.</p>
 </section>
 <script>
 {

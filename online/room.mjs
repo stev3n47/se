@@ -1,6 +1,6 @@
 // The online room: the referee. It runs both climbers and the rope, and each phone only sends button presses.
 // Nothing in here knows about Cloudflare, so tools/test-online.mjs can run it with a fake bad connection.
-import { openMatch, stepMatch, goBack, END } from './match.mjs'
+import { openMatch, stepMatch, goBack, skip, ahead, END, STUCK } from './match.mjs'
 
 const MS = 1000 / 60
 export const SILENT = 1000                   // a phone that says nothing for this long stops the game for both
@@ -22,10 +22,10 @@ export class Room {
   /** send(seat, message), save(data) and saved: what save() stored last time */
   constructor({ send, save, now = 0 }, saved) {
     this.send = send; this.save = save
-    this.seats = [0, 1].map(i => ({ token: saved?.tokens?.[i] ?? '', here: false, away: false, ready: 0, heard: 0, left: saved?.at ?? 0, ms: 0, early: 99, q: [], b: 0, log: [] }))
+    this.seats = [0, 1].map(i => ({ token: saved?.tokens?.[i] ?? '', here: false, away: false, ready: 0, heard: 0, left: saved?.at ?? 0, ms: 0, early: 99, q: [], b: 0, log: [], skip: false, said: 0 }))
     this.level = saved?.level ?? null; this.n = saved?.n ?? 0 // n goes up with every level, so a phone knows whether it already has this one
     this.T = 0; this.M = null; this.climbing = false; this.paused = -1; this.held = 0; this.goAt = 0; this.t0 = 0; this.ran = 0; this.last = saved?.at ?? now; this.stopped = true; this.fresh = false
-    if (this.level && saved.mark) { this.M = { ...openMatch(this.level.rows), ...saved.mark }; this.climbing = !!saved.climbing; this.held = this.last }
+    if (this.level && saved.mark) { this.M = { ...openMatch(this.level.rows, this.level.set.route), ...saved.mark }; this.climbing = !!saved.climbing; this.held = this.last }
   }
 
   // ---- coming and going
@@ -50,10 +50,10 @@ export class Room {
   }
   leave(i, now) {
     const s = this.seats[i]; if (!s.here) return
-    s.here = false; s.left = this.last = now; s.ready = 0
+    s.here = s.skip = false; s.left = this.last = now; s.ready = 0
     this.hold(now); this.tellSeats(); this.keep(now)
   }
-  about() { return { here: this.seats.map(s => s.here), used: this.seats.map(s => !!s.token), climbing: this.climbing, saved: !!this.M && !this.M.done, name: this.level?.name ?? '' } }
+  about() { return { here: this.seats.map(s => s.here), used: this.seats.map(s => !!s.token), climbing: this.climbing, saved: !!this.M && !this.M.done, name: this.level?.name ?? '', asks: this.seats.map(s => s.skip) } }
   tellSeats() { this.all({ k: 'seats', ...this.about(), ms: this.seats.map(s => s.ms) }) }
   all(m) { this.seats.forEach((s, i) => { if (s.here) this.send(i, m) }) }
   plain() { if (!this.M) return null; const { W, ...m } = this.M; return m }
@@ -64,17 +64,23 @@ export class Room {
     const s = this.seats[i]; s.heard = this.last = now
     if (Array.isArray(m)) return this.press(i, m[0], m[1])
     if (m.k === 'ping') { s.ms = Math.min(9999, m.ms | 0); return this.send(i, { k: 'pong', x: m.x, ms: this.seats[1 - i].ms }) }
+    if (m.k === 'say') { if (Number.isInteger(m.s) && m.s >= 0 && m.s < 4 && now - s.said > 250 && this.seats[1 - i].here) { s.said = now; this.send(1 - i, { k: 'say', s: m.s }) } return } // a quick signal for your partner
     if (m.k === 'open' && goodLevel(m.level)) return this.open(m.level, now)
     if (m.k === 'go' && !this.climbing) { if (this.M && !this.M.done) { this.climbing = true; this.seats.forEach(q => { q.ready = 0 }); this.held = -1e9; this.all({ k: 'level', level: this.level, n: this.n, t: this.T, M: this.plain() }); this.hold(now); this.tellSeats() } return }
     if (m.k === 'ready') { s.ready = m.n; s.away = false; return this.tryGo(now) }
     if (!this.climbing) return
     if (m.k === 'count' && this.on(now)) { const t = this.T + 204; return this.all({ k: 'count', t }) }
     if (m.k === 'give' && !this.M.done) { goBack(this.M, 'quit'); return this.stopped ? this.hold(now) : this.flush(true) } // works from the Pause sheet too
+    if (m.k === 'skip' && !this.M.done && this.M.N.stuck >= STUCK && ahead(this.M) >= 0) { // past the hard spot, but only if you both want to
+      s.skip = true; if (!this.seats.every(q => q.skip)) return this.tellSeats()
+      skip(this.M); this.unask(); this.keep(now); if (!this.stopped) return this.flush(true); this.hold(now); this.paused = -1; return this.tryGo(now)
+    }
     if (m.k === 'pause') { this.paused = i; return this.hold(now) }
     if (m.k === 'resume') { this.paused = -1; return this.tryGo(now) }
     if (m.k === 'away') { s.away = true; return this.hold(now) }
     if (m.k === 'back') { s.away = false; return this.tryGo(now) }
   }
+  unask() { if (this.seats.some(s => s.skip)) { this.seats.forEach(s => { s.skip = false }); this.tellSeats() } }
   press(i, t, b) {
     const s = this.seats[i]; if (!Number.isInteger(t) || !Number.isInteger(b) || !this.climbing || this.stopped || t > this.T + 90 || s.q.length > 60) return
     s.early = Math.min(s.early, t - this.T); s.q.push([t, b & 31])
@@ -82,8 +88,8 @@ export class Room {
   }
   open(level, now) {
     this.level = { id: String(level.id ?? '').slice(0, 40), name: level.name, rows: level.rows, set: level.set, shape: String(level.shape ?? 'climb') }
-    this.n++; this.M = openMatch(level.rows); this.T = 0; this.climbing = true; this.paused = -1; this.held = now; this.goAt = 0; this.stopped = this.fresh = true
-    this.seats.forEach(s => { s.ready = 0; s.q = []; s.b = 0; s.log = [] })
+    this.n++; this.M = openMatch(level.rows, level.set.route); this.T = 0; this.climbing = true; this.paused = -1; this.held = now; this.goAt = 0; this.stopped = this.fresh = true
+    this.seats.forEach(s => { s.ready = 0; s.q = []; s.b = 0; s.log = []; s.skip = false })
     this.all({ k: 'level', level: this.level, n: this.n, t: 0, M: this.plain() }); this.hold(now); this.tellSeats(); this.keep(now)
   }
 
@@ -122,8 +128,8 @@ export class Room {
       for (const s of this.seats) if (s.q.length && s.q[0][0] <= this.T) s.b = s.q.shift()[1] // one change a step, so a quick tap that arrives late is still a tap
       const [a, b] = this.seats, fire = this.M.fire; stepMatch(this.M, a.b, b.b)
       for (const s of this.seats) { const r = s.log.at(-1); if (r && r[1] === a.b && r[2] === b.b) r[0]++; else s.log.push([1, a.b, b.b]) }
-      if (this.M.fire !== fire || this.T - this.kept >= SAVE) this.keep(now)
-      if (this.M.done >= END) { this.flush(true); this.climbing = false; this.M = null; this.all({ k: 'end' }); this.tellSeats(); return this.keep(now) }
+      if (this.M.fire !== fire) this.unask(); if (this.M.fire !== fire || this.T - this.kept >= SAVE) this.keep(now)
+      if (this.M.done >= END) { this.flush(true); const { falls, saves } = this.M.N; this.climbing = false; this.M = null; this.all({ k: 'end', falls, saves }); this.tellSeats(); return this.keep(now) }
     }
     if (this.T % 2 === 0) this.flush(this.T % FULL === 0)
   }

@@ -20,7 +20,7 @@ With a terminal instead: run `npx wrangler deploy` in the main folder of the rep
 
 | File | What it does |
 |---|---|
-| `match.mjs` | One step of the whole game: the physics, campfires, water, both dying, the end. The room and both phones run this same function |
+| `match.mjs` | One step of the whole game: the physics, campfires, water, both dying, the end, and the count of falls and rescues. The room and both phones run this same function |
 | `room.mjs` | The referee. Seats, pausing, and the clock. Knows nothing about Cloudflare |
 | `link.mjs` | The phone's side: guesses ahead, and corrects itself when the room answers |
 | `worker.mjs` | Connects the room to Cloudflare: one Durable Object per room |
@@ -29,6 +29,8 @@ With a terminal instead: run `npx wrangler deploy` in the main folder of the rep
 - **Presses carry the step they belong to,** and your phone runs just far enough ahead for them to arrive in time. On a very slow line your buttons start to feel late instead.
 - **Gone for a second stops the game for both.** A phone that locks says so right away. If you were gone longer than a moment, you both get a 3, 2, 1 to press Hold again.
 - **The room remembers.** Your level, the last campfire and the exact spot stay in the room when both phones close. A room nobody opens for 60 days is deleted.
+- **Quick signals** go straight to the other phone, at most four a second. They never touch the climb.
+- **Skipping a hard spot takes both of you.** The room counts the falls since the last campfire. From five on, each phone can ask. Once both have, you stand at the next campfire.
 - **Your seat is yours.** A room holds two. Your phone keeps a secret for its seat, so you come back as the same climber. Someone else can only take a seat after it has been empty for a minute.
 
 ## Test it

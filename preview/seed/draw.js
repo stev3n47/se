@@ -91,6 +91,7 @@ function draw(time) {
   g.imageSmoothingEnabled = false; for (const p of bits) if (p.kind === 'spark') { g.globalAlpha = 1 - p.t / p.life; g.fillStyle = p.c; g.fillRect(Math.round(p.x - cam.x), Math.round(p.y - cam.y), p.s, p.s) }
   if (nite) for (let i = 0; i < 12; i++) { const x = ((i * 173 + Math.sin(time * .5 + i) * 40 - cam.x * .9) % (VW + 40) + VW + 40) % (VW + 40) - 20, y = ((i * 97 + Math.cos(time * .7 + i * 2) * 30 - cam.y * .9) % (VH + 40) + VH + 40) % (VH + 40) - 20, a = Math.max(0, Math.sin(time * 1.8 + i * 1.7)); g.globalAlpha = a * .5; g.drawImage(GOLD, x - 8, y - 8, 17, 17); g.globalAlpha = a; g.fillStyle = '#fffbc8'; g.fillRect(x | 0, y | 0, 2, 2) }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
+  b.over?.(time)
   g.fillStyle = b.look.mote; for (const m of motes) { const x = ((m.x + time * m.v - cam.x * m.p) % (VW + 20) + VW + 20) % (VW + 20) - 10, y = ((m.y + Math.sin(time * m.s + m.x) * 8 - time * m.r - cam.y * m.p) % (VH + 20) + VH + 20) % (VH + 20) - 10; g.globalAlpha = m.a * (.6 + .4 * Math.sin(time * 1.7 + m.x)); g.fillRect(x | 0, y | 0, m.w, m.w) } g.globalAlpha = 1
   if (good && VW < 900) { const e = edge(b.land), w = 760, h = e.height * 4; g.imageSmoothingEnabled = true; for (let x = -(((cam.x * 1.5 + head.x * 3) % w) + w) % w; x < VW; x += w) g.drawImage(e, x, VH - h * .52 + head.y, w, h * .8); g.imageSmoothingEnabled = false }
 }
@@ -99,7 +100,7 @@ function show(src = scene, sx = 0, sy = 0, sw = VW, sh = VH, smooth = false) { /
   const k = 1 + punch * .012, x = screen2, w = VW * zoom * dpr, h = VH * zoom * dpr; x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = smooth; x.imageSmoothingQuality = 'high'; x.drawImage(src, sx, sy, sw, sh, (cv.width - w * k) / 2, (cv.height - h * k) / 2, w * k, h * k)
   if (veil > 0) { x.fillStyle = `rgba(8,14,24,${veil})`; x.fillRect(0, 0, cv.width, cv.height) }
 }
-/** the whole level as one small model */
-function model() {
-  const b = cur, s = Math.min(VW / (b.W * T + 40), VH / (b.H * T + 30)), w = Math.ceil(VW / s), h = Math.ceil(VH / s), keep = [VW, VH, cam.x, cam.y, scene, g, light, good]; VW = w; VH = h; cam.x = (b.W * T - w) / 2; cam.y = b.H * T - h; scene = mk(w, h); g = scene.getContext('2d'); light = mk(w / 4 + 2, h / 4 + 2); good = 0; draw(now); const pic = { c: scene, x: cam.x, y: cam.y, w, h }; [VW, VH, cam.x, cam.y, scene, g, light, good] = keep; return pic
+/** the whole level as one small model. most: how many pixels it may have, and then it shows the part around the climbers */
+function model(most = Infinity) {
+  const b = cur, s = Math.max(Math.min(VW / (b.W * T + 40), VH / (b.H * T + 30)), Math.sqrt(VW * VH / most)), w = Math.ceil(VW / s), h = Math.ceil(VH / s), keep = [VW, VH, cam.x, cam.y, scene, g, light, good]; VW = w; VH = h; cam.x = w >= b.W * T ? (b.W * T - w) / 2 : clamp((S.p[0].x + S.p[1].x - w) / 2, 0, b.W * T - w); cam.y = h >= b.H * T ? b.H * T - h : clamp((S.p[0].y + S.p[1].y - h) / 2, 0, b.H * T - h); scene = mk(w, h); g = scene.getContext('2d'); light = mk(w / 4 + 2, h / 4 + 2); good = 0; draw(now); const pic = { c: scene, x: cam.x, y: cam.y, w, h }; [VW, VH, cam.x, cam.y, scene, g, light, good] = keep; return pic
 }
