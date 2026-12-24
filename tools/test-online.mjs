@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import { Room, goodLevel } from '../online/room.mjs'
 import { Link } from '../online/link.mjs'
-import { toBits, openMatch, stepMatch, isCode, CODE, ahead, skip, STUCK, LONG, AGAIN } from '../online/match.mjs'
+import { toBits, openMatch, stepMatch, isCode, CODE, ahead, skip, STUCK, LONG, AGAIN, copyMatch } from '../online/match.mjs'
 import { Pair, buttons } from '../levels/lib/climber.mjs'
 import { build } from '../levels/lib/core.mjs'
 import { dice as roll } from '../levels/lib/seed.mjs'
@@ -110,6 +110,16 @@ console.log('stopping and carrying on')
   S.p[0].x = 21.5 * 24; S.p[0].y = S.p[0].top = 10 * 24; S.p[0].on = 0; S.p[1].x = 19 * 24; S.p[1].y = S.p[1].top = w.room.M.W.PH - 14 * 24; S.p[1].on = 0; w.room.flush(true); w.run(200); for (const p of w.phones) p.link.stats.wrong = 0; let died = [0, 0]
   w.run(4000, () => { w.phones.forEach((p, i) => { if (p.V.S.p.some(q => q.dead)) died[i] = 1 }) }); ok(died[0] && died[1] || w.room.M.life > 0, 'both phones see the fall')
   ok(w.phones.every(p => p.link.stats.wrong === 0), 'and agree about it')
+}
+{ // the ghost: only for a dead climber, only drawn, and it can't change the climb
+  const w = new World_({ delay: 45, jitter: 30, seed: 6 }), [a, b] = w.phones; w.join(0, true); w.join(1); w.run(300); w.say(a, { k: 'open', level: LV['rope-toy'] }); w.run(1500); const S = w.room.M.S, got = (p, k) => p.seen.filter(q => q === k).length, all = () => JSON.stringify(w.room.plain())
+  for (const p of w.phones) for (const k of ['fly', 'point']) w.say(p, { k, x: 100, y: 200 }); w.run(400); ok(!got(a, 'fly') && !got(b, 'fly') && !got(a, 'point') && !got(b, 'point'), 'while you live, you are nobody’s ghost')
+  Object.assign(S.p[1], { dead: 1, hold: 0 }); w.room.flush(true); w.run(600); for (const p of w.phones) p.link.stats.wrong = 0; w.say(b, { k: 'fly', x: 120.6, y: 210.2 }); w.say(b, { k: 'point', x: 300, y: 90 }); w.say(a, { k: 'fly', x: 1, y: 1 }); w.run(400)
+  ok(a.fly?.x === 121 && a.fly.y === 210 && a.point?.x === 300 && !got(b, 'fly') && !got(b, 'point'), 'a dead climber’s ghost flies and points on the other phone, and only there'); w.say(b, { k: 'fly' }); w.run(300); ok(got(a, 'fly') === 2 && a.fly.x === undefined, 'and can go back to its partner')
+  const n = got(a, 'fly'), z = got(a, 'point'); for (const m of [{ x: 'a', y: 1 }, { x: 1 }, { x: 1e9, y: 1 }, { x: null, y: null }, { x: [1], y: {} }]) for (const k of ['fly', 'point']) w.say(b, { k, ...m }); w.say(b, { k: 'point' }); w.run(400); ok(got(a, 'fly') === n && got(a, 'point') === z, 'nonsense goes nowhere')
+  for (let i = 0; i < 100; i++) { w.say(b, { k: 'fly', x: i, y: i }); w.say(b, { k: 'point', x: i, y: i }) } w.run(500); ok(got(a, 'fly') - n <= 5 && got(a, 'point') - z <= 2, 'a flood of them is cut short')
+  w.say(b, { k: 'pause' }); w.run(400); const still = all(), m = got(a, 'fly'); w.say(b, { k: 'fly', x: 5, y: 5 }); w.run(300); ok(got(a, 'fly') === m && all() === still, 'it stands still while the game does'); w.say(a, { k: 'resume' }); w.run(4000)
+  const M1 = copyMatch({ ...w.room.M, W: w.room.M.W }); w.say(b, { k: 'point', x: 50, y: 50 }); const t0 = w.room.T; w.run(500); for (let i = t0; i < w.room.T; i++) stepMatch(M1, 0, 0); ok(w.room.T > t0 && JSON.stringify(M1) === JSON.stringify(copyMatch(w.room.M)), 'nothing it does changes the climb'); ok(w.phones.every(p => p.link.stats.wrong === 0), 'and both phones still agree')
 }
 { // quick signals, and the way past a hard spot
   const w = new World_({ delay: 45, jitter: 30, seed: 9 }), [a, b] = w.phones; w.join(0, true); w.join(1); w.run(300); w.say(a, { k: 'open', level: LV['the-arch'] }); w.run(1500); const M = () => w.room.M, heard = p => p.seen.filter(k => k === 'say').length

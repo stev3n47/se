@@ -22,7 +22,7 @@ export class Room {
   /** send(seat, message), save(data) and saved: what save() stored last time */
   constructor({ send, save, now = 0 }, saved) {
     this.send = send; this.save = save
-    this.seats = [0, 1].map(i => ({ token: saved?.tokens?.[i] ?? '', here: false, away: false, ready: 0, heard: 0, left: saved?.at ?? 0, ms: 0, early: 99, q: [], b: 0, log: [], skip: false, said: 0 }))
+    this.seats = [0, 1].map(i => ({ token: saved?.tokens?.[i] ?? '', here: false, away: false, ready: 0, heard: 0, left: saved?.at ?? 0, ms: 0, early: 99, q: [], b: 0, log: [], skip: false, said: 0, fly: 0, point: 0 }))
     this.level = saved?.level ?? null; this.n = saved?.n ?? 0 // n goes up with every level, so a phone knows whether it already has this one
     this.T = 0; this.M = null; this.climbing = false; this.paused = -1; this.held = 0; this.goAt = 0; this.t0 = 0; this.ran = 0; this.last = saved?.at ?? now; this.stopped = true; this.fresh = false
     if (this.level && saved.mark) { this.M = { ...openMatch(this.level.rows, this.level.set.route), ...saved.mark }; this.climbing = !!saved.climbing; this.held = this.last }
@@ -65,6 +65,10 @@ export class Room {
     if (Array.isArray(m)) return this.press(i, m[0], m[1])
     if (m.k === 'ping') { s.ms = Math.min(9999, m.ms | 0); return this.send(i, { k: 'pong', x: m.x, ms: this.seats[1 - i].ms }) }
     if (m.k === 'say') { if (Number.isInteger(m.s) && m.s >= 0 && m.s < 4 && now - s.said > 250 && this.seats[1 - i].here) { s.said = now; this.send(1 - i, { k: 'say', s: m.s }) } return } // a quick signal for your partner
+    if (m.k === 'fly' || m.k === 'point') { // where a dead climber's ghost is, or what it points at. Only your partner's phone draws it, the climb never hears of it
+      const at = [m.x, m.y].every(v => Number.isFinite(v) && Math.abs(v) < 2e4), home = m.k === 'fly' && m.x === undefined
+      if ((at || home) && this.on(now) && this.M.S.p[i].dead && now - s[m.k] > (m.k === 'fly' ? 60 : 250)) { s[m.k] = now; this.send(1 - i, home ? { k: 'fly' } : { k: m.k, x: Math.round(m.x), y: Math.round(m.y) }) } return
+    }
     if (m.k === 'open' && goodLevel(m.level)) return this.open(m.level, now)
     if (m.k === 'go' && !this.climbing) { if (this.M && !this.M.done) { this.climbing = true; this.seats.forEach(q => { q.ready = 0 }); this.held = -1e9; this.all({ k: 'level', level: this.level, n: this.n, t: this.T, M: this.plain() }); this.hold(now); this.tellSeats() } return }
     if (m.k === 'ready') { s.ready = m.n; s.away = false; return this.tryGo(now) }

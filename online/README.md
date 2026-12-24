@@ -14,7 +14,7 @@ You need two accounts, both free: GitHub, where this repo already is, and [Cloud
 
 With a terminal instead: run `npx wrangler deploy` in the main folder of the repo.
 
-**What it can take for free:** 100,000 requests a day. Two phones send about 10 small messages a second, so if every message counts as a request that is close to 3 hours of play a day. Cloudflare's price list counts 20 messages as one request, but doesn't say if that is also true for the free plan. Over the limit, the room stops until midnight UTC. It doesn't send a bill.
+**What it can take for free:** 100,000 requests a day. Two phones send about 10 small messages a second, so if every message counts as a request that is close to 3 hours of play a day. Cloudflare's price list counts 20 messages as one request, but doesn't say if that is also true for the free plan. Opening the page counts as one request too. Over the limit, the game stops until midnight UTC. It doesn't send a bill.
 
 ## How it works
 
@@ -23,13 +23,15 @@ With a terminal instead: run `npx wrangler deploy` in the main folder of the rep
 | `match.mjs` | One step of the whole game: the physics, campfires, water, both dying, the end, and the count of falls and rescues. The room and both phones run this same function |
 | `room.mjs` | The referee. Seats, pausing, and the clock. Knows nothing about Cloudflare |
 | `link.mjs` | The phone's side: guesses ahead, and corrects itself when the room answers |
-| `worker.mjs` | Connects the room to Cloudflare: one Durable Object per room |
+| `worker.mjs` | Connects the room to Cloudflare: one Durable Object per room. It also hands out the page, and fills in the site's own address for the picture under a shared link |
+| `site` | That picture, the icons and the home screen settings. `node tools/share-pictures.mjs` makes the pictures from the game's art |
 
 - **Your own buttons work at once.** Your phone runs the same step a little ahead of the room and assumes your partner keeps pressing what they pressed last. When the room answers, it starts again from there. Small mistakes glide away instead of jumping.
 - **Presses carry the step they belong to,** and your phone runs just far enough ahead for them to arrive in time. On a very slow line your buttons start to feel late instead.
 - **Gone for a second stops the game for both.** A phone that locks says so right away. If you were gone longer than a moment, you both get a 3, 2, 1 to press Hold again.
 - **The room remembers.** Your level, the last campfire and the exact spot stay in the room when both phones close. A room nobody opens for 60 days is deleted.
 - **Quick signals** go straight to the other phone, at most four a second. They never touch the climb.
+- **The ghost is only drawn.** A dead climber's phone sends where its ghost is, at most nine times a second and only while it moves. The room passes that on and never looks at it, so it can't change the climb.
 - **Skipping a hard spot takes both of you.** The room counts the falls since the last campfire. From five on, or after four minutes on one stretch, each phone can ask. Once both have, you stand at the next campfire.
 - **Your seat is yours.** A room holds two. Your phone keeps a secret for its seat, so you come back as the same climber. Someone else can only take a seat after it has been empty for a minute.
 

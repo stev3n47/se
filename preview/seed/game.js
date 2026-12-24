@@ -2,7 +2,7 @@
 let cur = null, clock = 0, playing = true, last = 0, veil = 1, act = null, load = 0, stop = null
 const NAME = ['Fox', 'Otter'], tell = $('#say'), big = $('#count'), store = k => { try { return localStorage.getItem(k) } catch { return null } }, keep = (k, v) => { try { localStorage.setItem(k, v) } catch {} }
 const bound = () => { const b = cur; cam.x = b.W * T <= VW ? (b.W * T - VW) / 2 : clamp(cam.x, 0, b.W * T - VW); cam.y = b.H * T <= VH ? b.H * T - VH : clamp(cam.y, -20, b.H * T - VH) }
-const aim = () => [(lead.x + tail.x) / 2 - VW / 2, (lead.y + tail.y) / 2 - VH * .56]
+const aim = () => { let x = (lead.x + tail.x) / 2 - VW / 2, y = (lead.y + tail.y) / 2 - VH * .56; const q = two.on && ghosts[two.me]; if (q) { x += (q.x - VW / 2 - x) / 2; y += (q.y - VH / 2 - y) / 2 } return [x, y] } // on two phones your view leans towards your ghost, so you can look ahead for your partner
 let sayT = 0; const say = (t, s = 2.6) => { tell.textContent = t; tell.classList.add('on'); sayT = s }
 
 // ---- buttons. play/input.mjs turns fingers, keys and controllers into { x, jump, hold, pull } for each climber
@@ -19,8 +19,8 @@ function open_(lv, first) {
   const set = { look: 'day', ...lv.set, land, props: (lv.set.props ?? []).map(([n, ...r]) => [path(n), ...r]), hang: (lv.set.hang ?? []).map(([n, ...r]) => [path(n), ...r]) }
   const rows = lv.rows.slice(); while (rows.length < 44) rows.unshift('.'.repeat(rows[0].length)) // room for the sky above a short map, so every thread hangs from the top of the box
   cur = bake({ rows, set, shape: lv.shape, keys: new Float64Array() }); cur.run = { n: Infinity, keys: [], end: Infinity, live: () => input.sample() }; campfire = null; done = 0; noPicture()
-  const N = newTale(); cur.tale = { W: survey(cur.G, set.route), N }; cur.run.tick = (W, s, q) => follow(N, W, s, q); cur.over = drawCalls; voice.fill(null); openCalls(false); offerT = 0 // online, the room keeps the tale
-  const [deep, mid, hot, ink, wood, dark] = cur.look.css, s = document.documentElement.style; for (const [k, v] of Object.entries({ deep, mid, hot, hotink: ink, wood, wooddark: dark })) s.setProperty('--' + k, v)
+  const N = newTale(); cur.tale = { W: survey(cur.G, set.route), N }; cur.run.tick = (W, s, q) => follow(N, W, s, q); cur.over = () => { drawSign(); drawGhosts(); drawCalls() }; voice.fill(null); ghosts.fill(null); pings.fill(null); sign.id = ''; openCalls(false); offerT = 0 // online, the room keeps the tale
+  const [deep, mid, hot, ink, wood, dark] = cur.look.css, s = document.documentElement.style; for (const [k, v] of Object.entries({ deep, mid, hot, hotink: ink, wood, wooddark: dark })) s.setProperty('--' + k, v); $('meta[name=theme-color]').content = wood
   motes = Array.from({ length: 34 }, (_, k) => ({ x: k * 97 % 900, y: k * 61 % 700, v: land === 'town' ? 6 : 10, r: land === 'wreck' ? 14 : land === 'town' ? 9 : -5, s: .5 + k % 5 * .2, p: .2 + k % 4 * .25, w: k % 5 ? 1 : 2, a: .25 + k % 4 * .15 }))
   writeTune(lv.name, land, 1); back(); [cam.x, cam.y] = aim(); bound(); $('#level span').textContent = lv.name; if (!first) say(lv.name)
 }
@@ -44,7 +44,7 @@ const wetAt = () => { const p = S.p.find(p => !p.dead && (cur.G.water(p.x, p.y -
 function step(dt) {
   if (!cur || stop) return; input.poll(); now += dt; veil = Math.max(0, veil - dt * 2.6); head.x = calm ? 0 : Math.sin(now * .45) * 5; head.y = calm ? 0 : Math.sin(now * .31 + 1) * 2; const real = dt
   if (slow > 0) { slow -= dt; dt *= .15 } if (two.on) clock = two.clock(real); else clock += dt
-  climb(); const body = two.on && !two.link.live ? 0 : dt; if (two.turn) two.again(); dress(0, body); dress(1, body); wave(real); ropeStep(clamp(body, .001, .034)); live2(dt); air(real); if (cur.scene) cur.scene.after(real); else if (two.on) two.rules(real); else rules(real)
+  climb(); const body = two.on && !two.link.live ? 0 : dt; if (two.turn) two.again(); dress(0, body); dress(1, body); wave(real); souls.length = 0; haunt(real); teach(real); ropeStep(clamp(body, .001, .034)); live2(dt); air(real); if (cur.scene) cur.scene.after(real); else if (two.on) two.rules(real); else rules(real)
   offer(real); padCalls(); if (callT > 0 && (callT -= real) <= 0) openCalls(false)
   if (sayT > 0 && (sayT -= real) <= 0) tell.classList.remove('on')
   if (two.on) count = two.left(); if (count > 0 || big.textContent) { count -= real; const n = Math.ceil(count - .2), t = count <= 0 ? '' : n > 0 ? String(Math.min(3, n)) : 'Go'; if (big.textContent !== t) { big.textContent = t; big.classList.toggle('go', t === 'Go'); if (t) { sfx(t === 'Go' ? 'launch' : 'boop'); buzz(t === 'Go' ? 30 : 12) } } if (count <= 0) count = 0 }
@@ -74,28 +74,37 @@ $('#you').addEventListener('pointerdown', e => { e.preventDefault(); if (two.on)
 $('#sound').addEventListener('click', e => { soundOn = !soundOn; e.currentTarget.setAttribute('aria-pressed', soundOn); if (soundOn) openSound(); else AC?.suspend() })
 for (const [n, f] of [['pointerdown', () => { quit ||= .001 }], ['pointerup', () => { quit = 0 }], ['pointerleave', () => { quit = 0 }], ['pointercancel', () => { quit = 0 }]]) $('#quit').addEventListener(n, f)
 document.addEventListener('visibilitychange', () => { if (AC && soundOn) document.hidden ? AC.suspend() : AC.resume() })
-cv.addEventListener('pointerup', e => { const r = cv.getBoundingClientRect(); touch((e.clientX - r.left) / zoom + cam.x, (e.clientY - r.top) / zoom + cam.y) })
+// a finger on the glass pokes things. When someone is a ghost, it leads the ghost, and a tap points
+const onGlass = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom] }
+cv.addEventListener('pointerdown', e => { const i = ghostUnder(); if (i < 0 || drag.id !== null) return; const [x, y] = onGlass(e); Object.assign(drag, { id: e.pointerId, i, x, y, t: now, far: 0 }) })
+addEventListener('pointermove', e => { if (e.pointerId !== drag.id) return; const [x, y] = onGlass(e); drag.far += Math.hypot(x - drag.x, y - drag.y); drag.x = x; drag.y = y })
+addEventListener('pointercancel', e => { if (e.pointerId === drag.id) drag.id = null })
+addEventListener('pointerup', e => { if (e.pointerId !== drag.id) return; drag.id = null; const q = ghosts[drag.i]; if (!q || drag.far > 10 || now - drag.t > .3) return; const x = drag.x + cam.x, y = drag.y + cam.y; q.to = { x: x + (q.x < x ? -56 : 56), y: y + 30 }; point(drag.i, x, y); drag.done = e.timeStamp })
+cv.addEventListener('pointerup', e => { if (ghostUnder() < 0) { const [x, y] = onGlass(e); touch(x + cam.x, y + cam.y) } })
 // ---- buttons with words: the same drawn buttons as under the glass, made wider. Both ends stay as they are and one plain column is stretched between them
-const SKIN = {}, skins = Promise.all(['left', 'pull', 'hold', 'jump', 'pause'].map(k => new Promise(ok => { const i = SKIN[k] = new Image(); i.onload = i.onerror = ok; i.src = PADS[k] })))
+const SKIN = {}, skins = Promise.all(['left', 'right', 'pull', 'hold', 'jump', 'pause'].map(k => new Promise(ok => { const i = SKIN[k] = new Image(); i.onload = i.onerror = ok; i.src = PADS[k] })))
 const fonts = Promise.race([document.fonts?.load('800 24px Gabarito').catch(() => {}), new Promise(ok => setTimeout(ok, 1500))]), made = {}
 function wide(skin, n) { // two frames next to each other: up, and pressed
   if (made[skin + n]) return made[skin + n]; const c = mk(n * 2, 58), x = c.getContext('2d'), i = SKIN[skin]; x.imageSmoothingEnabled = false
   for (const f of [0, 1]) { x.drawImage(i, f * 60 + 14, 0, 1, 58, f * n + 14, 0, n - 28, 58); x.drawImage(i, f * 60, 0, 14, 58, f * n, 0, 14, 58); x.drawImage(i, f * 60 + 46, 0, 14, 58, f * n + n - 14, 0, 14, 58) } return made[skin + n] = `url(${c.toDataURL()})`
 }
 function fitWide() { for (const b of document.querySelectorAll('.wide')) { b.style.width = ''; const k = parseFloat(getComputedStyle(b).getPropertyValue('--kw')) || 1; const n = Math.floor(b.getBoundingClientRect().width / k + .01); if (n < 40 || !SKIN[b.dataset.skin]?.width) continue; b.style.width = n * k + 'px'; b.style.setProperty('--w', n * k + 'px'); b.style.backgroundImage = wide(b.dataset.skin, n) } }
-const icon = skin => { const c = mk(26, 26); c.getContext('2d').drawImage(SKIN[skin], 17, 13, 26, 26, 0, 0, 26, 26); const x = c.getContext('2d'), d = x.getImageData(0, 0, 26, 26); for (let i = 0; i < d.data.length; i += 4) if (d.data[i] < 235 || d.data[i + 2] < 200) d.data[i + 3] = 0; x.putImageData(d, 0, 0); return `url(${c.toDataURL()})` } // just the light part of a drawn button
+const stamp = skin => { const c = mk(26, 26), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(SKIN[skin], 17, 13, 26, 26, 0, 0, 26, 26); const d = x.getImageData(0, 0, 26, 26); for (let i = 0; i < d.data.length; i += 4) if (d.data[i] < 235 || d.data[i + 2] < 200) d.data[i + 3] = 0; x.putImageData(d, 0, 0); return c } // just the light part of a drawn button
+const icon = skin => `url(${stamp(skin).toDataURL()})`
 const label = (b, text, sub = '', skin) => { const s = b.querySelector('span'), m = document.createElement('small'); s.textContent = text; if (sub) { m.textContent = sub; s.append(m) } if (skin) b.dataset.skin = skin }
 for (const e of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave']) addEventListener(e, v => { const b = v.target.closest?.('.wide'); if (b && !b.disabled) { b.classList.toggle('down', e === 'pointerdown'); if (e === 'pointerdown') { sfx('boop'); buzz(8) } } }, true)
 
 // ---- boards that hang in the box: planks from the lift (assets/props/lift_48.png), with the words burned in
-function board(text, px, w = 0) {
+const ink = (text, px) => { // the pixels of some words
   const t = mk(300, 40), q = t.getContext('2d', { willReadFrequently: true }); q.font = `800 ${px}px Gabarito,system-ui,sans-serif`; let pen = 4; for (const c of text) { q.fillText(c, pen, 32); pen += Math.round(q.measureText(c).width) + 1 } const d = q.getImageData(0, 0, 300, 40).data, on = (x, y) => d[(y * 300 + x) * 4 + 3] > 120
-  let l = 300, r = 0, top = 40, low = 0; for (let y = 0; y < 40; y++) for (let x = 0; x < 300; x++) if (on(x, y)) { l = Math.min(l, x); r = Math.max(r, x); top = Math.min(top, y); low = Math.max(low, y) }
-  const knots = !w, more = Math.max(0, low - top + 7 - 12), h = 24 + more; w ||= r - l + 1 + 30; const a = mk(w, h), x = a.getContext('2d'), img = IMG.board, col = (sx, sw, dx) => { x.drawImage(img, 5 + sx, 8, sw, 7, dx, 0, sw, 7); for (let y = 0; y < more; y += 2) x.drawImage(img, 5 + sx, 14, sw, Math.min(2, more - y), dx, 7 + y, sw, Math.min(2, more - y)); x.drawImage(img, 5 + sx, 15, sw, 17, dx, 7 + more, sw, 17) }
-  if (knots) { let at = 10; while (at < w - 11) { const n = Math.min(53, w - 11 - at); col(10, n, at); at += n } col(0, 10, 0); col(63, 11, w - 11) } else { for (let at = 1; at < w - 1; at += 53) col(10, Math.min(53, w - 1 - at), at); col(0, 1, 0); col(73, 1, w - 1) }
-  const ox = Math.round((w - (r - l + 1)) / 2) - l, oy = Math.round(3 + (12 + more - (low - top + 1)) / 2) - top; for (const [dy, c] of [[1, '#f6dca4'], [0, '#3a1c22']]) { x.fillStyle = c; for (let y = top; y <= low; y++) for (let k = l; k <= r; k++) if (on(k, y)) x.fillRect(k + ox, y + oy + dy, 1, 1) }
-  return a
+  let l = 300, r = 0, top = 40, low = 0; for (let y = 0; y < 40; y++) for (let x = 0; x < 300; x++) if (on(x, y)) { l = Math.min(l, x); r = Math.max(r, x); top = Math.min(top, y); low = Math.max(low, y) } return { on, l, top, w: r - l + 1, h: low - top + 1 }
 }
+function burn(x, k, X, Y, under = '#f6dca4', dark = '#3a1c22') { for (const [dy, c] of [[1, under], [0, dark]]) { if (!c) continue; x.fillStyle = c; for (let y = 0; y < k.h; y++) for (let i = 0; i < k.w; i++) if (k.on(i + k.l, y + k.top)) x.fillRect(X + i, Y + y + dy, 1, 1) } }
+function plank(w, more, knots) { // more: how much taller than the drawn one. knots: with the rope knots at both ends
+  const a = mk(w, 24 + more), x = a.getContext('2d'), img = IMG.board, col = (sx, sw, dx) => { x.drawImage(img, 5 + sx, 8, sw, 7, dx, 0, sw, 7); for (let y = 0; y < more; y += 2) x.drawImage(img, 5 + sx, 14, sw, Math.min(2, more - y), dx, 7 + y, sw, Math.min(2, more - y)); x.drawImage(img, 5 + sx, 15, sw, 17, dx, 7 + more, sw, 17) }
+  if (knots) { let at = 10; while (at < w - 11) { const n = Math.min(53, w - 11 - at); col(10, n, at); at += n } col(0, 10, 0); col(63, 11, w - 11) } else { for (let at = 1; at < w - 1; at += 53) col(10, Math.min(53, w - 1 - at), at); col(0, 1, 0); col(73, 1, w - 1) } return a
+}
+function board(text, px, w = 0) { const k = ink(text, px), more = Math.max(0, k.h + 6 - 12), a = plank(w || k.w + 30, more, !w); burn(a.getContext('2d'), k, Math.round((a.width - k.w) / 2), Math.round(3 + (12 + more - k.h) / 2)); return a }
 /** hang boards in the scene. at(): where the top middle of each goes, in the glass. They come down on their threads, swing in the wind, and you can poke them */
 function hang(list) {
   list.forEach(({ text, px, w, at }, i) => { const pic = board(text, px, w), W = pic.width * 2, H = pic.height * 2, o = { n: 'board', text, x: 0, y: 0, f: 0, a: 0, v: 0, bend: -1, soft: .3, hop: 0, hv: 0, wide: W / 2 - 20, t: calm ? 9 : -.12 - i * .06, H }
@@ -114,7 +123,7 @@ const SCENE = {
 function setScene(k, after, live) { open_({ ...SCENE[k], id: '' }, true); cur.scene = { k, after }; cur.run.live = live; [cam.x, cam.y] = sceneAt(); bound(); veil = calm ? 0 : 1; tell.classList.remove('on') }
 const short = () => VH < 400, sceneAt = () => cur.scene.k === 'summit' ? [(short() ? 12.5 : VW < 350 ? 13.2 : 14) * T - VW / 2, cur.Y(36) - VH + (VH < 480 ? 46 : clamp(VH * .2, 44, 120))] : [(cur.W * T - VW) / 2, cur.H * T - VH - (cur.scene.k === 'start' ? clamp((440 - VH) / 2, 0, 54) : clamp(430 - VH, 0, 66))] // on a short screen, show less of the sea or the rock
 const placeWords = () => { $('#room').style.top = (cur?.scene?.k === 'summit' ? wordsAt : 141) * zoom + 'px' }
-const screen = k => { document.body.dataset.screen = k; openCalls(false); if (k === 'room') $('#level span').textContent = 'Leave'; $('#level').style.setProperty('--icon', icon(k === 'room' ? 'left' : 'pause')); if (k !== 'climb') { input.clear(); count = 0; big.textContent = '' } held(); placeWords(); fitWide() }
+const screen = k => { document.body.dataset.screen = k; $('#card').classList.remove('on'); awake(); openCalls(false); if (k === 'room') $('#level span').textContent = 'Leave'; $('#level').style.setProperty('--icon', icon(k === 'room' ? 'left' : 'pause')); if (k !== 'climb') { input.clear(); count = 0; big.textContent = '' } held(); placeWords(); fitWide() }
 function goStart() {
   two.leave(); menu(false); const pump = () => { const p = S?.p[1], x = p ? p.x - 15.4 * T : 0; return [STAY, { ...REST, x: p && !p.on && Math.abs(p.vx) < 150 && Math.abs(x) < 40 ? Math.sign(p.vx) : 0 }] }
   setScene('start', () => {}, pump); const s = PX.begin(cur.G); for (let i = 0; i < 260; i++) { const p = s.p[1]; PX.tick(cur.G, s, [i < 4 ? REST : STAY, { ...REST, x: p.on ? 1 : Math.abs(p.vx) < 110 ? Math.sign(p.vx) : 0 }]) } cur.run.start = s; rewind(); clock = WAIT; cur.lines.length = 0
@@ -134,25 +143,25 @@ function dropIn(i) { const p = S.p[i], A = i ? cur.G.B : cur.G.A; Object.assign(
 /** the top: a lighthouse, both of you by the fire, and what the climb was like. No scores: just how often you fell, and how often you saved each other */
 let wordsAt = 141
 function goSummit(lv, { falls, saves }) {
-  const body = S.p.findIndex(p => p.dead); menu(false); sheet(false); setScene('summit', dt => { camp(dt); lamp.size = calm ? 1 : .8 + .35 * Math.sin(now * 1.6) }, () => [REST, REST]); level = lv; const lamp = { size: 1 }; two.party = 3
+  Object.assign(card, { name: lv.name, falls, saves });   const body = S.p.findIndex(p => p.dead); menu(false); sheet(false); setScene('summit', dt => { camp(dt); lamp.size = calm ? 1 : .8 + .35 * Math.sin(now * 1.6) }, () => [REST, REST]); level = lv; const lamp = { size: 1 }; two.party = 3
   for (const f of cur.fires) f.lit = f.size = f.known = 1; const L = cur.things.find(o => o.n.endsWith('lighthouse')); cur.lights.push([L.x, L.y - 108, 150, GOLD, 1, lamp]); cur.lines.push({ x0: 6 * T, y0: L.y - 128, x1: L.x - 18, y1: L.y - 104, sag: 24, a: 0, v: 0, k: 1 })
   // on a short screen the boards hang beside the lighthouse and say it all
-  const small = short(), thin = VW < 350, name = lv.name.toUpperCase(), n = (k, one, many) => k ? `${k} ${k > 1 ? many : one}` : `NO ${many}`, w = thin || small ? 70 : 82, mid = () => small ? Math.max(2 * w + 12, VW / 2 - 75) : VW / 2, y = small ? thin ? 42 : 30 : VH < 480 ? 46 : 56; let px = small ? 13 : thin ? 17 : 21; while (px > 9 && board(name, px).width * 2 > Math.min(VW - 20, small ? 336 : 999)) px--; const y2 = y + board(name, px).height * 2 + (small ? 4 : 10)
+  const small = short(), thin = VW < 350, name = lv.name.toUpperCase(), n = (k, one, many) => k ? `${k} ${k > 1 ? many : one}` : `NO ${many}`, w = thin || small ? 70 : 82, mid = () => small ? Math.max(2 * w + 12, VW / 2 - 75) : VW / 2, y = small ? thin ? 42 : 30 : VH < 480 ? 46 : 56; let px = small ? 13 : thin ? 17 : 21; while (px > 9 && board(name, px).width * 2 > Math.min(VW - 20, small ? 2 * mid() - 12 : 999)) px--; const y2 = y + board(name, px).height * 2 + (small ? 4 : 10)
   hang([{ text: name, px, at: () => [mid(), y] }, { text: n(falls, 'FALL', 'FALLS'), px: thin ? 9 : 11, w, at: () => [mid() - w - 4, y2, y + 30] }, { text: n(saves, 'RESCUE', 'RESCUES'), px: thin ? 9 : 11, w, at: () => [mid() + w + 4, y2 + (small ? 0 : 5), y + 30] }]); wordsAt = small ? 9999 : y2 + 64
   $('#room h1').textContent = lv.name; $('#room b').textContent = 'You made it'; $('#room small').textContent = body >= 0 ? `${NAME[1 - body]} dragged ${NAME[body]} the whole way.` : !falls ? 'And nobody fell. Not once.' : saves ? 'Nobody was left behind.' : 'All that way on one rope.'; if (VH < 420) $('#room small').textContent = ''
   const does = (q, t, skin, go) => { const el = $(q); el.disabled = false; label(el, t, '', skin); el.onclick = go }, far = () => two.code && two.ws?.readyState !== 1 // the line dropped: the Room says so
   does('#r-main', 'Another climb', 'pull', () => far() ? goRoom() : menu(true)); does('#r-a', 'Climb it again', 'left', () => far() ? goRoom() : choose(lv)); does('#r-b', two.code ? 'Back to the fire' : 'Start', 'left', () => two.code ? goRoom() : goStart())
-  screen('summit'); if (!calm) for (const x of [-1, 1]) for (let i = 0; i < 26; i++) bit(11 * T + x * rnd(20, 120), cur.Y(36) - rnd(60, 190), rnd(-30, 30), rnd(-60, 20), rnd(1.4, 2.8), ['#e2525a', '#fff6dc', '#36a08e', '#ffd870'][i % 4], 3, 60, 'leaf'); sfx('cheer')
+  does('#r-card', 'Postcard', 'hold', showCard); screen('summit'); if (!calm) for (const x of [-1, 1]) for (let i = 0; i < 26; i++) bit(11 * T + x * rnd(20, 120), cur.Y(36) - rnd(60, 190), rnd(-30, 30), rnd(-60, 20), rnd(1.4, 2.8), ['#e2525a', '#fff6dc', '#36a08e', '#ffd870'][i % 4], 3, 60, 'leaf'); sfx('cheer')
 }
 
 // ---- quick signals, for when you can't hear each other: a word on a small board over your climber
 const CALLS = [['I’ll anchor', [0, 7]], ['You anchor', [7, 0]], ['Sorry', [4, 0]], ['Woohoo', []]], CALL = 2.4, voice = [null, null], reach = { id: null, by: null, t: 0 }
 let callT = 0
-function shout(i, s) { voice[i] = { s, t: 0, pic: board(CALLS[s][0], 15) }; CALLS[s][1].forEach((k, n) => pluck(k + 12, n * .11, .14)); duo[i].v -= 6; if (s === 3) { sfx('cheer'); shine(duo[i].x, duo[i].y - 50, 12, ['#ffd870', '#f07ca0', '#7df0c0', '#ffffff']) } if (two.on && i !== two.me) buzz([20, 50, 20]) }
+function shout(i, s) { if (ghosts[i]) ghosts[i].wave = 1.2; voice[i] = { s, t: 0, pic: board(CALLS[s][0], 15) }; CALLS[s][1].forEach((k, n) => pluck(k + 12, n * .11, .14)); duo[i].v -= 6; if (s === 3) { sfx('cheer'); shine(duo[i].x, duo[i].y - 50, 12, ['#ffd870', '#f07ca0', '#7df0c0', '#ffffff']) } if (two.on && i !== two.me) buzz([20, 50, 20]) }
 function call(s, i = input.me) { openCalls(false); if (cur.scene || stop || two.on && two.stopped) return; if (two.on) { i = two.me; two.send({ k: 'say', s }) } shout(i, s) }
 function wave(dt) { voice.forEach((v, i) => { if (!v) return; if ((v.t += dt) > CALL) { voice[i] = null; return } const m = duo[i], p = S.p[i]; if (!p.on || p.hold || p.dead || m.k !== 'idle') return; m.f = v.s === 3 ? `cheer_${m.d}_${(v.t * 15 | 0) % 10}` : `signal_${m.d}_${(v.t * 12 | 0) % 8}` }) }
-function drawCalls() { // the boards stay on the glass, and never cover each other
-  const at = duo.map((m, i) => { const v = voice[i]; if (!v) return null; const w = v.pic.width, h = v.pic.height, e = calm ? 1 : 1 - Math.min(1, v.t / .16); return { v, w, h, x: clamp(m.x + m.ox - cam.x - w / 2, 6, VW - w - 6), y: Math.max(58, m.y + m.oy - cam.y - 62 - h) + (calm ? 0 : e * e * 8), a: clamp(v.t / .1, 0, 1) * clamp((CALL - v.t) / .14, 0, 1) } }), [a, b] = at
+function drawCalls() { // the boards stay on the glass, and never cover each other. A ghost talks for itself
+  const at = duo.map((body, i) => { const v = voice[i], q = ghosts[i], m = q ? { x: q.x, y: Math.min(q.y, cam.y + VH - 6), ox: 0, oy: 0 } : body; if (!v) return null; const w = v.pic.width, h = v.pic.height, e = calm ? 1 : 1 - Math.min(1, v.t / .16); return { v, w, h, x: clamp(m.x + m.ox - cam.x - w / 2, 6, VW - w - 6), y: Math.max(58, m.y + m.oy - cam.y - 62 - h) + (calm ? 0 : e * e * 8), a: clamp(v.t / .1, 0, 1) * clamp((CALL - v.t) / .14, 0, 1) } }), [a, b] = at
   if (a && b && Math.abs(a.x + a.w / 2 - b.x - b.w / 2) < (a.w + b.w) / 2 + 4 && Math.abs(a.y - b.y) < a.h + 4) { const [up, low] = a.y <= b.y ? [a, b] : [b, a]; up.y = low.y - up.h - 4; if (up.y < 58) { up.y = 58; low.y = 62 + up.h } }
   for (const q of at) if (q) { g.globalAlpha = q.a; g.drawImage(q.v.pic, Math.round(q.x), Math.round(q.y)) } g.globalAlpha = 1
 }
@@ -168,6 +177,106 @@ addEventListener('pointercancel', e => { if (e.pointerId === reach.id) { reach.i
 addEventListener('keydown', e => { const s = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (s >= 0 && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^INPUT$/.test(document.activeElement?.tagName ?? '')) call(s) })
 for (const b of $('#calls').children) b.addEventListener('click', e => { if (!e.detail) call([...$('#calls').children].indexOf(b)) }) // from a keyboard or a screen reader
 const padWas = {}; function padCalls() { if (cur.scene || !input.pads.size) return; for (const p of navigator.getGamepads?.() ?? []) if (p?.connected) { const i = input.pads.get('pad' + p.index)?.i, down = [12, 13, 10, 2].map(k => !!p.buttons[k]?.pressed); if (i !== undefined) down.forEach((d, s) => { if (d && !padWas[p.index]?.[s]) call(s, i) }); padWas[p.index] = down } } // on a controller: up, down, press the left stick, X
+
+// ---- the ghost: whoever dies floats up out of their body. They can fly around the picture, point at things and say a word. Nothing in here touches the climb
+const ghosts = [null, null], pings = [null, null], drag = { id: null, i: 0, x: 0, y: 0, t: 0, far: 0 }, spirits = {}, mine = i => !two.on || i === two.me
+const PALE = [[34, 44, 92], [104, 138, 204], [172, 214, 246], [226, 246, 255], [255, 255, 255]], MIST = ['#ffffff', '#dcf0fc', '#b0d2ee'], OWN = ['#7df0c0', '#ffd870'] // your own colour, as on the You button
+/** a climber's own picture, pale, and gone to mist where the feet were */
+function spirit(n, f) {
+  if (spirits[n + f]) return spirits[n + f]; const r = ANIM.at[f], c = mk(92, 96), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(IMG[n], r[0], r[1], 92, 96, 0, 0, 92, 96); const im = x.getImageData(0, 0, 92, 96), d = im.data
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const X = i / 4 % 92, y = i / 368 | 0, l = (d[i] * .4 + d[i + 1] * .45 + d[i + 2] * .15) / 255, p = PALE[Math.min(4, l * 6 | 0)]; for (let k = 0; k < 3; k++) d[i + k] = mix(p[k], d[i + k], l < .17 ? 0 : .2); if ([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y % 4) * 4 + X % 4] / 16 < (y - 57) / 17) d[i + 3] = 0 }
+  x.putImageData(im, 0, 0); return spirits[n + f] = c
+}
+/** one frame of both ghosts: fly with the arrows, Jump goes up, Hold goes down, Pull points. Or put a finger on the glass: the ghost follows it, and a tap points */
+function haunt(dt) {
+  duo.forEach((m, i) => {
+    const p = S.p[i], o = duo[1 - i]; let q = ghosts[i]
+    if (!p.dead || cur.scene) { if (q) { shine(q.x, q.y - 30, 10, MIST); cur.lights = cur.lights.filter(l => l !== q.lamp); ghosts[i] = null; if (drag.i === i) drag.id = null } return }
+    if (!q) { if (m.ko < .56) return; q = ghosts[i] = { x: m.x, y: m.y - 6, vx: 0, vy: -150, d: m.d, t: 0, idle: 0, wave: 0, was: true, to: null, home: false, told: '', toldAt: 0, f: `apex_${m.d}_0`, lamp: [m.x, m.y, 120, MOON, .9, { size: calm ? 1 : 0 }] }; cur.lights.push(q.lamp); shine(m.x, m.y - 16, 12, MIST); pluck(24, 0, .1); pluck(28, .12, .08); say(two.on && mine(i) ? 'You’re a ghost now' : `${NAME[i]} is a ghost now`) }
+    q.t += dt; q.wave = Math.max(0, q.wave - dt); const me = mine(i), on = a => me && !(two.on && two.stopped) && (two.on ? [0, 1] : [i]).some(k => [...input.on[k][a]].some(s => s !== 'stay')), x = on('right') - on('left'), y = on('hold') - on('jump'), pull = on('pull')
+    if (pull && !q.was && q.t > .5) point(i, q.x, q.y - 34); q.was = pull; const held = me && drag.id !== null && drag.i === i && (drag.far > 10 || now - drag.t > .2); if (held) q.to = { x: drag.x + cam.x, y: drag.y + cam.y - 8 }
+    let vx = 0, vy = 0; if (x || y) { q.to = null; q.idle = 0; const k = x && y ? 160 : 225; vx = x * k; vy = y * k }
+    else if (q.to) { q.idle = 0; const dx = q.to.x - q.x, dy = q.to.y - q.y, l = Math.hypot(dx, dy), v = Math.min(l * 7, me ? 480 : 900); if (l > 1) { vx = dx / l * v; vy = dy / l * v } if (me && !held && l < 5) q.to = null }
+    else if (q.t > 1.1 && ((q.idle += dt) > 4 || !me)) { q.home = true; const dx = o.x + (q.x < o.x ? -46 : 46) - q.x, dy = o.y - 34 - q.y, l = Math.hypot(dx, dy) || 1, v = Math.min(l * 2.4, 420); vx = dx / l * v; vy = dy / l * v } // nobody flies it: it keeps your partner company
+    if (q.idle < 4 && me) q.home = false; const ease = 1 - Math.exp(-dt * (q.t < 1.1 ? 2.4 : 9)); q.vx += (vx - q.vx) * ease; q.vy += (vy - q.vy) * ease; q.x += q.vx * dt; q.y += q.vy * dt
+    if (me) { const [mx, my] = [(lead.x + tail.x) / 2, (lead.y + tail.y) / 2], [l, r, t, b] = two.on ? [mx - 236, mx + 236, my - 330, my + 290] : [cam.x + 24, cam.x + VW - 24, cam.y + 116, cam.y + VH - 6], X = clamp(q.x, Math.max(l, 14), Math.min(r, cur.W * T - 14)), Y = clamp(q.y, t, Math.min(b, cur.H * T)); if (X !== q.x) { q.x = X; q.vx = 0 } if (Y !== q.y) { q.y = Y; q.vy = 0 } }
+    const go = Math.hypot(q.vx, q.vy); if (Math.abs(q.vx) > 24) q.d = q.vx > 0 ? 'R' : 'L'; else if (q.home) q.d = o.x > q.x ? 'R' : 'L'; q.f = q.wave > 0 ? `signal_${q.d}_${(q.t * 12 | 0) % 8}` : q.vy < -90 ? `rise_${q.d}_${(q.t * 9 | 0) % 3}` : q.vy > 90 ? `fall_${q.d}_${(q.t * 9 | 0) % 4}` : `apex_${q.d}_${(q.t * 3 | 0) % 2}`
+    if (go > 90 && Math.random() < dt * 26) bit(q.x + rnd(-9, 9), q.y - rnd(2, 22), rnd(-14, 14), rnd(-8, 20), rnd(.4, .9), MIST[Math.random() * 3 | 0], 2, 0, 'spark'); q.lamp[0] = q.x; q.lamp[1] = q.y - 32; q.lamp[5].size = Math.min(1, q.t * 2)
+    if (me && two.on) { const t = performance.now(), k = q.home ? 'home' : `${Math.round(q.x)},${Math.round(q.y)}`; if (k !== q.told && t - q.toldAt > 110 || t - q.toldAt > 1500) { q.told = k; q.toldAt = t; two.send(q.home ? { k: 'fly' } : { k: 'fly', x: Math.round(q.x), y: Math.round(q.y) }) } }
+  })
+  pings.forEach((q, i) => { if (q && (q.t += dt) > 3) pings[i] = null }); ghostPad()
+}
+/** show a spot to the other one: rings, and an arrow that stays for a moment. Off their screen, the arrow waits at the edge */
+function point(i, x, y) {
+  const q = ghosts[i], me = mine(i); if (!q || pings[i]?.t < .3) return; pings[i] = { x, y, t: 0 }; q.wave = .9; if (Math.abs(x - q.x) > 6) q.d = x > q.x ? 'R' : 'L'; pluck(19, 0, .15); pluck(24, .09, .15)
+  if (me && two.on) two.send({ k: 'point', x: Math.round(x), y: Math.round(y) }); if (me) learned('ghost'); else buzz([12, 40, 12])
+}
+const ghostUnder = () => cur.scene ? -1 : two.on ? ghosts[two.me] ? two.me : -1 : ghosts.findIndex(Boolean)
+PIX.m = OWN[0]; const ARROW = ['w', 'm', 'y'].map(c => tiny(['..kkkkk..', '..kwcck..', '..kwcck..', 'kkkwcckkk', '.kwcccck.', '..kwcck..', '...kck...', '....k....'].map(r => r.replace(/c/g, c))).R) // white, Fox, Otter
+const arrow = (x, y, turn = 0, pic = ARROW[0]) => { g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(turn * Math.PI / 2); g.drawImage(pic, -9, -16, 18, 16); g.restore() } // its tip is at x, y
+function drawGhosts() {
+  ghosts.forEach((q, i) => { if (!q) return; const pic = spirit(i ? 'otter' : 'fox', q.f), X = Math.round(clamp(q.x - cam.x, 20, VW - 20)) - 46, Y = Math.round(clamp(q.y - cam.y, 116, VH - 2) + (calm ? 0 : Math.sin(q.t * 2.6) * 3)) - 76, a = clamp(q.t / .5, 0, 1); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (.34 + (calm ? 0 : .06 * Math.sin(q.t * 3))); g.drawImage(MOON, X + 46 - 44, Y + 42 - 44, 88, 88); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a * .95
+    for (let r = 14; r < 76; r += 2) { const u = clamp((r - 46) / 30, 0, 1); g.drawImage(pic, 0, r, 92, 2, X + Math.round(((calm ? 0 : Math.sin(q.t * 6 - r * .2) * 4) - clamp(q.vx * .06, -14, 14)) * u * u), Y + r, 92, 2) } })
+  pings.forEach((q, i) => { if (!q) return; const x = q.x - cam.x, y = q.y - cam.y, X = clamp(x, 16, VW - 16), Y = clamp(y, 74, VH - 18), off = Math.abs(x - X) > 14 || Math.abs(y - Y) > 14, turn = !off ? 0 : Math.abs(x - X) > Math.abs(y - Y) ? x > X ? 3 : 1 : y > Y ? 0 : 2; g.globalAlpha = clamp((3 - q.t) * 3, 0, 1)
+    if (!off) for (const s of calm ? [.45] : [q.t, q.t - .28, q.t - 1.2, q.t - 1.48]) { if (s < 0 || s > 1) continue; const R = 5 + (1 - (1 - s) ** 3) * 29, a = g.globalAlpha; for (const [w, c] of [[4, '#1a1424'], [2, OWN[i]]]) { g.fillStyle = c; g.globalAlpha = a * (calm ? 1 : 1 - s ** 3) * (w > 2 ? .7 : 1); for (let k = 0; k < 72; k++) g.fillRect(Math.round((X + Math.cos(k / 72 * 6.283) * R) / 2) * 2 - w / 2, Math.round((Y + Math.sin(k / 72 * 6.283) * R) / 2) * 2 - w / 2, w, w) } g.globalAlpha = a }
+    const hop = calm ? 0 : Math.abs(Math.sin(q.t * 5)) * 7, [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][turn]; arrow(X + dx * (off ? hop - 8 : hop + 8), Y + dy * (off ? hop - 8 : hop + 8), turn, ARROW[i + 1]) }); g.globalAlpha = 1
+}
+// a ghost's buttons: Hold becomes down, and Pull becomes a pointing hand. Made from the marks and faces of the drawn ones
+function mixed(skin, m, flip) { const c = mk(120, 58), x = c.getContext('2d'), low = mk(26, 26), y = low.getContext('2d'); if (flip) { y.translate(0, 26); y.scale(1, -1) } y.drawImage(m, 0, 0); const dim = mk(26, 26), z = dim.getContext('2d'); z.drawImage(low, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#14223a'; z.fillRect(0, 0, 26, 26)
+  x.drawImage(SKIN[skin], 0, 0); for (const f of [0, 1]) { x.drawImage(SKIN[skin], f * 60 + 14, 0, 1, 58, f * 60 + 15, 0, 30, 58); x.globalAlpha = .45; x.drawImage(dim, f * 60 + 17, 15 + f * 5); x.globalAlpha = 1; x.drawImage(low, f * 60 + 17, 13 + f * 5) } return c }
+let padIs = ''; function ghostPad() { const is = ghosts[input.me] ? 'ghost' : 'body'; if (is === padIs) return; padIs = is; for (const [act, art, name] of is === 'ghost' ? [['hold', FACE.down, 'Fly down'], ['pull', FACE.point, 'Point']] : [['hold', PADS.hold, 'Hold'], ['pull', PADS.pull, 'Pull']]) { const b = $(`.key[data-act=${act}]`); b.style.backgroundImage = `url(${art.toDataURL?.() ?? art})`; b.setAttribute('aria-label', name) } }
+const FACE = {}
+
+// ---- wooden signs that teach a move at the moment you first need it, and never again once you've done it
+const LESSON = { hold: ['hold', 'HOLD', 'be the anchor'], pull: ['pull', 'PULL', 'bring them up'], swing: ['left', 'SWING', 'left, then right'], launch: ['jump', 'JUMP', 'let go and fly'], grab: ['hold', 'HOLD', 'grab it in the air'], ghost: ['point', 'POINT', 'tap to show a spot'] }
+const KEYCAP = { hold: 'S↓', pull: 'E.', left: 'A←', right: 'D→', jump: 'W↑', point: 'E.' }, noPad = matchMedia('(hover:hover) and (pointer:fine)'), knows = (() => { try { return JSON.parse(store('climb-knows')) || {} } catch { return {} } })()
+const sign = { id: '', i: 0, t: 0, out: 0, next: '', nextT: 0, gone: 0, miss: 0, rest: {}, times: {}, pic: null, key: '' }, feel = [0, 1].map(() => ({ hung: 0, reel: 0, peak: 0, lock: 0, held: 0, grip: 0, let: 0 }))
+function learned(id) { if (knows[id]) return; knows[id] = 1; keep('climb-knows', JSON.stringify(knows)); if (sign.id !== id || sign.out) return; sign.out = .001; const y = signY() + 36; shine(VW / 2 + cam.x, y + cam.y, 18, ['#ffd870', '#fff6dc', '#7df0c0']); for (const [n, k] of [12, 16, 19, 24].entries()) pluck(k, n * .07, .12) }
+/** how far it is from this climber to the edge of a deep drop, up to 58 pixels */
+function brink(p) { for (let d = 10; d < 60; d += 8) for (const s of [1, -1]) if ([-10, 6, 30, 54, 78].every(y => !cur.G.at(p.x + s * d, p.y + y))) return d; return 99 }
+/** what would help right now: a lesson, and the climber who needs it. Hold comes first, then Pull, Swing and Jump */
+const fresh = id => !knows[id] && !(sign.rest[id] > now) && (sign.times[id] ?? 0) < 5
+function need() {
+  const P = S.p, G = cur.G; for (const i of [0, 1]) if (ghosts[i] && ghosts[i].t > 1.4 && mine(i) && fresh('ghost')) return ['ghost', i]
+  for (const i of [0, 1]) { const p = P[i], o = P[1 - i], f = feel[i]; if (p.dead || p.hold !== 1 || f.hung < .7) continue; if (fresh('pull')) { if (f.hung > 1 && mine(i)) return ['pull', i] } else if (o.dead) continue; else if (fresh('swing') && mine(1 - i)) return ['swing', 1 - i]; else if (fresh('launch') && f.peak > 215 && mine(i)) return ['launch', i] }
+  if (P.some(p => p.dead) || done) return null
+  if (fresh('hold') && P.every(p => p.on && !p.hold)) { const [a, b] = P.map(brink), i = a > b ? 0 : 1; if ((Math.min(a, b) < 60 || now < sign.miss) && mine(i)) return ['hold', i] } // at a deep edge, or after one of you just dragged the other down
+  if (fresh('grab')) for (const i of [0, 1]) { const p = P[i]; if (!p.hold && mine(i) && (G.rings.some(r => (r.who < 0 || r.who === i) && Math.abs(r.x - p.x) < 60 && p.y - r.y > 40 && p.y - r.y < 140) || G.knots.some(k => Math.abs(k.x - p.x) < 60 && p.y - k.y - k.r > 40 && p.y - k.y - k.r < 140) || [-24, 0, 24].some(d => G.net(p.x + d, p.y - 60)))) return ['grab', i] }
+  return null
+}
+function teach(dt) {
+  if (cur.scene || !dt) { sign.id = ''; lit(''); return }
+  S.p.forEach((p, i) => { const o = S.p[1 - i], f = feel[i], hung = !!p.hold && PX.hangs(cur.G, S, 1 - i), was = f.hung > 0 // watch what your hands already know
+    if (p.dead) { Object.assign(f, { hung: 0, reel: 0, peak: 0, held: 0 }); return }
+    if (hung) { f.hung += dt; f.held = p.hold; f.let = 0; if (f.lock && S.lock && S.lock < f.lock) f.reel += f.lock - S.lock; f.lock = S.lock || PX.FEEL.rope; f.peak = Math.max(f.peak - dt * 90, Math.hypot(o.vx, o.vy)); if (f.hung > .5 && p.hold === 1 && mine(i)) learned('hold'); if (f.reel > T && mine(i)) learned('pull'); if (f.hung > .4 && Math.abs(o.vx) > 240 && !o.dead && mine(1 - i)) learned('swing') }
+    else { if (was && f.held === 1 && !p.hold && !p.on && p.vy < -200 && mine(i)) learned('launch'); f.let += dt; if (f.let > .12 || !was) Object.assign(f, { hung: 0, reel: 0, peak: 0, lock: 0 }) }
+    if (p.on && !p.hold && !o.on && !o.hold && o.y > p.y + 40 && PX.gap(cur.G, S) > PX.FEEL.rope - 4) sign.miss = now + 12
+    if (p.hold > 1) { if ((f.grip += dt) > .3 && mine(i)) learned('grab') } else f.grip = 0 })
+  const w = paused ? null : need(), id = w?.[0] ?? ''; if (id && id !== sign.next) { sign.next = id; sign.nextT = 0 } sign.nextT = id ? sign.nextT + dt : Math.max(0, sign.nextT - dt / 2) // a moment's jump doesn't start the wait again
+  if (sign.id) { sign.t += dt; sign.gone = id === sign.id ? 0 : sign.gone + dt; if (sign.out) { if ((sign.out += dt) > .5) sign.id = '' } else if (sayT > 0 && sign.t > .3 || offerT > 0 || callT > 0 && short()) sign.out = .001; else { const old = sign.t > 14; if (old || sign.gone > 1 && sign.t > 2) { sign.out = .001; sign.rest[sign.id] = now + (old ? 25 : 10); sign.times[sign.id] = (sign.times[sign.id] ?? 0) + (old ? 1 : .5) } } } // it leaves you in peace for a while
+  if (!sign.id && id && sign.nextT > (id === 'launch' ? .25 : .7) && sayT <= 0 && offerT <= 0) { Object.assign(sign, { id, i: w[1], t: 0, out: 0, gone: 0 }); sign.pic = signPic(id, w[1]); sfx('boop') }
+  lit(sign.id && !sign.out && (two.on || input.me === sign.i) ? LESSON[sign.id][0] : '')
+}
+/** make the real button under your thumb glow too */
+function lit(k) { if (k === sign.key) return; sign.key = k; const on = k === 'left' ? ['left', 'right'] : k === 'point' ? ['pull'] : [k]; for (const b of document.querySelectorAll('.key[data-act]')) b.classList.toggle('teach', on.includes(b.dataset.act)) }
+function face(k, i) { // the button on the sign: the real one, or a key when there are no touch buttons
+  if (!noPad.matches) return FACE[k]; const id = `key-${k}${two.on ? 0 : i}`, skin = { right: 'left', point: 'pull' }[k] ?? k; if (FACE[id]) return FACE[id]; const w = ink([...KEYCAP[k]][two.on ? 0 : i], 25), c = mk(26, 26); burn(c.getContext('2d'), w, Math.round(13 - w.w / 2), Math.round(12 - w.h / 2), '', '#fffbee'); return FACE[id] = mixed(skin, c)
+}
+/** two broad boards nailed together, in the colours of the drawn planks */
+function broad(w, h) {
+  const c = mk(w, h), x = c.getContext('2d'), box = (col, ...r) => { x.fillStyle = col; x.fillRect(...r) }, cut = h * .53 | 0
+  for (const [y, k, l, r] of [[2, cut - 2, 0, w - 3], [cut - 1, h - cut + 1, 2, w]]) { box('#1f1527', l + 1, y, r - l - 2, k); box('#1f1527', l, y + 1, r - l, k - 2); box('#e0b078', l + 1, y + 1, r - l - 2, k - 6); box('#f0c890', l + 1, y + 1, r - l - 2, 1); box('#a16746', l + 1, y + k - 5, r - l - 2, 4)
+    for (let i = 0; i < 26; i++) { const n = 4 + spot(i, y, 5) * 11 | 0, X = l + 4 + spot(i, y, 1) * (r - l - 12 - n) | 0, Y = y + 3 + spot(i, y, 2) * (k - 11) | 0; box('#c9935f', X, Y, n, 1); if (i % 3 === 0) box('#c9935f', X + 2, Y + 1, n - 4, 1) } for (const X of [r - 8, l + 5]) for (const Y of [y + 5, y + k - 11]) { box('#586076', X, Y, 2, 2); box('#a8b0c4', X, Y, 1, 1) } }
+  box('#5d3736', 3, h - 3, w - 4, 2); for (const X of [13, w - 18]) { box('#1f1527', X - 1, 0, 7, 7); box('#f3dda9', X, 1, 5, 5); box('#be9c68', X, 4, 5, 2) } return c
+}
+const signY = () => short() ? 6 : 64
+function signPic(id, i) { const [, big, small] = LESSON[id], a = ink(big, 23), b = ink(two.on || id === 'ghost' ? small : `${NAME[i]}: ${small}`, 13), w = Math.max(a.w, b.w), c = broad(w + 96, 70), x = c.getContext('2d'); burn(x, a, 79, 11); burn(x, b, 79, 46 - (b.h >> 1), ''); return c }
+function drawSign() {
+  if (!sign.id) return; const c = sign.pic, w = c.width, h = c.height, t = sign.t, o = sign.out, X = Math.round((VW - w) / 2), Y = signY(), y = Math.round(calm ? Y : o ? Y - (Y + h + 8) * Math.min(1, o / .32) ** 2 : Y - (Y + h + 8) * Math.exp(-7 * t) * Math.cos(9 * t)); if (calm) g.globalAlpha = o ? clamp(1 - o * 4, 0, 1) : clamp(t * 5, 0, 1)
+  g.fillStyle = 'rgba(255,255,255,.5)'; for (const q of [15, w - 16]) g.fillRect(X + q, 0, 1, Math.max(0, y + 1)); g.drawImage(c, X, y)
+  const k = LESSON[sign.id][0], beat = t % (k === 'jump' || k === 'point' ? .9 : k === 'left' ? 1.4 : 2), down = !calm && (k === 'jump' || k === 'point' ? beat < .25 : k === 'left' ? beat % .7 < .45 : beat < 1.45); g.drawImage(face(k === 'left' && beat >= .7 ? 'right' : k, sign.i), down ? 60 : 0, 0, 60, 58, X + 12, y + 5, 60, 58)
+  if (sign.id !== 'ghost' && !o) { const m = duo[sign.i]; arrow(m.x + m.ox - cam.x, m.y + m.oy - cam.y - 64 - (calm ? 0 : Math.abs(Math.sin(t * 4)) * 6)) } g.globalAlpha = 1
+}
 
 // ---- stuck? After a few falls or a few minutes on one stretch, a quiet way past it. Online it takes both of you
 let offerT = 0, offerIs = '', stuckWas = 0
@@ -194,6 +303,43 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && !cur?.scene && !$(
 /** a quiet notice over the glass while the game stands still */
 function held(text, sub = '') { $('#held').classList.toggle('on', !!text); if (text) { $('#held b').textContent = text; $('#held small').textContent = sub } }
 $('#s-same').onclick = () => menu(true); $('#s-two').onclick = () => two.enter(store('climb-room') ?? '')
+
+// ---- a postcard from the summit: the scene as it is right now, on paper, with the level's name, the falls, the rescues and today's date
+const PAPER = ['#fbf3df', '#e9dcbc', '#c9b48c'], PENCIL = '#3b2a3a', card = { name: '', falls: 0, saves: 0, blob: null, url: '' }
+function sceneCard(w, h) { // the summit without its boards, at any size
+  const b = cur, keep = [VW, VH, cam.x, cam.y, scene, g, light, good, b.things, b.over, veil]; VW = w; VH = h; cam.x = 13.4 * T - w / 2; cam.y = b.Y(36) - h + 54; scene = mk(w, h); g = scene.getContext('2d'); light = mk(w / 4 + 2, h / 4 + 2); good = 0; b.things = b.things.filter(o => o.n !== 'board'); b.over = null
+  draw(now); const c = scene; [VW, VH, cam.x, cam.y, scene, g, light, good, b.things, b.over, veil] = keep; return c
+}
+function postcard({ name, falls, saves }, day = new Date()) {
+  const W = 360, H = 450, m = 14, pw = W - 2 * m, ph = 318, a = mk(W, H), x = a.getContext('2d'), n = (k, one, many) => `${k || 'No'} ${k === 1 ? one : many}`, write = (text, px, X, Y, most, c = PENCIL) => { let k = ink(text, px); while (k.w > most && px > 9) k = ink(text, --px); burn(x, k, X, Y, '', c); return k }
+  x.fillStyle = PAPER[0]; x.fillRect(0, 0, W, H); x.fillStyle = PAPER[1]; for (let i = 0; i < 700; i++) x.fillRect(spot(i, 1, 3) * W | 0, spot(i, 2, 4) * H | 0, 1 + (i & 1), 1); x.fillStyle = PAPER[2]; for (const q of [[0, 0, W, 2], [0, H - 2, W, 2], [0, 0, 2, H], [W - 2, 0, 2, H]]) x.fillRect(...q)
+  x.fillStyle = PENCIL; x.fillRect(m - 2, m - 2, pw + 4, ph + 4); x.drawImage(sceneCard(pw, ph), m, m)
+  let px = 23, b = board(name.toUpperCase(), px); while (b.width * 2 > pw - 24 && px > 9) b = board(name.toUpperCase(), --px); const bx = Math.round(W / 2 - b.width), by = m + 26; x.fillStyle = 'rgba(255,255,255,.6)'; for (const q of [12, b.width * 2 - 13]) x.fillRect(bx + q, m, 1, 30); x.imageSmoothingEnabled = false; x.drawImage(b, bx, by, b.width * 2, b.height * 2)
+  const y = m + ph + 16; write(`${n(falls, 'fall', 'falls')}, ${n(saves, 'rescue', 'rescues')}`.replace(', N', ', n'), 21, m + 4, y, 226); write('on one rope', 16, m + 4, y + 29, 220, '#7a5a6a'); write(day.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }), 18, m + 4, y + 53, 236, PENCIL)
+  const sx = W - m - 66, sy = m + ph + 12, sw = 62, sh = 76; x.fillStyle = PAPER[2]; x.fillRect(sx + 2, sy + 2, sw, sh); x.fillStyle = '#fffdf4'; x.fillRect(sx, sy, sw, sh); x.fillStyle = PAPER[0]; for (let i = 0; i < sw; i += 6) { x.fillRect(sx + i + 1, sy, 3, 2); x.fillRect(sx + i + 1, sy + sh - 2, 3, 2) } for (let i = 2; i < sh; i += 6) { x.fillRect(sx, sy + i + 1, 2, 3); x.fillRect(sx + sw - 2, sy + i + 1, 2, 3) } // a stamp, with its little teeth
+  x.drawImage(IMG.sky, 120, 700, sw - 12, sh - 12, sx + 6, sy + 6, sw - 12, sh - 12); for (const [who, dx] of [['fox', -11], ['otter', 13]]) { const r = ANIM.at[`idle_${dx < 0 ? 'R' : 'L'}_0`]; x.save(); x.beginPath(); x.rect(sx + 6, sy + 6, sw - 12, sh - 12); x.clip(); x.drawImage(IMG[who], r[0], r[1], 92, 96, sx + sw / 2 + dx - 46, sy + sh - 6 - (who === 'fox' ? 62 : 60) - 12 + 0, 92, 96); x.restore() }
+  x.fillStyle = 'rgba(59,42,58,.62)'; const cx = sx - 15, cy = sy + 24; for (const R of [21, 17]) for (let k = 0; k < 120; k++) x.fillRect(Math.round(cx + Math.cos(k / 120 * 6.283) * R), Math.round(cy + Math.sin(k / 120 * 6.283) * R), 1, 1); for (let l = 0; l < 4; l++) for (let k = 0; k < 46; k++) x.fillRect(cx + 21 + k, Math.round(cy - 9 + l * 6 + Math.sin(k * .32) * 1.6), 1, 1); burn(x, ink('TOP', 13), cx - 12, cy - 5, '', 'rgba(59,42,58,.62)') // and a postmark
+  const big = mk(W * 3, H * 3), z = big.getContext('2d'); z.imageSmoothingEnabled = false; z.drawImage(a, 0, 0, W * 3, H * 3); return big
+}
+async function showCard() {
+  const c = postcard(card); card.blob = await new Promise(ok => c.toBlob(ok, 'image/png')); URL.revokeObjectURL(card.url); $('#card img').src = card.url = URL.createObjectURL(card.blob); $('#card img').alt = `A postcard from ${card.name}`; if (cur.scene?.k !== 'summit') return
+  label($('#c-save'), canSend() ? 'Send or save' : 'Save it', '', 'hold'); label($('#c-close'), 'Back', '', 'left'); $('#card').classList.add('on'); fitWide(); sfx('leaves'); punch = .6
+}
+const cardFile = () => new File([card.blob], `${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'climb'}-postcard.png`, { type: 'image/png' }), canSend = () => { try { return matchMedia('(any-pointer:coarse)').matches && !!navigator.canShare?.({ files: [cardFile()] }) } catch { return false } }
+async function sendCard() {
+  if (canSend()) try { await navigator.share({ files: [cardFile()] }); return } catch (e) { if (e.name === 'AbortError') return }
+  const a = document.createElement('a'); a.href = card.url; a.download = cardFile().name; document.body.append(a); a.click(); a.remove(); $('#card p').textContent = 'Saved. Not there? Press and hold the picture.'; $('#card p').className = 'done'
+}
+$('#c-save').onclick = sendCard; $('#c-close').onclick = () => { $('#card').classList.remove('on') }
+
+// ---- keep the screen on while you climb or wait in a room. The phone takes this back whenever you look away, and may want a touch before it says yes
+let lamp_ = null, asking = false, touched = performance.now()
+const wantsLight = () => !document.hidden && !!cur && (!!two.code || !cur.scene && !stop) && (performance.now() - touched < 15 * 6e4 || input.pads.size > 0)
+async function awake() {
+  if (!navigator.wakeLock || asking) return; if (!wantsLight()) { const l = lamp_; lamp_ = null; return l?.release().catch(() => {}) } if (lamp_) return
+  asking = true; try { const l = await navigator.wakeLock.request('screen'); lamp_ = l; l.addEventListener('release', () => { if (lamp_ === l) lamp_ = null }) } catch {} asking = false
+}
+setInterval(awake, 4000); document.addEventListener('visibilitychange', awake); for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { touched = performance.now(); if (e !== 'pointerdown') awake() }, true)
 
 // ---- two phones. online/link.mjs keeps this phone a little ahead of the room. This part connects them and shows what the room says
 const { Link } = LIB2.link, { isCode, CODE, toBits } = LIB2.match
@@ -243,6 +389,8 @@ const two = {
     t(m) { if (this.on) this.link.news(m, performance.now()) },
     count(m) { this.goT = m.t },
     say(m) { if (this.on && CALLS[m.s]) shout(1 - this.me, m.s) },
+    fly(m) { const q = this.on && ghosts[1 - this.me]; if (q) { q.home = m.x === undefined; q.to = q.home ? null : { x: m.x, y: m.y } } },
+    point(m) { if (this.on) point(1 - this.me, m.x, m.y) },
     end(m) { if (!this.on) return; this.on = false; this.link.live = false; goSummit(level, m) }
   },
   seats(m) { const old = this.here; this.here = m.here; this.saved = m.saved; this.name = m.name; this.climbing = m.climbing; { const a = m.asks ?? [false, false]; if (a.join() !== this.asks.join()) { this.asks = a; offerT = a[0] || a[1] ? 15 : 0; if (a[1 - this.me]) { sfx('boop'); buzz([20, 50, 20]) } } } if (cur.scene?.k === 'room' && this.joined) { if (!this.seatsWere) { if (m.here[1 - this.me]) dropIn(1 - this.me) } else m.here.forEach((h, i) => { if (h && !old[i] && i !== this.me) dropIn(i) }); this.seatsWere = 1 } },
@@ -296,5 +444,5 @@ addEventListener('online', () => { if (two.joined && !two.ws) two.connect() }); 
 function fitPads() { const d = Math.min(3, devicePixelRatio || 1), room = Math.min(innerWidth, 460), want = clamp((room - 44) / 4, 60, 104), k = Math.max(1, Math.floor(want * d / 60)) / d; document.documentElement.style.setProperty('--k', k); document.documentElement.style.setProperty('--kw', Math.max(1, Math.round(1.4 * d)) / d); document.documentElement.style.setProperty('--ks', Math.max(1, Math.round(d)) / d); fitWide() }
 for (const el of document.querySelectorAll('.key')) el.style.backgroundImage = `url(${PADS[el.dataset.act ?? el.id]})`
 addEventListener('resize', fitPads); new ResizeObserver(() => { size(); placeWords(); if (cur) { if (cur.scene) [cam.x, cam.y] = sceneAt(); bound(); draw(now); show() } }).observe($('#glass'))
-Promise.all([ready, skins, fonts]).then(() => { size(); who(); fitPads(); world_(store('climb-word') ?? ''); const code = location.hash.slice(1).toUpperCase(); if (isCode(code)) two.enter(code); else goStart(); $('#wait').remove(); requestAnimationFrame(loop) })
-self.game = { S: () => S, cur: () => cur, input, open: i => { open_(MAPS[i]); screen('climb') }, back, two, call, tale: () => taleNow(), summit: goSummit, voice, run: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt) }, time: n => { const t = performance.now(); for (let i = 0; i < n; i++) frame(1 / 60); return (performance.now() - t) / n }, pose: () => duo.map(m => [m.k, m.x, m.y]), cam } // for tests
+Promise.all([ready, skins, fonts]).then(() => { Object.assign(FACE, SKIN, { down: mixed('hold', stamp('jump'), true), point: mixed('pull', stamp('hold')) }); size(); who(); fitPads(); world_(store('climb-word') ?? ''); const code = location.hash.slice(1).toUpperCase(); if (isCode(code)) two.enter(code); else goStart(); $('#wait').remove(); requestAnimationFrame(loop) })
+self.game = { S: () => S, need: () => need(), feel, ghosts, pings, sign, knows, postcard, teachNow: (id, i) => { delete knows[id]; Object.assign(sign, { id, i, t: 0, out: 0, gone: -9, pic: signPic(id, i) }) }, awake: () => !!lamp_, cur: () => cur, input, open: i => { open_(MAPS[i]); screen('climb') }, back, two, call, tale: () => taleNow(), summit: goSummit, voice, run: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt) }, time: n => { const t = performance.now(); for (let i = 0; i < n; i++) frame(1 / 60); return (performance.now() - t) / n }, pose: () => duo.map(m => [m.k, m.x, m.y]), cam } // for tests

@@ -48,9 +48,20 @@ export class Room extends DurableObject {
   }
 }
 
+/** the page, with this site's own address filled in for the picture under a shared link: messaging apps want it in full, and the repo doesn't know the address. Only the start of the page is read, the rest goes straight through */
+async function page(req, env, home) {
+  const res = await env.ASSETS.fetch(req); if (!res.body || !res.headers.get('Content-Type')?.includes('html')) return res
+  const from = res.body.getReader({ mode: 'byob' }), head = await from.readAtLeast(4096, new Uint8Array(16384)); from.releaseLock()
+  const { readable, writable } = new TransformStream(), to = writable.getWriter(), headers = new Headers(res.headers); headers.delete('Content-Length')
+  const text = Array.from(head.value ?? [], c => String.fromCharCode(c)).join('').replace('content="share.png"', `content="${home}/share.png"`), done = head.done // bytes in, the same bytes out
+  const send = async () => { await to.write(Uint8Array.from(text, c => c.charCodeAt(0))); if (done) return to.close(); to.releaseLock(); await res.body.pipeTo(writable) }
+  send().catch(() => {}); return new Response(readable, { status: res.status, headers })
+}
+
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url), code = url.pathname.match(/^\/room\/(\w+)$/)?.[1] ?? '', from = req.headers.get('Origin')
+    const url = new URL(req.url); if (url.pathname === '/') return page(req, env, url.origin).catch(() => env.ASSETS.fetch(req)) // whatever happens, you get the game
+    const code = url.pathname.match(/^\/room\/(\w+)$/)?.[1] ?? '', from = req.headers.get('Origin')
     if (!isCode(code) || req.headers.get('Upgrade') !== 'websocket') return new Response('Nothing here', { status: 404 })
     if (from && URL.parse(from)?.host !== url.host) return new Response('Open the game from its own address', { status: 403 })
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req)

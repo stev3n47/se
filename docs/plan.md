@@ -168,7 +168,7 @@ Tell your assistant to use exactly **Phaser 4.3.0**, released 10 December 2026 (
 
 **Falling too far kills, and the other one drags the body.** A fall of more than 11 tiles kills. Each of you is judged by your own fall, so a big enough drop takes you both out and you restart at the last campfire. If only one of you dies, the body stays on the rope, limp, and the survivor has to get it to the end. The rules are in [`physics.md`](physics.md#falling-too-far), and they're already in the physics file.
 
-**The dead player still needs something to do.** Dragging a body through a whole level can take many minutes, and one of you would only be watching. So give them the small ghost that floats up when they die. They can fly it around the screen, point at things and use the quick signals, but never touch anything. That's a suggestion, so try it before you keep it. The other fix is a setting that wakes the body at the next campfire. It's off unless you turn it on.
+**The dead player still needs something to do.** Dragging a body through a whole level can take many minutes, and one of you would only be watching. So give them the small ghost that floats up when they die. They can fly it around the screen, point at things and use the quick signals, but never touch anything. *Built:* they fly with the same buttons or a finger, and point by tapping. That's a suggestion, so try it before you keep it. The other fix is a setting that wakes the body at the next campfire. It's off unless you turn it on.
 
 **It uses no physics library.** Their standard rope joints limit the straight-line distance between two bodies, so bending around ledges would need custom code anyway. Ours passes behind rock, which is what the footage of theirs shows. A switch in the file makes it bend instead. No source found explains how Bread & Fred's own rope works.
 
@@ -205,7 +205,7 @@ Spelunky's creator advises getting a game playable from start to finish before p
 **Phase 4: Dress it up.** Swap the plain blocks for the sea stack art and add sounds and music. Apply the rest of the design section, then play it back in slow motion and look again the next day, which is when flaws show.
 *Go* if it plays as well as the plain version. *Stop* adding detail if it hides ledges or the rope.
 
-**Phase 5: Personal layer.** Add notes, photos, jokes, and a summit scene with a tally of falls and rescues. *The summit and its tally are built. Notes, photos and jokes are still to come.*
+**Phase 5: Personal layer.** Add notes, photos, jokes, and a summit scene with a tally of falls and rescues. *The summit, its tally and a postcard to save are built. Notes, photos and jokes are still to come.*
 *Go* if nothing private opens without the room password. *Stop* and move it if anything does.
 
 **Phase 6: Polish and grow.** Add effects, then the next level from [`levels.md`](levels.md), one at a time. Seeded worlds, jobs and runs are in [`more-worlds.md`](more-worlds.md), and [`premium.md`](premium.md) is the standard every level has to meet.
