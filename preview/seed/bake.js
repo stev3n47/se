@@ -5,7 +5,7 @@ const thing = (n, x, y, f) => { const k = n.includes('hanging') ? [0, -1, 1] : B
 const HAND = [[1, 3, 5, 4, .85], [1, 0, 1, 3, .85], [3, -1, 1, 4, .85], [5, 0, 1, 3, .85], [-1, 3, 2, 2, .85], [-2, -2, 10, 10, .10]]
 function bake(lv) {
   const { rows, set } = lv, H = rows.length, W = rows[0].length, look = LOOK[set.land], at = (x, y) => x < 0 || x >= W || y < 0 ? '#' : y >= H ? (rows[0][x] === '#' ? '#' : '.') : rows[H - 1 - y][x], rock = (x, y) => at(x, y) === '#'
-  const c = mk(W * T, H * T), x2 = c.getContext('2d'), Y = h => (H - h) * T, ground = IMG[look.dir ? look.dir + '/ground' : 'ground'], inside = IMG[look.dir ? look.dir + '/inside' : 'inside'], b = { c, W, H, Y, at, rock, lights: [], things: [], fires: [], birds: [], vines: [], lines: [], set, look, land: set.land }
+  const c = mk(W * T, H * T), x2 = c.getContext('2d'), Y = h => (H - h) * T, ground = IMG[look.dir ? look.dir + '/ground' : 'ground'], inside = IMG[look.dir ? look.dir + '/inside' : 'inside'], b = { c, W, H, Y, at, rock, lights: [], things: [], fires: [], birds: [], vines: [], lines: [], bottles: [], set, look, land: set.land }
   const rope = mk(8, 4), rx = rope.getContext('2d'); rx.fillStyle = '#1a1424'; rx.fillRect(0, 0, 5, 4); rx.fillStyle = '#a88458'; rx.fillRect(1, 0, 3, 4); rx.fillStyle = '#f0d9a2'; rx.fillRect(1, 1, 2, 1)
   const find = k => { const o = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (k.includes(at(x, y))) o.push([x, y, at(x, y)]); return o }
   // beams: short planks hung on threads from whatever is above, like everything else in a toy theatre
@@ -26,7 +26,7 @@ function bake(lv) {
   for (const [n, x, h, f] of set.hang ?? []) { const o = thing(n, x * T + 12, Y(h) + 5, f || 0); b.things.push(o); if (/lantern/.test(n)) b.lights.push([x * T + 12, Y(h) + 26, 92, n.includes('paper') ? WARM : GOLD, 1, o]) }
   for (const [x, y, k] of find('O12')) b.things.push(thing(k === 'O' ? 'props/mooring_ring' : k === '1' ? 'props/ring_one' : 'props/ring_two', x * T + 12, Y(y) + 4, k === '1' ? 2 : 0))
   for (const [x, y] of find('CF')) { const o = { x: x * T + 12, y: Y(y) + 1, lit: 0, size: 0, v: 0, f: x * 3 }; b.fires.push(o); b.lights.push([x * T + 12, Y(y) - 18, 176, WARM, 1, o]) }
-  for (const [x, y] of find('M')) { b.things.push(thing('props/bottle_spin', x * T + 12, Y(y) - 3, x)); b.lights.push([x * T + 12, Y(y) - 14, 40, COOL, .5]) }
+  for (const [x, y] of find('M')) { const o = thing('props/bottle_spin', x * T + 12, Y(y) - 3, x); o.size = 1; b.bottles.push(o); b.things.push(o); b.lights.push([x * T + 12, Y(y) - 14, 40, COOL, .5, o]) }
   b.pools = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === '~' && at(x, y + 1) !== '~' && at(x - 1, y) !== '~') { let e = x; while (at(e + 1, y) === '~') e++; let lo = y; while (at(x, lo - 1) === '~') lo--; b.pools.push([x, e, y, lo]) }
   // ---- planting: small growth on top, trailing growth underneath, and lines strung between
   const busy = new Set([...set.props, ...(set.hang ?? [])].map(([, x, h]) => x + ',' + h)); for (const [x, y] of find('ABCFMNO12IZ+')) for (const q of [-1, 0, 1]) busy.add(x + q + ',' + y)

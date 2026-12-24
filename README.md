@@ -14,6 +14,8 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 
 <img src="docs/ghost.png" width="760" alt="A wooden sign that teaches Hold, the ghost of a dead climber pointing at a ledge, the ghost cheering, and a postcard from the summit with the falls, the rescues and the date">
 
+<img src="docs/notes.png" width="760" alt="A letter from a bottle open over the climb, the page where you write one, the list of climbs with a stamp on a finished one, and the kept postcards">
+
 ## What's here
 
 | Folder | Contents |
@@ -56,7 +58,11 @@ Put the game online with the steps in [`online/README.md`](online/README.md), th
 - **Quick signals:** the speech button says "I'll anchor", "You anchor", "Sorry" or a cheer over your climber's head. Holding down **3, 2, 1** opens the same choices, for when your other thumb is on Hold.
 - **A dead climber goes on as a ghost.** It flies, points at a spot and uses the quick signals, but it can't touch or change anything. Tap or drag on the picture, or use the same buttons. Try it before you keep it.
 - **Wooden signs teach the moves** the first time you need one: Hold, Pull, swing, jump together, grab, and how a ghost points. Once you've done it, that sign never comes back on that phone.
-- **The summit makes a postcard** with the level's name, the falls, the rescues and the date, to send or save. It's made on the phone and never sent to the room.
+- **The summit makes a postcard** with the level's name, the falls, the rescues and the date, to send or save. It's made on the phone and never sent to the room. The phone keeps a list of finished climbs: each gets a stamp in the menu, and its postcard can be opened again.
+- **Bottles hold notes for each other.** Write one on the Room screen or under Pause, Notes. The next bottle either of you reaches opens it on both phones. If nobody left one, the bottle has a line of the game's own. Notes live in your room, or on the phone if you play on one screen. They are never in this repo.
+- **A small rope at the side** shows how far you've climbed, with a knot for every campfire and both your heads.
+- **The phone remembers the sound setting** and starts the sound again after a call. An iPhone on silent plays nothing, so the game says so when you turn the sound on.
+- **A phone with an old page says so.** When there is a newer version, the Start and Room screens show **Update the game**. It never asks in the middle of a climb.
 - **Four actions:** move, jump, hold, pull. Hold anchors on the ground, and in the air it grabs a ring, net, swing rope or, for 7 seconds, any rock wall. Pull takes in the rope to bring your partner up. Jump while holding is a launch.
 - **A fall of more than 11 tiles kills.** A big enough drop takes you both, and you restart at the last campfire. If only one of you dies, the body stays on the rope for the rest of the level and the survivor has to haul it to the end.
 - **Phones are held upright,** with a square view of about 390 x 390 pixels on top and the buttons below.

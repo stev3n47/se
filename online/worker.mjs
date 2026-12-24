@@ -4,12 +4,12 @@ import { DurableObject } from 'cloudflare:workers'
 import { Room as Game } from './room.mjs'
 import { isCode } from './match.mjs'
 
-const DAY = 86400e3, KEEP = 60 * DAY // a room nobody has opened for this long is deleted
+const DAY = 86400e3, KEEP = 60 * DAY, LONG = 400 * DAY // a room nobody has opened for this long is deleted. A room with notes in it stays much longer
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
-    this.socks = [null, null]; this.loop = 0; this.alarmAt = 0
+    this.socks = [null, null]; this.loop = 0; this.alarmAt = 0; this.stay = KEEP
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get('room')
       this.game = new Game({ now: Date.now(), send: (i, m) => { try { this.socks[i]?.send(JSON.stringify(m)) } catch {} }, save: d => this.save(d) }, saved)
@@ -17,9 +17,10 @@ export class Room extends DurableObject {
   }
   save(d) {
     this.ctx.storage.put('room', d)
-    if (Date.now() > this.alarmAt) { this.alarmAt = Date.now() + DAY; this.ctx.storage.setAlarm(Date.now() + KEEP) }
+    const stay = d.notes.length + d.book.length ? LONG : KEEP
+    if (Date.now() > this.alarmAt || stay !== this.stay) { this.alarmAt = Date.now() + DAY; this.stay = stay; this.ctx.storage.setAlarm(Date.now() + stay) }
   }
-  async alarm() { if (this.socks.some(Boolean)) { this.alarmAt = 0; return this.ctx.storage.setAlarm(Date.now() + KEEP) } await this.ctx.storage.deleteAll() }
+  async alarm() { if (this.socks.some(Boolean)) { this.alarmAt = 0; return this.ctx.storage.setAlarm(Date.now() + this.stay) } await this.ctx.storage.deleteAll() }
 
   async fetch() {
     const [theirs, ws] = Object.values(new WebSocketPair()); ws.accept(); let me = -1
@@ -50,7 +51,9 @@ export class Room extends DurableObject {
 
 /** the page, with this site's own address filled in for the picture under a shared link: messaging apps want it in full, and the repo doesn't know the address. Only the start of the page is read, the rest goes straight through */
 async function page(req, env, home) {
-  const res = await env.ASSETS.fetch(req); if (!res.body || !res.headers.get('Content-Type')?.includes('html')) return res
+  const got = await env.ASSETS.fetch(req), me = req.headers.get('Cookie')?.match(/(?:^|;\s*)climb=([0-9a-f]{32}\.[A-Z]{0,5})(?:;|$)/)?.[1]; let res = got
+  if (me) { res = new Response(got.body, got); res.headers.append('Set-Cookie', `climb=${me}; Path=/; Max-Age=34560000; SameSite=Strict${home.startsWith('https:') ? '; Secure' : ''}`); res.headers.set('Cache-Control', 'private, max-age=0, must-revalidate') } // Safari forgets what a page wrote itself after a week without a visit, but not what the server hands back
+  if (!res.body || !res.headers.get('Content-Type')?.includes('html')) return res
   const from = res.body.getReader({ mode: 'byob' }), head = await from.readAtLeast(4096, new Uint8Array(16384)); from.releaseLock()
   const { readable, writable } = new TransformStream(), to = writable.getWriter(), headers = new Headers(res.headers); headers.delete('Content-Length')
   const text = Array.from(head.value ?? [], c => String.fromCharCode(c)).join('').replace('content="share.png"', `content="${home}/share.png"`), done = head.done // bytes in, the same bytes out

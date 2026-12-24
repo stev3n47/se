@@ -1,7 +1,7 @@
 // ---- sound, all made in the browser. Off until someone presses Sound.
 let AC = null, OUT, ECHO, NOISE, soundOn = false, tune = null
 function openSound() {
-  AC ??= new (self.AudioContext || self.webkitAudioContext)(); AC.resume(); if (OUT) return
+  AC ??= new (self.AudioContext || self.webkitAudioContext)(); AC.resume()?.catch?.(() => {}); if (OUT) return
   const squash = AC.createDynamicsCompressor(); OUT = AC.createGain(); OUT.gain.value = .8; OUT.connect(squash); squash.connect(AC.destination)
   NOISE = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate); const n = NOISE.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1
   const room = AC.createConvolver(), ir = AC.createBuffer(2, AC.sampleRate * 2.2, AC.sampleRate); for (const c of [0, 1]) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2 } room.buffer = ir; ECHO = AC.createGain(); ECHO.gain.value = .5; ECHO.connect(room); room.connect(OUT)
@@ -22,6 +22,7 @@ const SFX = {
   bell: () => { for (const [k, v, t] of [[1, .16, 2.6], [2.01, .09, 1.9], [2.76, .06, 1.3], [5.4, .03, .6]]) tone(294 * k, t, v, { wet: .7 }) },
   leaves: () => { for (let i = 0; i < 3; i++) hiss(rnd(3000, 6500), .09, .05, { q: .8, when: i * .035 }) },
   fire: () => { hiss(240, .7, .28, { to: 1100, q: .8, hit: .09, wet: .4 }); for (const [i, k] of [0, 4, 7, 12].entries()) pluck(k, i * .07, .10) },
+  pop: () => { tone(300, .09, .26, { to: 940, hit: .002, wet: .3 }); hiss(1900, .05, .16, { q: 2 }); for (const [i, k] of [7, 12, 16, 19].entries()) pluck(k, .14 + i * .08, .10) },
   splash: () => { hiss(1300, .4, .22, { to: 500, q: .7, wet: .4 }); tone(320, .12, .08, { to: 760 }) },
   chirp: () => { for (let i = 0; i < 3; i++) tone(rnd(2300, 3100), .07, .04, { to: rnd(3000, 3900), when: i * .09, wet: .5 }) },
   gull: () => { for (let i = 0; i < 2; i++) tone(1250, .22, .05, { type: 'triangle', to: 820, when: i * .24, wet: .7 }) },

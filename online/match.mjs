@@ -17,6 +17,18 @@ export const sky = rows => { const r = rows.slice(); while (r.length < SKY) r.un
 export const toBits = q => (q.x < 0 ? 1 : 0) | (q.x > 0 ? 2 : 0) | (q.jump ? 4 : 0) | (q.hold ? 8 : 0) | (q.pull ? 16 : 0)
 export const toPress = b => ({ x: (b & 2 ? 1 : 0) - (b & 1 ? 1 : 0), jump: (b & 4) > 0, hold: (b & 8) > 0, pull: (b & 16) > 0 })
 
+// ---- the bottles. Reach one and it opens, once in every climb
+/** where they stand. rows: the map with its sky */
+export const corks = rows => rows.flatMap((r, j) => [...r].flatMap((c, i) => c === 'M' ? [[i * T + T / 2, (j + 1) * T]] : []))
+/** open what you can reach. got: for each bottle 0, or who opened it: 1 for Fox, 2 for Otter. Returns the one that opened just now, or -1. The dead can't pull a cork */
+export function uncork(got, at, S) {
+  let now = -1; at.forEach(([x, y], k) => { if (got[k]) return; let least = 26; S.p.forEach((p, i) => { const d = Math.abs(p.x - x); if (!p.dead && d < least && p.y - y < 26 && y - p.y < 44) { least = d; got[k] = i + 1; now = k } }) }); return now
+}
+export const opened = got => got.reduce((n, v) => n + (v > 0), 0)
+/** a note as we keep it: one line, no more than 140 letters */
+export const NOTE = 140
+export const tidyNote = t => typeof t === 'string' ? [...t.slice(0, 2000).replace(/[\s\p{Cc}]+/gu, ' ').trim()].slice(0, NOTE).join('') : ''
+
 // ---- the tale of a climb: falls, rescues, and how often you fell since the last campfire
 /** learn a map's route: which way it goes, and which campfire comes after which. route: the level file's list of [x, h] in tiles, counted from the bottom */
 export function survey(W, route) {
@@ -26,6 +38,14 @@ export function survey(W, route) {
 }
 /** how far along the route this spot is. Height counts more, so the ledge you stand on wins from the one above it */
 function along(W, x, y) { let best = -1, least = Infinity; W.path.forEach(([X, Y], i) => { const d = (X - x) ** 2 + 9 * (Y - y) ** 2; if (d < least) { least = d; best = i } }); return best }
+/** the same, but smooth: 0 where the route starts and 1 where it ends. For the little rope at the side of the glass */
+export function progress(W, x, y) {
+  const P = W.path; if (P.length < 2) return 0
+  if (!W.far) { W.far = [0]; for (let i = 1; i < P.length; i++) W.far.push(W.far[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])) }
+  const i = along(W, x, y); let best = W.far[i], least = Infinity
+  for (const k of [i - 1, i]) { if (!P[k] || !P[k + 1]) continue; const [X, Y] = P[k], dx = P[k + 1][0] - X, dy = P[k + 1][1] - Y, u = Math.min(1, Math.max(0, ((x - X) * dx + (y - Y) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(X + dx * u - x, Y + dy * u - y); if (d < least) { least = d; best = W.far[k] + u * (W.far[k + 1] - W.far[k]) } }
+  return best / (W.far.at(-1) || 1)
+}
 /** the campfire after the furthest one you lit, or -1. A level with one campfire and an end, like Practice, is a playground: nothing to skip */
 export const ahead = ({ W, lit }) => { if (W.fires.length < 3) return -1; let k = -1; W.way.forEach((f, i) => { if (lit[f]) k = i }); return W.way[k + 1] ?? -1 }
 export const newTale = () => ({ falls: 0, saves: 0, stuck: 0, since: 0, wait: 0, best: -1, hung: [0, 0] })
@@ -52,10 +72,10 @@ export function follow(N, W, S, inp) {
 
 /** N: the tale. fire: the campfire you both come back to, or -1 for the start. life: goes up by one at every restart, and why says what caused it */
 export function openMatch(rows, route) {
-  const W = survey(world(sky(rows)), route)
-  return { W, S: begin(W), fire: -1, lit: W.fires.map(() => 0), life: 0, why: '', over: 0, done: 0, N: newTale() }
+  const up = sky(rows), W = survey(world(up), route); W.corks = corks(up)
+  return { W, S: begin(W), fire: -1, lit: W.fires.map(() => 0), got: W.corks.map(() => 0), life: 0, why: '', over: 0, done: 0, N: newTale() }
 }
-export const copyMatch = M => ({ ...M, S: copy(M.S), lit: M.lit.slice(), N: { ...M.N, hung: M.N.hung.slice() } })
+export const copyMatch = M => ({ ...M, S: copy(M.S), lit: M.lit.slice(), got: M.got?.slice() ?? [], N: { ...M.N, hung: M.N.hung.slice() } })
 
 /** both alive again, at the last campfire or at the start */
 export function goBack(M, why) {
@@ -79,6 +99,7 @@ export function stepMatch(M, a, b) {
     if (!M.lit[k] && S.p.some(p => p.on && Math.abs(x - p.x) < 92 && Math.abs(y - p.y) < 12)) { M.lit[k] = 1; M.fire = k; onward(M.N) }
   })
   if (M.done) { M.done++; return M }
+  uncork(M.got ??= [], W.corks, S)
   if (S.wet) return goBack(M, 'wet')
   if (S.over && ++M.over >= OVER) return goBack(M, 'over')
   const F = W.F, up = S.p.filter(p => !p.dead)

@@ -1072,7 +1072,7 @@ const thing = (n, x, y, f) => { const k = n.includes('hanging') ? [0, -1, 1] : B
 const HAND = [[1, 3, 5, 4, .85], [1, 0, 1, 3, .85], [3, -1, 1, 4, .85], [5, 0, 1, 3, .85], [-1, 3, 2, 2, .85], [-2, -2, 10, 10, .10]]
 function bake(lv) {
   const { rows, set } = lv, H = rows.length, W = rows[0].length, look = LOOK[set.land], at = (x, y) => x < 0 || x >= W || y < 0 ? '#' : y >= H ? (rows[0][x] === '#' ? '#' : '.') : rows[H - 1 - y][x], rock = (x, y) => at(x, y) === '#'
-  const c = mk(W * T, H * T), x2 = c.getContext('2d'), Y = h => (H - h) * T, ground = IMG[look.dir ? look.dir + '/ground' : 'ground'], inside = IMG[look.dir ? look.dir + '/inside' : 'inside'], b = { c, W, H, Y, at, rock, lights: [], things: [], fires: [], birds: [], vines: [], lines: [], set, look, land: set.land }
+  const c = mk(W * T, H * T), x2 = c.getContext('2d'), Y = h => (H - h) * T, ground = IMG[look.dir ? look.dir + '/ground' : 'ground'], inside = IMG[look.dir ? look.dir + '/inside' : 'inside'], b = { c, W, H, Y, at, rock, lights: [], things: [], fires: [], birds: [], vines: [], lines: [], bottles: [], set, look, land: set.land }
   const rope = mk(8, 4), rx = rope.getContext('2d'); rx.fillStyle = '#1a1424'; rx.fillRect(0, 0, 5, 4); rx.fillStyle = '#a88458'; rx.fillRect(1, 0, 3, 4); rx.fillStyle = '#f0d9a2'; rx.fillRect(1, 1, 2, 1)
   const find = k => { const o = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (k.includes(at(x, y))) o.push([x, y, at(x, y)]); return o }
   // beams: short planks hung on threads from whatever is above, like everything else in a toy theatre
@@ -1093,7 +1093,7 @@ function bake(lv) {
   for (const [n, x, h, f] of set.hang ?? []) { const o = thing(n, x * T + 12, Y(h) + 5, f || 0); b.things.push(o); if (/lantern/.test(n)) b.lights.push([x * T + 12, Y(h) + 26, 92, n.includes('paper') ? WARM : GOLD, 1, o]) }
   for (const [x, y, k] of find('O12')) b.things.push(thing(k === 'O' ? 'props/mooring_ring' : k === '1' ? 'props/ring_one' : 'props/ring_two', x * T + 12, Y(y) + 4, k === '1' ? 2 : 0))
   for (const [x, y] of find('CF')) { const o = { x: x * T + 12, y: Y(y) + 1, lit: 0, size: 0, v: 0, f: x * 3 }; b.fires.push(o); b.lights.push([x * T + 12, Y(y) - 18, 176, WARM, 1, o]) }
-  for (const [x, y] of find('M')) { b.things.push(thing('props/bottle_spin', x * T + 12, Y(y) - 3, x)); b.lights.push([x * T + 12, Y(y) - 14, 40, COOL, .5]) }
+  for (const [x, y] of find('M')) { const o = thing('props/bottle_spin', x * T + 12, Y(y) - 3, x); o.size = 1; b.bottles.push(o); b.things.push(o); b.lights.push([x * T + 12, Y(y) - 14, 40, COOL, .5, o]) }
   b.pools = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === '~' && at(x, y + 1) !== '~' && at(x - 1, y) !== '~') { let e = x; while (at(e + 1, y) === '~') e++; let lo = y; while (at(x, lo - 1) === '~') lo--; b.pools.push([x, e, y, lo]) }
   // ---- planting: small growth on top, trailing growth underneath, and lines strung between
   const busy = new Set([...set.props, ...(set.hang ?? [])].map(([, x, h]) => x + ',' + h)); for (const [x, y] of find('ABCFMNO12IZ+')) for (const q of [-1, 0, 1]) busy.add(x + q + ',' + y)
@@ -1124,7 +1124,7 @@ const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W,
 // ---- sound, all made in the browser. Off until someone presses Sound.
 let AC = null, OUT, ECHO, NOISE, soundOn = false, tune = null
 function openSound() {
-  AC ??= new (self.AudioContext || self.webkitAudioContext)(); AC.resume(); if (OUT) return
+  AC ??= new (self.AudioContext || self.webkitAudioContext)(); AC.resume()?.catch?.(() => {}); if (OUT) return
   const squash = AC.createDynamicsCompressor(); OUT = AC.createGain(); OUT.gain.value = .8; OUT.connect(squash); squash.connect(AC.destination)
   NOISE = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate); const n = NOISE.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1
   const room = AC.createConvolver(), ir = AC.createBuffer(2, AC.sampleRate * 2.2, AC.sampleRate); for (const c of [0, 1]) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2 } room.buffer = ir; ECHO = AC.createGain(); ECHO.gain.value = .5; ECHO.connect(room); room.connect(OUT)
@@ -1145,6 +1145,7 @@ const SFX = {
   bell: () => { for (const [k, v, t] of [[1, .16, 2.6], [2.01, .09, 1.9], [2.76, .06, 1.3], [5.4, .03, .6]]) tone(294 * k, t, v, { wet: .7 }) },
   leaves: () => { for (let i = 0; i < 3; i++) hiss(rnd(3000, 6500), .09, .05, { q: .8, when: i * .035 }) },
   fire: () => { hiss(240, .7, .28, { to: 1100, q: .8, hit: .09, wet: .4 }); for (const [i, k] of [0, 4, 7, 12].entries()) pluck(k, i * .07, .10) },
+  pop: () => { tone(300, .09, .26, { to: 940, hit: .002, wet: .3 }); hiss(1900, .05, .16, { q: 2 }); for (const [i, k] of [7, 12, 16, 19].entries()) pluck(k, .14 + i * .08, .10) },
   splash: () => { hiss(1300, .4, .22, { to: 500, q: .7, wet: .4 }); tone(320, .12, .08, { to: 760 }) },
   chirp: () => { for (let i = 0; i < 3; i++) tone(rnd(2300, 3100), .07, .04, { to: rnd(3000, 3900), when: i * .09, wet: .5 }) },
   gull: () => { for (let i = 0; i < 2; i++) tone(1250, .22, .05, { type: 'triangle', to: 820, when: i * .24, wet: .7 }) },
