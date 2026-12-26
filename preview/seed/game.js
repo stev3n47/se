@@ -13,7 +13,7 @@ const countDown = () => { if (two.on) two.send({ k: 'count' }); else if (!cur.sc
 
 // ---- a level. spot is the last campfire you lit, where you both come back
 let level = null, campfire = null, done = 0, over = 0
-const { survey, newTale, follow, ahead, afresh, onward, progress, corks, uncork, opened, tidyNote, STUCK, END } = LIB2.match
+const { survey, newTale, follow, ahead, afresh, onward, progress, corks, uncork, opened, tidyNote, trim, STUCK, END } = LIB2.match
 /** the picture of a level, with the names of its things as the drawing knows them */
 function build(lv) {
   const land = lv.set.land ?? 'sea', path = n => n.includes('/') ? n : 'props/' + n
@@ -131,9 +131,9 @@ function board(text, px, w = 0) { const k = ink(text, px), more = Math.max(0, k.
 /** hang boards in the scene. at(): where the top middle of each goes, in the glass. They come down on their threads, swing in the wind, and you can poke them */
 function hang(list) {
   list.forEach(({ text, px, w, at }, i) => { const pic = board(text, px, w), W = pic.width * 2, H = pic.height * 2, o = { n: 'board', text, x: 0, y: 0, f: 0, a: 0, v: 0, bend: -1, soft: .3, hop: 0, hv: 0, wide: W / 2 - 20, t: calm ? 9 : -.12 - i * .06, H }
-    o.paint = o => { const [X, Y, from = 0] = at(); o.t += Math.min(.05, now - (o.was ?? now)); o.was = now; const u = Math.max(0, o.t), y = Math.round(Y - (Y + H + 10) * Math.exp(-6 * u) * Math.cos(8 * u) + o.hop), x = Math.round(X - W / 2 + o.a * .8), e = w ? 14 : 12; o.x = X + cam.x; o.y = Y + cam.y - 22 + H / 2
+    o.paint = o => { const [X, Y, from = 0] = at(); o.t += Math.min(.05, now - (o.was ?? now)); o.was = now; const u = Math.max(0, o.t), y = Math.round(Y - (Y + H + 10) * Math.exp(-6 * u) * Math.cos(8 * u) + o.hop), x = Math.round(X - W / 2 + o.a * .8), e = w ? 14 : 12; o.x = X + cam.x; o.y = Y + cam.y - 22 + H / 2; glows.forEach((l, k) => { l[0] = o.x + (glows.length > 1 ? (k - .5) * W * .5 : 0); l[1] = y + cam.y + H / 2 })
       g.fillStyle = 'rgba(255,255,255,.5)'; for (const q of [e, W - e]) { const n = Math.max(1, y - from), top = X - W / 2 + q; for (let k = 0; k < n; k += 6) g.fillRect(Math.round(mix(top, x + q, k / n)), from + k, 1, Math.min(6, n - k)) } g.drawImage(pic, x, y, W, H) }
-    cur.things.push(o) })
+    const n = W > 150 ? 2 : 1, glows = Array.from({ length: n }, () => [0, -999, Math.max(58, W * .62 / (n * .8)), COOL, n > 1 ? .8 : 1, { size: 1 }]); cur.lights.push(...glows); cur.things.push(o) }) // after dark the boards stay readable
 }
 
 // ---- the two scenes behind the Start and Room screens. They are small levels, drawn and run by the same code as the real ones
@@ -143,10 +143,13 @@ const SCENE = {
   get camp() { return this.room }, room: { name: 'Room', shape: 'camp', set: { land: 'sea', look: 'dusk', hung: [[8, 10, 12], [20, 22, 11]], props: [['crate', 21, 5], ['barrel', 9, 5], ['rope_coil', 19, 4], ['grass_a', 11, 4, 2], ['sea_pinks', 22, 5, 5], ['grass_b', 8, 5, 1]] }, rows: [...row(4, P30), '........###...................', '....................###.......', ...row(4, P30), P30, '##########...A.C.B..##########', ...row(4, '#'.repeat(30))] },
   summit: { name: 'Summit', shape: 'camp', set: { land: 'sea', look: 'dawn', props: [['lighthouse', 17, 36], ['crate', 20, 35], ['rope_coil', 14, 36], ['sea_pinks', 19, 36, 3], ['grass_b', 8, 36, 1], ['gull_peck_R', 7, 35, 2]] }, rows: [...row(21, P30), '.........C.A.B................', ...row(1, '........############..........'), '.......##############.........', ...row(5, '.......###############........'), ...row(29, '......################........')] }
 }
-function setScene(k, after, live) { open_({ ...SCENE[k], id: '' }, true); cur.scene = { k, after }; cur.run.live = live; [cam.x, cam.y] = sceneAt(); bound(); veil = calm ? 0 : 1; tell.classList.remove('on') }
+// The sky over the Start, the Room and your camp goes by the clock of this phone
+const skyAt = (h = new Date().getHours()) => skyAt.test ?? (h < 5 || h > 20 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : h < 19 ? 'gold' : 'dusk')
+setInterval(() => { if (cur?.scene && cur.scene.k !== 'summit' && cur.set.look !== skyAt()) { cur.set.look = skyAt(); if (!calm) veil = .5 } if (cur?.scene?.k === 'room' && two.there()) two.show() }, 15e3)
+function setScene(k, after, live) { open_({ ...SCENE[k], id: '', ...(k === 'summit' ? {} : { set: { ...SCENE[k].set, look: skyAt() } }) }, true); cur.scene = { k, after }; cur.run.live = live; [cam.x, cam.y] = sceneAt(); bound(); veil = calm ? 0 : 1; tell.classList.remove('on') }
 const short = () => VH < 400, sceneAt = () => cur.scene.k === 'summit' ? [(short() ? 12.5 : VW < 350 ? 13.2 : 14) * T - VW / 2, cur.Y(36) - VH + (VH < 480 ? 46 : clamp(VH * .2, 44, 120))] : [(cur.W * T - VW) / 2, cur.H * T - VH - (cur.scene.k === 'start' ? clamp((440 - VH) / 2, 0, 54) : clamp(430 - VH, 0, 66))] // on a short screen, show less of the sea or the rock
-const placeWords = () => { $('#room').style.top = (cur?.scene?.k === 'summit' ? wordsAt : 141) * zoom + 'px' }
-const screen = k => { document.body.dataset.screen = k; for (const p of ['#card', '#notes', '#album']) $(p).classList.remove('on'); awake(); openCalls(false); unread(); look(); freshen(); $('#d-room').classList.toggle('four', k === 'summit' || k === 'camp'); if (k === 'room' || k === 'camp') $('#level span').textContent = 'Leave'; if (k === 'start') $('#level span').textContent = 'Your camp'; document.body.toggleAttribute('data-camp', tops.length > 0); $('#level').style.setProperty('--icon', k === 'start' ? flame() : icon(k === 'climb' ? 'pause' : 'left')); if (k !== 'climb') { input.clear(); count = 0; big.textContent = '' } held(); placeWords(); fitWide() }
+const placeWords = () => { $('#room').style.top = (cur?.scene?.k === 'summit' ? wordsAt : cur?.scene?.k === 'camp' ? 66 : 141) * zoom + 'px' }
+const screen = k => { document.body.dataset.screen = k; for (const p of ['#card', '#album']) $(p).classList.remove('on'); openNotes(false); /* that also stops a recording, or a voice that plays */ awake(); openCalls(false); unread(); look(); freshen(); $('#d-room').classList.toggle('four', k === 'summit' || k === 'camp'); if (k === 'room' || k === 'camp') $('#level span').textContent = 'Leave'; if (k === 'start') $('#level span').textContent = 'Your camp'; document.body.toggleAttribute('data-camp', tops.length > 0); $('#level').style.setProperty('--icon', k === 'start' ? flame() : icon(k === 'climb' ? 'pause' : 'left')); if (k !== 'climb') { input.clear(); count = 0; big.textContent = '' } held(); placeWords(); fitWide() }
 function goStart() {
   two.leave(); menu(false); const pump = () => { const p = S?.p[1], x = p ? p.x - 15.4 * T : 0; return [STAY, { ...REST, x: p && !p.on && Math.abs(p.vx) < 150 && Math.abs(x) < 40 ? Math.sign(p.vx) : 0 }] }
   setScene('start', () => {}, pump); const s = PX.begin(cur.G); for (let i = 0; i < 260; i++) { const p = s.p[1]; PX.tick(cur.G, s, [i < 4 ? REST : STAY, { ...REST, x: p.on ? 1 : Math.abs(p.vx) < 110 ? Math.sign(p.vx) : 0 }]) } cur.run.start = s; rewind(); clock = WAIT; cur.lines.length = 0
@@ -154,7 +157,7 @@ function goStart() {
 }
 function goRoom() { // a camp fire, and a place on each side of it
   menu(false); hearth('room'); two.party = 0; two.seatsWere = null
-  if (two.code) [...two.code].forEach((c, i) => hang([{ text: c, px: 27, w: 28, at: () => [VW / 2 + (i - 2) * 61, 58 + (i % 2) * 5] }])); screen('room'); two.show(); if (two.box.tops) furnish(two.box.tops, two.code)
+  if (two.code) [...two.code].forEach((c, i) => hang([{ text: c, px: 27, w: 28, at: () => [VW / 2 + (i - 2) * Math.min(61, (VW - 60) / 4), 58 + (i % 2) * 5] }])); screen('room'); two.show(); if (two.box.tops) furnish(two.box.tops, two.code)
 }
 function camp(dt) { // sit down by the fire. Whoever isn't here yet isn't drawn
   campLife(dt); const here = cur.scene.k === 'room' ? two.here : [true, true]; two.party = Math.max(0, two.party - dt); duo.forEach((m, i) => { const p = S.p[i]; if (!here[i]) { m.f = ''; m.calm = 0; return } m.calm = p.on && Math.abs(p.vx) < 12 ? (m.calm ?? 0) + dt : 0; if (two.party > 0 && p.on) m.f = `cheer_${i ? 'L' : 'R'}_${(m.calm * 15 | 0) % 10}`; else if (m.calm > .7) m.f = `sit_${i ? 'L' : 'R'}_${((m.calm + i * .4) * 5 | 0) % SITS}` })
@@ -409,7 +412,10 @@ function unroll(n) { // the cork flies first, then the letter opens
   c.hidden = !n.pic; if (n.pic) polaroid(c, null, n.wide = clamp(VH * zoom * .3, 84, 150), 0)
   el.querySelector('small').textContent = n.text === undefined ? `${F} found a bottle` : by < 0 ? `${F} found a note` : by === n.f ? `${F} found ${F === 'You' ? 'your' : 'their'} own ${thing_}` : `${F} found a ${thing_} from ${who(by)}`; el.querySelector('span').textContent = text; el.querySelector('b').textContent = n.text === undefined && !knows.note ? 'Leave your own: Pause, then Notes' : n.voice && !live() ? 'Tap it to listen' : ''
   if (n.voice) { n.key = 'out' + n.voice.n; const load = () => voiceOf(n.voice.n); el.querySelector('em').replaceChildren(voiceBar({ key: n.key, ...n.voice }, load)); if (n.by !== two.me && live()) listen(n.key, load) } else el.querySelector('em').replaceChildren() // the one who said it doesn't have to hear it
-  el.querySelector('i').style.backgroundImage = by < 0 ? 'none' : `url(${headOf(by).toDataURL()})`; el.toggleAttribute('data-long', text.length > 80); el.classList.add('on'); letter(el); $('#glass').style.setProperty('--low', el.offsetHeight + 8 + 'px'); n.stay = clamp(3.5 + text.length * .075, n.pic || n.voice ? 10 : 5.5, 13); sfx('leaves')
+  el.querySelector('i').style.backgroundImage = by < 0 ? 'none' : `url(${headOf(by).toDataURL()})`; el.toggleAttribute('data-long', text.length > 80); el.removeAttribute('data-tight'); el.classList.add('on')
+  const v = $('#glass').getBoundingClientRect(), mid = v.left + v.width / 2, near = Math.min(...[...document.querySelectorAll('#pad button')].map(b => b.getBoundingClientRect()).filter(r => r.width && r.top < v.bottom - 9).map(r => Math.min(Math.abs(r.left - mid), Math.abs(r.right - mid)))); el.style.maxWidth = near < 1e4 ? clamp(near * 2 - 16, 150, 330) + 'px' : '' // held sideways, it fits between the buttons
+  const over = () => el.offsetHeight > VH * zoom - 70; if (over() && n.voice) el.setAttribute('data-tight', ''); while (n.pic && over() && n.wide > 50) polaroid(c, null, n.wide -= 6, 0) // a photo, a voice and many words on a short screen: the photo gives way
+  letter(el); $('#glass').style.setProperty('--low', el.offsetHeight + 8 + 'px'); n.stay = clamp(3.5 + text.length * .075, n.pic || n.voice ? 10 : 5.5, 13); sfx('leaves')
 }
 function unread() { if (note_?.key && talk?.key === note_.key) hush(); if (note_?.img) $('#note canvas').width = 0; note_ = null; $('#note').classList.remove('on'); $('#glass').style.setProperty('--low', '0px') }
 $('#note').addEventListener('click', unread)
@@ -426,25 +432,37 @@ function openNotes(on) { const p = $('#notes'); if (p.classList.contains('on') =
 function strip(text, small, act, go, q) { const d = document.createElement('div'), p = document.createElement('p'), s = document.createElement('small'); d.className = 'letter'; p.textContent = text; s.textContent = small; if (q?.pic) { const v = document.createElement('button'), c = document.createElement('canvas'); v.type = 'button'; v.className = 'pic'; v.setAttribute('aria-label', 'Look at the photo'); v.append(c); polaroid(c, null, 92, 0); v.onclick = () => showPhoto(q, small); d.append(v); d.dataset.pic = q.n; later.observe(d) } d.append(p, ...(q?.voice ? [voiceBar({ key: 'n' + q.n, ...q.voice }, () => voiceOf(q.n))] : []), s); if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.onclick = go; d.append(b) } return d }
 const dayOf = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }), waiting = () => two.code ? two.box.mine.length : jar.notes.length
 function notes() {
-  if (!$('#notes').classList.contains('on')) return; const o = NAME[1 - two.me], theirs = two.waits[1 - two.me], h = t => { const q = document.createElement('h2'); q.textContent = t; return q }, back = (text, blob, b) => { const el = $('#ink'); el.value = tidyNote(el.value) ? el.value : text; if (blob) pick(blob); if (b) spoken = { b, ...aboutVoice(b), key: 'page' + performance.now() }; said = 'It’s back on the page.'; notes() }, out = []
+  if (!$('#notes').classList.contains('on')) return; const o = NAME[1 - two.me], theirs = two.waits[1 - two.me], h = t => { const q = document.createElement('h2'); q.textContent = t; return q }, out = []
   $('#ink').placeholder = two.code ? `A note for ${o}` : 'A note for whoever finds it'; $('#n-how').textContent = said || (waiting() >= MOST ? 'Twelve notes are waiting. Climb to a few bottles first.' : `Reach a bottle on a climb, and a note comes out.${two.code && theirs ? ` ${o} left ${theirs === 1 ? 'one' : theirs} for you.` : ''}`)
-  if (two.code) { const q = two.box.mine; if (q.length) out.push(h('Still in a bottle'), ...q.map(m => strip(m.text, `${o} hasn’t found it yet`, 'Take it back', async () => { const blob = m.pic && await photo(m.n).catch(() => null), b = m.voice && await voiceOf(m.n).catch(() => null); hush(); two.send({ k: 'tear', n: m.n }); back(m.text, blob, b) }, m))) }
-  else if (jar.notes.length) { const n = jar.notes.length; out.push(h('Still in a bottle'), strip(n > 1 ? `${n} notes, corked` : 'One note, corked', 'They stay on this phone', n > 1 ? 'Take the last one back' : 'Take it back', () => { const t = jar.notes.pop(); keepJar(); back(t) })) }
+  if (two.code) { const q = two.box.mine; if (q.length) out.push(h('Still in a bottle'), ...q.map(m => strip(m.text, `${o} hasn’t found it yet`, 'Take it back', () => takeBack(m), m))) }
+  else if (jar.notes.length) { const n = jar.notes.length; out.push(h('Still in a bottle'), strip(n > 1 ? `${n} notes, corked` : 'One note, corked', 'They stay on this phone', n > 1 ? 'Take the last one back' : 'Take it back', () => { if (onPage()) return onPaper(FIRST); const t = jar.notes.pop(); keepJar(); $('#ink').value = t; onPaper('It’s back on the page.') })) }
   const book = (two.code ? two.box.book : jar.book).slice().reverse(); if (book.length) out.push(h('Found'), ...book.map(q => strip(q.text, `${two.code ? q.me ? 'You, ' : `${o}, ` : ''}${q.name}, ${dayOf(q.at)}`, two.code && q.me && q.voice ? 'Delete your voice' : '', e => { const b = e.currentTarget, sure = 'Delete it for both of you?'; if (b.textContent !== sure) return void (b.textContent = sure); hush(); voices.clear(); two.send({ k: 'burn', n: q.n, what: 'vox' }) }, two.code ? q : null))); const more = two.code ? two.box.all - two.box.book.length : 0; if (more > 0) { const b = document.createElement('button'); b.type = 'button'; b.id = 'n-more'; b.textContent = `Show older ones, ${more} more`; b.onclick = () => { b.disabled = true; two.send({ k: 'older', have: two.box.book.length }) }; out.push(b) }
-  $('#n-row').classList.toggle('two', !!two.code); $('#n-photo').hidden = $('#n-voice').hidden = !two.code; $('#n-pic').hidden = !picked || !two.code; voicePage(); bellRow(); fitWide()
+  $('#n-row').classList.toggle('two', !!two.code); $('#n-photo').hidden = $('#n-voice').hidden = !two.code; $('#n-pic').hidden = !picked || !two.code; $('#ink').readOnly = mailing; for (const q of ['#n-photo', '#n-voice', '#n-pic']) $(q).disabled = mailing || fitting; voicePage(); bellRow(); fitWide()
   $('#n-list').replaceChildren(...out); inked(); fitPaper()
 }
-function inked() { const el = $('#ink'), old = el.offsetHeight; el.style.height = ''; el.style.height = Math.max(el.offsetHeight, el.scrollHeight) + 'px'; if (el.offsetHeight !== old) letter(el); const n = tidyNote(el.value).length; $('#n-left').textContent = n > 90 ? `${140 - n} left` : ''; $('#n-put').disabled = !n && !(two.code && (picked || spoken)) || !!mic || waiting() >= MOST || mailing }
+function inked() { const el = $('#ink'), old = el.offsetHeight; el.style.height = ''; el.style.height = Math.max(el.offsetHeight, el.scrollHeight) + 'px'; if (el.offsetHeight !== old) letter(el); const n = tidyNote(el.value).length; $('#n-left').textContent = n > 90 ? `${140 - n} left` : ''; $('#n-put').disabled = !n && !(two.code && (picked || spoken)) || !!mic || waiting() >= MOST || mailing || fitting }
 function putIn(text) { $('#ink').value = ''; $('#ink').blur(); hush(); spoken = null; pick(null); said = text; learned('note'); sfx('pop'); buzz(14); notes() }
+const onPage = () => !!tidyNote($('#ink').value) || !!picked || !!spoken || !!mic, FIRST = 'Something is on the page already. Put it in a bottle first, or take it off.', onPaper = t => { said = t; $('#notes').scrollTop = 0; notes() }
+/** out of the bottle and back on the page. The room throws its own copy away then, so first all of it has to be here */
+async function takeBack(m) {
+  const at = two.code, down = 'Your line dropped. Try again in a moment.'; if (mailing || fitting) return; if (onPage()) return onPaper(FIRST); if (two.ws?.readyState !== 1) return onPaper(down); hush(); let blob = null, b = null
+  if (m.pic || m.voice) { let ok = true; fitting = true; onPaper('Getting it back'); try { [blob, b] = await Promise.all([m.pic ? photo(m.n) : null, m.voice ? voiceOf(m.n) : null]) } catch { ok = false } fitting = false; if (at === two.code && !ok) return onPaper('It didn’t load, so it stays in the bottle. Try again in a moment.') }
+  if (at !== two.code) return; if (!two.box.mine.some(q => q.n === m.n)) return onPaper(''); /* somebody found it just now */ if (two.ws?.readyState !== 1) return onPaper(down); two.send({ k: 'tear', n: m.n }); $('#ink').value = m.text; if (blob) pick(blob); if (b) spoken = { b, ...aboutVoice(b), key: 'page' + performance.now() }; onPaper('It’s back on the page.')
+}
+// What lies on the page was meant for one partner. In another room, or on one screen, it is put aside, and it is there again when you come back
+const desk = new Map()
+function deskTo(from, to) {
+  if (from === to) return; mic?.stop(); hush(); const el = $('#ink'), q = desk.get(to); if (onPage()) desk.set(from, { text: el.value, picked, spoken, at: performance.now() }); else desk.delete(from); desk.delete(to); el.value = q?.text ?? ''; spoken = q?.spoken ?? null; said = ''; pick(q?.picked ?? null)
+}
 /** the room has it: only now does it leave the page */
 function wrote(mine) { if (!sending || !mine.some(q => q.text === sending)) return; const same = tidyNote($('#ink').value) === sending; sending = ''; if (same) putIn(`In a bottle. ${NAME[1 - two.me]} can find it on your next climb.`) }
 async function send() {
-  const text = tidyNote($('#ink').value); if ($('#n-put').disabled) return; if ((picked || spoken) && two.code) return mail(text); if (!two.code) { jar.notes.push(text); keepJar(); return putIn('In a bottle. Whoever reaches it can read it.') }
+  const text = tidyNote($('#ink').value); if ($('#n-put').disabled) return; if ((picked || spoken) && two.code) return mail(text); if (!two.code) { jar.notes.push(text); keepJar(); guard(); return putIn('In a bottle. Whoever reaches it can read it.') }
   if (two.ws?.readyState !== 1) { said = 'Your line dropped. Try again in a moment.'; return notes() } sending = text; two.send({ k: 'write', text })
 }
 $('#ink').addEventListener('input', () => { inked(); if (said) { said = ''; notes() } }); $('#ink').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send() } }); $('#notes form').addEventListener('submit', e => { e.preventDefault(); send() }); $('#notes header button').onclick = () => openNotes(false)
 // ---- photos. The phone makes them small and leaves out everything that hides in a photo, like where it was taken. They travel on their own line, live in the room, and only your two phones can open them
-const pics = new Map(), mk2 = document.createElement('canvas'); let picked = null, mailing = false
+const pics = new Map(), mk2 = document.createElement('canvas'); let picked = null, mailing = false, fitting = false // on its way to the room, and still getting ready
 const photo = n => { const at = `/room/${two.code}/pic/${n}`; if (!pics.has(at)) pics.set(at, fetch(at, { headers: { 'X-Climber': ME } }).then(r => { if (!r.ok) throw new Error('gone'); return r.blob() }).catch(e => { pics.delete(at); throw e })); return pics.get(at) }
 /** a file or a blob as a picture, turned the right way up */
 async function developed(blob) { const i = new Image(), url = URL.createObjectURL(blob); i.src = url; try { await i.decode(); return i } finally { setTimeout(() => URL.revokeObjectURL(url), 1000) } }
@@ -464,10 +482,11 @@ function polaroid(c, img, css, u = 1) {
 const later = new IntersectionObserver(all => { for (const { isIntersecting, target: d } of all) if (isIntersecting) { later.unobserve(d); photo(+d.dataset.pic).then(developed).then(i => { polaroid(d.querySelector('canvas'), i, 92) }, () => {}) } }) // only the ones you can see
 async function pick(blob) { picked = blob; $('#n-pic').hidden = !blob; $('#ink').classList.toggle('pic', !!blob); label($('#n-photo'), blob ? 'Other photo' : 'Add a photo'); fitWide(); inked(); if (blob) polaroid($('#n-pic canvas'), await developed(blob), 104) }
 $('#n-voice').onclick = hearMe; $('#n-photo').onclick = () => $('#n-file').click(); $('#n-pic').onclick = () => { pick(null); said = ''; notes() }
-$('#n-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; said = 'Making it fit'; notes(); try { await pick(await shrink(f)); said = '' } catch { said = 'This phone can’t open that picture. Try another one.' } notes() })
+$('#n-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || mailing || fitting) return; const at = two.code; fitting = true; said = 'Making it fit'; notes(); let b = null; try { b = await shrink(f); said = '' } catch { said = 'This phone can’t open that picture. Try another one.' } fitting = false; if (at !== two.code) return; if (b) await pick(b); notes() })
 async function mail(text) {
   const body = new FormData(), o = NAME[1 - two.me], at = two.code; body.set('text', text); if (picked) body.set('pic', picked, 'photo.jpg'); if (spoken) body.set('vox', new Blob([spoken.b]), 'voice'); mailing = true; said = 'On its way'; notes()
-  let ok = false, full = false; try { const r = await fetch(`/room/${at}/note`, { method: 'POST', body, headers: { 'X-Climber': ME } }); ok = r.ok; full = r.status === 409 } catch {} mailing = false; if (at !== two.code) return; if (ok) putIn(`In a bottle. ${o} can find it on your next climb.`); else { said = full ? 'The room is full of photos and voices. Delete an old one under Found first.' : 'That didn’t get through. Try again in a moment.'; notes() }
+  let ok = false, full = false, word = ''; try { const r = await fetch(`/room/${at}/note`, { method: 'POST', body, headers: { 'X-Climber': ME } }); ok = r.ok; full = r.status === 409; word = await r.text() } catch {} mailing = false; const deaf = ok && spoken && !/vox/.test(word) ? spoken : null // a room that is still on the old version takes the words and doesn't know what a voice is
+  if (at !== two.code) { if (ok) desk.delete(at); return } if (deaf) { putIn('The rest is in a bottle, but not your voice: the room is just getting its update. Send your voice again in a minute.'); spoken = deaf; notes() } else if (ok) putIn(`In a bottle. ${o} can find it on your next climb.`); else { said = full ? 'The room is full of photos and voices. Delete an old one under Found first.' : 'That didn’t get through. Try again in a moment.'; notes() }
 }
 /** the whole photo, big. Your own you can take out again, for both of you */
 async function showPhoto(q, where) {
@@ -504,7 +523,10 @@ function bottlesIn() { if (cur.scene?.k !== 'room') return; const n = two.joined
 
 // ---- the climbs you finished: a stamp in the list, and every postcard kept. This phone remembers the facts and draws the cards again
 const tops = (() => { try { const t = JSON.parse(store('climb-tops')); return Array.isArray(t) ? t : [] } catch { return [] } })()
-function addTop({ id = '', name, falls, saves, got, of, at }) { if (!at || tops.some(q => q.at === at && q.name === name)) return; tops.push({ id, name, falls, saves, got, of, at }); tops.sort((a, b) => a.at - b.at); if (tops.length > 100) tops.shift(); keep('climb-tops', JSON.stringify(tops)); stamps() }
+function addTop({ id = '', name, falls, saves, got, of, at }) { if (!at || tops.some(q => q.at === at && q.name === name)) return; tops.push({ id, name, falls, saves, got, of, at }); tops.sort((a, b) => a.at - b.at); trim(tops, 200, t => landOf(t.id)); keep('climb-tops', JSON.stringify(tops)); stamps(); guard() }
+/** ask the phone not to throw this away when it needs room, or when you haven't been here for a while. Not in Firefox: that one would ask you */
+function guard() { if (guard.did || !tops.length && !jar.notes.length && !jar.book.length || /Firefox/.test(navigator.userAgent)) return; guard.did = true; navigator.storage?.persist?.()?.catch(() => {}) }
+addEventListener('click', () => guard(), { capture: true, once: true })
 let stampPic = ''
 function stamps() {
   $('#b-album').hidden = !tops.length; for (const b of document.querySelectorAll('[data-climb]')) { const on = tops.some(t => t.id === b.dataset.climb); b.classList.toggle('done', on); if (on) b.setAttribute('aria-label', `${b.querySelector('span').firstChild.textContent}, finished`) } if (stampPic || !tops.length || !IMG.fox?.width) return
@@ -531,7 +553,7 @@ $('#b-album').onclick = () => openAlbum(true); $('#album header button').onclick
 const VERSION = '/*VERSION*/'; let newer = '', looked = -1e9
 async function look(gap = 6e5) { if (newer || !location.protocol.startsWith('http') || performance.now() - looked < gap) return; looked = performance.now(); try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{8}$/.test(v) && v !== VERSION && sessionStorage.getItem('climb-tried') !== v) { newer = v; freshen() } } catch {} }
 /** a page is open, or something is half written: a new start would throw it away */
-const amid = () => !!document.querySelector('.page.on,#sheet.on,#door.on') || !!tidyNote($('#ink').value) || !!picked || !!spoken || !!mic || mailing
+const opened_ = () => !!document.querySelector('.page.on,#sheet.on,#door.on'), amid = () => opened_() || onPage() || mailing || [...desk.values()].some(q => performance.now() - q.at < 18e5)
 function freshen() { const at = cur?.scene?.k; $('#fresh').hidden = !newer || !at; if (newer && (at === 'start' || at === 'room') && !document.hidden && !amid() && performance.now() - touched > 1500) renew() }
 function renew() { try { sessionStorage.setItem('climb-tried', newer) } catch { return } newer = ''; location.reload() } // it tries a version once: if the old page comes back, it stays
 $('#fresh').onclick = renew; setInterval(() => { if (newer) freshen() }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden && cur?.scene) look(6e4) })
@@ -541,15 +563,21 @@ function keepCopy() { if (!('serviceWorker' in navigator) || !location.protocol.
 // ---- Back: the button of an Android phone, or a swipe in from the edge, right where Jump and Left are. It closes what is open, and in a climb it opens Pause. Only from the Start does it leave the game
 // The browser only tells a page about Back when there is a step to go back to, so the page keeps one. A game on an iPhone's home screen has no Back, and a step would only give it a swipe that gets in the way
 const canBack = !(apple && (navigator.standalone || history.length < 2)), here = () => location.pathname + location.search + (two.code ? '#' + two.code : '')
-if (!history.state?.climb) history.replaceState({ climb: 'root' }, '')
-function arm() { if (canBack && history.state?.climb !== 'step' && cur && (cur.scene?.k !== 'start' || amid())) history.pushState({ climb: 'step' }, '', here()) }
+// A browser skips a step that was made without a touch. So one touch makes a few of them, and Back can be pressed that many times in a row
+const STEPS = 5, stepIs = d => ({ climb: d ? 'step' : 'root', d }); let deep = history.state?.d ?? (history.state?.climb === 'step' ? 1 : 0), leaving = false
+if (!history.state?.climb) history.replaceState(stepIs(0), '')
+function arm() { if (canBack && !leaving && cur && (cur.scene?.k !== 'start' || opened_())) while (deep < STEPS) history.pushState(stepIs(++deep), '', here()) }
 /** says no when there is nothing left to close */
 function stepBack() {
   const on = q => $(q).classList.contains('on'); if (on('#door')) return true; if (on('#card')) return $('#c-close').onclick(), true; if (on('#notes')) return openNotes(false), true; if (on('#album')) return openAlbum(false), true; if (on('#type')) return typeCode(false), true; if (on('#menu')) return $('#close').click(), true
   if (paused) { if ($('#help2').hidden) resume(); else $('#p-help').onclick(); return true } if (on('#calls')) return openCalls(false), true; if (!cur?.scene) return pause(), true; if (cur.scene.k === 'start') return false; if (cur.scene.k === 'summit') $('#r-b').onclick(); else goStart(); return true
 }
-addEventListener('popstate', () => { const s = history.state?.climb; if (s === 'step') return; if (!s) return history.replaceState({ climb: 'root' }, ''); /* a new address, typed or tapped */ const more = stepBack(); history.replaceState(history.state, '', here()); if (more) arm(); else history.back() })
-for (const e of ['pointerup', 'click', 'keydown']) addEventListener(e, () => setTimeout(arm)) // a browser skips a step that was made before you touched the page
+addEventListener('popstate', () => {
+  const s = history.state, was = deep; if (!s?.climb) return history.replaceState(stepIs(++deep), '') // a new address, typed or tapped: one step further
+  deep = s.d ?? (s.climb === 'step' ? 1 : 0); history.replaceState(s, '', here()) // an old step may still have an old room in its address
+  if (leaving) { leaving = false; return history.back() } if (deep >= was || stepBack()) return; if (deep) { leaving = true; history.go(-deep) } else history.back() // nothing left to close: past our own steps, and out
+})
+for (const e of ['pointerup', 'click', 'keydown']) addEventListener(e, () => setTimeout(arm))
 
 // ---- keep the screen on while you climb or wait in a room. The phone takes this back whenever you look away, and may want a touch before it says yes
 let lamp_ = null, asking = false, touched = performance.now()
@@ -560,6 +588,8 @@ async function awake() {
 }
 setInterval(awake, 4000); document.addEventListener('visibilitychange', awake); for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { touched = performance.now(); if (e !== 'pointerdown') awake() }, true)
 
+// A link tapped in Instagram, Messenger and the like opens in a small browser of that app. It has a memory of its own, and no alerts, so the next time you'd be a stranger
+const INSIDE = /FBA[NV]|FB_IAB|Instagram|Snapchat|musical_ly|Bytedance|\bLine\/|MicroMessenger|Twitter|Pinterest|LinkedInApp|GSA\/|Android.*; wv\)/.test(navigator.userAgent) || apple && !navigator.standalone && !/Safari\//.test(navigator.userAgent) ? `This is another app’s own browser, and it will forget you. Open the link in ${apple ? 'Safari' : 'Chrome'} instead.` : ''
 // ---- two phones. online/link.mjs keeps this phone a little ahead of the room. This part connects them and shows what the room says
 const { Link } = LIB2.link, { isCode, CODE, toBits } = LIB2.match
 // An iPhone gives a page on the home screen a memory of its own, and copies nothing into it but cookies. So your seat and your room also stand in one: the icon then opens as you, not as a third climber
@@ -567,12 +597,14 @@ const alsoCookie = () => { if (store('climb-me')) try { document.cookie = `climb
 if (!store('climb-me')) { const [, me, room] = document.cookie.match(/(?:^|; )climb=([0-9a-f]{32})\.(\w*)/) ?? []; if (me) { keep('climb-me', me); if (isCode(room)) keep('climb-room', room) } }
 const ME = (() => { let t = store('climb-me'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(16)), v => v.toString(16).padStart(2, '0')).join(''); keep('climb-me', t) } return t })()
 const two = {
-  code: '', ws: null, link: new Link(m => two.send(m)), me: 0, on: false, here: [false, false], away: '', n: -1, ms: 60, theirMs: 0, V: null, turn: null, lag: 0, fire: -1, goAt: 0, goT: 0, tries: 0, joined: false, stopped: '', saved: false, name: '', party: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, door: null, was: -1, lost_: [], called: 0, reached: true,
+  code: '', ws: null, link: new Link(m => two.send(m)), me: 0, on: false, here: [false, false], away: '', n: -1, ms: 60, theirMs: 0, V: null, turn: null, lag: 0, fire: -1, goAt: 0, goT: 0, tries: 0, joined: false, stopped: '', saved: false, name: '', party: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, clocks: [null, null], door: null, was: -1, lost_: [], called: 0, reached: true,
+  /** what time it is for your partner, when you two don't share a clock */
+  there() { const z = this.clocks[1 - this.me], d = new Date(), off = z + d.getTimezoneOffset(); return z === null || !off ? '' : `It’s ${new Date(+d + off * 6e4).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} for ${NAME[1 - this.me]}.` },
   send(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)) },
 
   // ---- getting into a room, and staying in it
   enter(code) { // no code: make a new room
-    this.leave(); this.typed = !!code && code !== store('climb-room'); const make = !code; this.code = code || Array.from(crypto.getRandomValues(new Uint8Array(5)), v => CODE[v % 20]).join(''); if (code) history.replaceState(history.state, '', '#' + code); goRoom(); this.connect(make)
+    this.leave(); this.typed = !!code && code !== store('climb-room'); const make = !code; this.code = code || Array.from(crypto.getRandomValues(new Uint8Array(5)), v => CODE[v % 20]).join(''); if (code) history.replaceState(history.state, '', '#' + code); deskTo('', this.code); goRoom(); this.connect(make)
   },
   connect(make) {
     clearTimeout(this.timer); this.drop(); if (document.hidden && (this.joined || this.was >= 0)) return; this.wait = performance.now(); // a locked phone comes back when you look at it again
@@ -585,7 +617,7 @@ const two = {
   /** "that was me, on my old phone": wait at the door until your partner says yes */
   knock(i) { this.was = i; this.stopped = 'door'; this.show(); this.connect(false) },
   fail(why) { this.drop(); clearTimeout(this.timer); this.stopped = why; if (this.on) { this.on = false; sheet(false); goRoom() } this.show() },
-  leave() { clearTimeout(this.timer); this.drop(); this.link.live = false; Object.assign(this, { code: '', on: false, here: [false, false], n: -1, joined: false, stopped: '', saved: false, turn: null, tries: 0, goAt: 0, goT: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, door: null, was: -1, lost_: [], called: 0, reached: true }); atDoor(); if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); held() },
+  leave() { const from = this.code; clearTimeout(this.timer); this.drop(); this.link.live = false; Object.assign(this, { code: '', on: false, here: [false, false], n: -1, joined: false, stopped: '', saved: false, turn: null, tries: 0, goAt: 0, goT: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, clocks: [null, null], door: null, was: -1, lost_: [], called: 0, reached: true }); deskTo(from, ''); atDoor(); if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); held() },
   ping() { this.send({ k: 'ping', x: performance.now(), ms: Math.round(this.ms) }); this.wait ||= performance.now() },
   open(lv) { const { id, name, rows, set, shape } = lv; this.send({ k: 'open', level: { id, name, rows, set, shape } }); say('Getting it ready') },
 
@@ -627,7 +659,7 @@ const two = {
     burnt({ n, what }) { const q = this.box.book.find(q => q.n === n); if (q) { delete q[what === 'vox' ? 'voice' : 'pic']; if (!q.text && !q.pic && !q.voice) this.box.book = this.box.book.filter(o => o !== q) } },
     end(m) { if (!this.on) return; this.on = false; this.link.live = false; { const { k, ...top } = m; (this.box.tops ??= []).push(top) } goSummit(level, m) }
   },
-  seats(m) { const old = this.here; this.here = m.here; this.used = m.used ?? [true, true]; this.rings = m.rings ?? [false, false]; this.tz = m.tz ?? null; this.door = m.door ?? null; if (m.here[1 - this.me]) { this.called = 0; this.reached = true } setTimeout(atDoor); this.waits = m.notes ?? [0, 0]; this.saved = m.saved; this.name = m.name; this.climbing = m.climbing; { const a = m.asks ?? [false, false]; if (a.join() !== this.asks.join()) { this.asks = a; offerT = a[0] || a[1] ? 15 : 0; if (a[1 - this.me]) { sfx('boop'); buzz([20, 50, 20]) } } } if (cur.scene?.k === 'room' && this.joined) { if (!this.seatsWere) { if (m.here[1 - this.me]) dropIn(1 - this.me) } else m.here.forEach((h, i) => { if (h && !old[i] && i !== this.me) dropIn(i) }); this.seatsWere = 1 } },
+  seats(m) { const old = this.here; this.here = m.here; this.used = m.used ?? [true, true]; this.rings = m.rings ?? [false, false]; this.tz = m.tz ?? null; this.clocks = m.clocks ?? [null, null]; this.door = m.door ?? null; if (m.here[1 - this.me]) { this.called = 0; this.reached = true } setTimeout(atDoor); this.waits = m.notes ?? [0, 0]; this.saved = m.saved; this.name = m.name; this.climbing = m.climbing; { const a = m.asks ?? [false, false]; if (a.join() !== this.asks.join()) { this.asks = a; offerT = a[0] || a[1] ? 15 : 0; if (a[1 - this.me]) { sfx('boop'); buzz([20, 50, 20]) } } } if (cur.scene?.k === 'room' && this.joined) { if (!this.seatsWere) { if (m.here[1 - this.me]) dropIn(1 - this.me) } else m.here.forEach((h, i) => { if (h && !old[i] && i !== this.me) dropIn(i) }); this.seatsWere = 1 } },
 
   // ---- time and picture, while you climb
   clock(real) {
@@ -662,8 +694,8 @@ const two = {
     else if (st === 'shut') { set(...bad); does(main, 'Ask again', '', 'hold', () => this.knock(this.asked)); does(a, 'I have a code', '', 'left', type); does(b, 'New room', '', 'left', fresh) }
     else if (bad) { set(...bad); does(main, st === 'moved' ? 'Play here' : 'Try again', '', 'hold', () => { this.stopped = ''; this.show(); this.connect(false) }); does(a, 'I have a code', '', 'left', type); does(b, 'New room', '', 'left', fresh) }
     else if (!this.joined || st === 'lost') { set(st ? 'Connecting again' : 'Opening the room', ''); does(main, 'Share the link', '', 'hold', () => {}); main.disabled = true; does(a, 'I have a code', '', 'left', type); does(b, 'New room', '', 'left', fresh) }
-    else if (!both) { set('Waiting for your partner', `You’re ${you}. ${o} joins with your link or these letters.${this.saved ? ` Your climb on ${this.name} is saved.` : ''}`); if (this.used[1 - this.me] && this.rings[1 - this.me]) { set('Waiting for your partner', `You’re ${you}. ${this.reached ? this.called ? `The call is on its way to ${o}’s phone.` : `${o} isn’t here yet.` : `The call didn’t reach ${o}’s phone. Send the link instead.`}${this.saved ? ` Your climb on ${this.name} is saved.` : ''}`); this.callButton(main); does(a, share, '', 'left', () => this.share()) } else { does(main, share, '', 'hold', () => this.share()); does(a, 'I have a code', '', 'left', type) } does(b, 'New room', '', 'left', fresh) }
-    else { set('You’re both here', `You’re ${you}. Either of you can start.`); if (this.saved) { does(main, 'Keep climbing', this.name, 'pull', () => this.send({ k: 'go' })); does(a, 'Another climb', '', 'left', () => menu(true)) } else { does(main, 'Choose a climb', '', 'pull', () => menu(true)); does(a, share, '', 'left', () => this.share()) } does(b, 'New room', '', 'left', fresh) }
+    else if (!both) { set('Waiting for your partner', `You’re ${you}. ${INSIDE || `${o} joins with your link or these letters.`}${this.saved ? ` Your climb on ${this.name} is saved.` : ''}`); if (this.used[1 - this.me] && this.rings[1 - this.me]) { set('Waiting for your partner', `You’re ${you}. ${this.reached ? this.called ? `The call is on its way to ${o}’s phone.` : `${o} isn’t here yet. ${this.there()}` : `The call didn’t reach ${o}’s phone. Send the link instead.`}${this.saved ? ` Your climb on ${this.name} is saved.` : ''}`); this.callButton(main); does(a, share, '', 'left', () => this.share()) } else { does(main, share, '', 'hold', () => this.share()); does(a, 'I have a code', '', 'left', type) } does(b, 'New room', '', 'left', fresh) }
+    else { set('You’re both here', `You’re ${you}. ${INSIDE || 'Either of you can start.'}${INSIDE || !this.there() ? '' : `\n${this.there()}`}`); if (this.saved) { does(main, 'Keep climbing', this.name, 'pull', () => this.send({ k: 'go' })); does(a, 'Another climb', '', 'left', () => menu(true)) } else { does(main, 'Choose a climb', '', 'pull', () => menu(true)); does(a, share, '', 'left', () => this.share()) } does(b, 'New room', '', 'left', fresh) }
     fitWide()
   },
   /** rings your partner's phone, when they asked for alerts. Once in a while, not all the time */
@@ -690,4 +722,4 @@ function fitPads() { const d = Math.min(3, devicePixelRatio || 1), room = Math.m
 for (const el of document.querySelectorAll('.key')) el.style.backgroundImage = `url(${PADS[el.dataset.act ?? el.id]})`
 addEventListener('resize', fitPads); new ResizeObserver(() => { size(); placeWords(); fitPaper(); padTop(); if (cur) { if (cur.scene) [cam.x, cam.y] = sceneAt(); bound(); draw(now); show() } }).observe($('#glass'))
 Promise.all([ready, skins, fonts]).then(() => { Object.assign(FACE, SKIN, { down: mixed('hold', stamp('jump'), true), point: mixed('pull', stamp('hold')) }); size(); who(); fitPads(); world_(store('climb-word') ?? ''); const code = location.hash.slice(1).toUpperCase(); if (isCode(code)) two.enter(code); else goStart(); $('#wait').remove(); requestAnimationFrame(loop); setTimeout(keepCopy, 3000); try { if (sessionStorage.getItem('climb-tried') === VERSION) { sessionStorage.removeItem('climb-tried'); tip('Updated to the newest version') } } catch {} })
-self.game = { vox: () => ({ mic, spoken, talk }), hug, want, cozy, haul, landOf, duo, view: () => [VW, VH], camp: goCamp, tape, detail, fine: () => good, paused: () => paused, world: world_, level: () => level, polaroid, pick, shrink, showPhoto, bell, daily, today, later, VERSION, maps: MAPS, jar, tops, tall, read, unread, note: () => note_, openNotes, showCard, album: openAlbum, sound: () => [soundOn, AC?.state ?? ''], audio: () => AC, newer: v => { newer = v; freshen() }, S: () => S, need: () => need(), feel, ghosts, pings, sign, knows, postcard, teachNow: (id, i) => { delete knows[id]; Object.assign(sign, { id, i, t: 0, out: 0, gone: -9, pic: signPic(id, i) }) }, awake: () => !!lamp_, cur: () => cur, input, open: i => { open_(MAPS[i]); screen('climb') }, back, two, call, tale: () => taleNow(), summit: goSummit, voice, run: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt) }, time: n => { const t = performance.now(); for (let i = 0; i < n; i++) frame(1 / 60); return (performance.now() - t) / n }, pose: () => duo.map(m => [m.k, m.x, m.y, m.mood]), cam } // for tests
+self.game = { sky: l => { skyAt.test = l; if (cur?.scene) cur.set.look = skyAt() }, vox: () => ({ mic, spoken, talk }), hug, want, cozy, haul, landOf, duo, view: () => [VW, VH], camp: goCamp, tape, detail, fine: () => good, paused: () => paused, world: world_, level: () => level, polaroid, pick, shrink, showPhoto, bell, daily, today, later, VERSION, maps: MAPS, jar, tops, tall, read, unread, note: () => note_, openNotes, showCard, album: openAlbum, sound: () => [soundOn, AC?.state ?? ''], audio: () => AC, newer: v => { newer = v; freshen() }, S: () => S, need: () => need(), feel, ghosts, pings, sign, knows, postcard, teachNow: (id, i) => { delete knows[id]; Object.assign(sign, { id, i, t: 0, out: 0, gone: -9, pic: signPic(id, i) }) }, awake: () => !!lamp_, cur: () => cur, input, open: i => { open_(MAPS[i]); screen('climb') }, back, two, call, tale: () => taleNow(), summit: goSummit, voice, run: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt) }, time: n => { const t = performance.now(); for (let i = 0; i < n; i++) frame(1 / 60); return (performance.now() - t) / n }, pose: () => duo.map(m => [m.k, m.x, m.y, m.mood]), cam } // for tests

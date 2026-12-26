@@ -31,8 +31,8 @@ export class Room extends DurableObject {
   async publicKey() { return (await this.keys()).pub }
   /** the signed pass for a push service. The same one is used for half a day: they don't like a new one every time */
   async pass(audience, contact) { const at = `pass:${audience}`, old = await this.ctx.storage.get(at), now = Date.now() / 1000 | 0; if (old && old.till > now + 600 && old.contact === contact) return old.pass; const till = now + 12 * 3600, pass = await sign(await this.keys(), audience, contact, till); await this.ctx.storage.put(at, { pass, till, contact }); return pass }
-  async ring(token, sub, { from, what, photo }) { // who, which room, and whether it is a note, a photo, a call or a new phone. Never what a note says
-    const Authorization = await this.env.ROOMS.get(this.env.ROOMS.idFromName('alerts')).pass(new URL(sub.endpoint).origin, this.home), body = await seal(sub, JSON.stringify({ from: from ? 'Otter' : 'Fox', what, photo, room: this.code })), call = what === 'call' // a call that comes a quarter of an hour late is no use
+  async ring(token, sub, { from, what, photo, voice }) { // who, which room, and whether it is a note, a photo, a call or a new phone. Never what a note says
+    const Authorization = await this.env.ROOMS.get(this.env.ROOMS.idFromName('alerts')).pass(new URL(sub.endpoint).origin, this.home), body = await seal(sub, JSON.stringify({ from: from ? 'Otter' : 'Fox', what, photo, voice, room: this.code })), call = what === 'call' // a call that comes a quarter of an hour late is no use
     const r = await fetch(sub.endpoint, { method: 'POST', headers: { Authorization, TTL: call ? '900' : '172800', Urgency: call ? 'high' : 'normal', Topic: what, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream' }, body, redirect: 'manual' })
     if (r.status === 404 || r.status === 410) this.game.unbell(token, Date.now()) // that phone doesn't want them any more
     return r.ok
@@ -44,7 +44,7 @@ export class Room extends DurableObject {
     if (n && req.method === 'GET') { const b = this.game.mayLook(token, n, what) && await this.ctx.storage.get(`${what}:${n}`); return b ? new Response(b, { headers: { 'Content-Type': what === 'pic' ? 'image/jpeg' : 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } }) : no('Not here', 404) }
     const i = this.game.whose(token); if (i < 0 || req.method !== 'POST' || !url.pathname.endsWith('/note')) return no('Nothing here', 404)
     if (!(+(req.headers.get('Content-Length') ?? 0) < 5.2e5)) return no('Too big', 413)
-    const f = await req.formData().catch(() => null), file = async k => { const v = f?.get(k); return v?.arrayBuffer ? new Uint8Array(await v.arrayBuffer()) : null }, pic = await file('pic'), vox = await file('vox'); if ((pic || vox) && this.game.photos() + !!pic + !!vox > PICS) return no('Full', 409); return this.game.write(i, f?.get('text') ?? '', pic, Date.now(), vox) ? no('ok', 200) : no('It doesn’t fit', 400)
+    const f = await req.formData().catch(() => null), file = async k => { const v = f?.get(k); return v?.arrayBuffer ? new Uint8Array(await v.arrayBuffer()) : null }, pic = await file('pic'), vox = await file('vox'); if ((pic || vox) && this.game.photos() + !!pic + !!vox > PICS) return no('Full', 409); return this.game.write(i, f?.get('text') ?? '', pic, Date.now(), vox) ? no(vox ? 'ok vox' : 'ok', 200) : no('It doesn’t fit', 400)
   }
 
   async fetch(req) {

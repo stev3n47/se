@@ -6,11 +6,12 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.mode === 'navigate' && u.origin === HOME.origin && u.pathname === HOME.pathname) e.respondWith(page(e)); else if (e.request.method === 'GET' && FONT.test(u.href)) e.respondWith(font(e.request)) // the rooms, the photos and the version number are none of its business
 })
 async function page(e) {
-  const box = await caches.open(BOX), copy = () => box.match(HOME, { ignoreVary: true }); let put
+  const box = await caches.open(BOX).catch(() => null); if (!box) return fetch(e.request) // a phone that won't store anything still gets the game
+  const copy = () => box.match(HOME, { ignoreVary: true }); let put
   const site = fetch(e.request).then(async r => { if (r.ok) put = box.put(HOME, r.clone()); return r.status < 500 ? r : await copy() ?? r }); e.waitUntil(site.then(() => put).catch(() => {}))
   try { return await Promise.race([site, new Promise(ok => setTimeout(ok, 5000)).then(copy).then(r => r ?? site)]) } catch { return await copy() ?? Response.error() } // no answer in five seconds counts as no internet
 }
-async function font(req) { const box = await caches.open(BOX), had = await box.match(req, { ignoreVary: true }); if (had) return had; const r = await fetch(req); if (r.ok) box.put(req, r.clone()).catch(() => {}); return r }
+async function font(req) { const box = await caches.open(BOX).catch(() => null); if (!box) return fetch(req); const had = await box.match(req, { ignoreVary: true }); if (had) return had; const r = await fetch(req); if (r.ok) box.put(req, r.clone()).catch(() => {}); return r }
 self.addEventListener('message', e => { const urls = Array.isArray(e.data?.keep) ? e.data.keep.filter(u => typeof u === 'string' && FONT.test(u)).slice(0, 12) : []; e.waitUntil?.(caches.open(BOX).then(box => Promise.all(urls.map(async u => { if (!await box.match(u, { ignoreVary: true })) await box.add(u) }))).catch(() => {})) }) // the letters the page already loaded
 
 self.addEventListener('push', e => {

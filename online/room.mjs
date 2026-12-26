@@ -1,6 +1,6 @@
 // The online room: the referee. It runs both climbers and the rope, and each phone only sends button presses.
 // Nothing in here knows about Cloudflare, so tools/test-online.mjs can run it with a fake bad connection.
-import { openMatch, stepMatch, goBack, skip, ahead, opened, tidyNote, END, STUCK } from './match.mjs'
+import { openMatch, stepMatch, goBack, skip, ahead, opened, tidyNote, trim, END, STUCK } from './match.mjs'
 import { peek } from './voice.mjs'
 
 const MS = 1000 / 60
@@ -91,7 +91,7 @@ export class Room {
     s.here = s.skip = false; s.left = this.last = now; s.ready = 0
     this.hold(now); this.tellSeats(); this.keep(now)
   }
-  about() { return { here: this.seats.map(s => s.here), used: this.seats.map(s => !!s.token), climbing: this.climbing, saved: !!this.M && !this.M.done, name: this.level?.name ?? '', asks: this.seats.map(s => s.skip), notes: this.seats.map(s => s.token ? this.notes.filter(q => q.by === s.token).length : 0), rings: this.seats.map(s => !!this.bells[s.token]), door: this.door && [this.door.i, this.door.n], tz: this.zone() } }
+  about() { return { here: this.seats.map(s => s.here), used: this.seats.map(s => !!s.token), climbing: this.climbing, saved: !!this.M && !this.M.done, name: this.level?.name ?? '', asks: this.seats.map(s => s.skip), clocks: this.seats.map(s => s.token ? s.tz : null), notes: this.seats.map(s => s.token ? this.notes.filter(q => q.by === s.token).length : 0), rings: this.seats.map(s => !!this.bells[s.token]), door: this.door && [this.door.i, this.door.n], tz: this.zone() } }
   /** one clock for both of you, in minutes from UTC: the later one. So a new day only begins once it is midnight for both */
   zone() { const z = this.seats.filter(s => s.token && s.tz !== null).map(s => s.tz); return z.length ? Math.min(...z) : null }
   tellSeats() { this.all({ k: 'seats', ...this.about(), ms: this.seats.map(s => s.ms) }) }
@@ -217,7 +217,7 @@ export class Room {
       for (const s of this.seats) { const r = s.log.at(-1); if (r && r[1] === a.b && r[2] === b.b) r[0]++; else s.log.push([1, a.b, b.b]) }
       this.M.got.forEach((v, k) => { if (v && !had[k]) this.uncorked(k, now) })
       if (this.M.fire !== fire) this.unask(); if (this.M.fire !== fire || this.T - this.kept >= SAVE) this.keep(now)
-      if (this.M.done >= END) { this.flush(true); const { falls, saves } = this.M.N, top = { id: this.level.id, name: this.level.name, falls, saves, got: opened(this.M.got), of: this.M.got.length, at: now }; this.tops = [...this.tops, { ...top, who: this.seats.map(s => s.token) }].slice(-TOPS); this.fat = true; this.climbing = false; this.M = null; this.all({ k: 'end', ...top }); this.tellSeats(); return this.keep(now) }
+      if (this.M.done >= END) { this.flush(true); const { falls, saves } = this.M.N, top = { id: this.level.id, name: this.level.name, falls, saves, got: opened(this.M.got), of: this.M.got.length, at: now }; this.tops = trim([...this.tops, { ...top, land: String(this.level.set?.land ?? '').slice(0, 12), who: this.seats.map(s => s.token) }], TOPS, t => t.land); this.fat = true; this.climbing = false; this.M = null; this.all({ k: 'end', ...top }); this.tellSeats(); return this.keep(now) }
     }
     if (this.T % 2 === 0) this.flush(this.T % FULL === 0)
   }

@@ -73,7 +73,7 @@ function cozy() {
 function want(i) { if (hug.t >= 0 || hug.wish[i] > 0 || !cozy()) return; if (!(hug.wish[1 - i] > 0)) hug.by = i; hug.wish[i] = WISH; sfx('boop'); buzz(12); if (two.code) two.send({ k: 'hug' }); else if (hug.wish[1 - i] > 0) embrace() }
 function embrace() { hug.wish = [0, 0]; hug.t = hug.late = 0; hug.show = 0; if (!knows.hug) { knows.hug = 1; keep('climb-knows', JSON.stringify(knows)) } }
 /** the room says somebody wants a hug, or that you both do. The first to ask is the one who walks over */
-function hugged({ who, both }) { if (both) { hug.by = 1 - who; if (cozy()) { embrace(); if (/wants a hug$/.test(tell.textContent)) sayT = Math.min(sayT, .01) } else hug.wish = [0, 0]; return } if (who === two.me) return; hug.by = who; hug.wish[who] = WISH; pluck(12, 0, .12); pluck(16, .1, .12); buzz([14, 60, 14]); if (cozy()) say(`${NAME[who]} wants a hug`, 3) }
+function hugged({ who, both }) { if (both) { hug.by = 1 - who; if (cozy()) { embrace(); if (/wants a hug$/.test(tell.textContent)) sayT = Math.min(sayT, .01) } else hug.wish = [0, 0]; return } if (who === two.me) return; hug.by = who; hug.wish[who] = WISH; pluck(12, 0, .12); pluck(16, .1, .12); buzz([14, 60, 14], true); if (cozy()) say(`${NAME[who]} wants a hug`, 3) }
 /** a finger on the heart, or on one of the two */
 function hugTap(x, y) {
   if (hug.t >= 0 || !cozy()) return false; const heart = hug.show > .2 && Math.hypot(x - hug.x, y - hug.y) < 32, who = duo.findIndex(m => m.f && Math.hypot(m.x - x, m.y - 30 - y) < 34); if (!heart && who < 0) return false
@@ -91,7 +91,8 @@ function cuddle(dt) {
   if (hug.t < 0) return; if (!ok) { hug.t = -1; return } if (cur.scene) { const p = S.p[hug.by], d = S.p[1 - hug.by].x + (hug.by ? APART : -APART) - p.x; if (!hug.t && (hug.late += dt) < 3 && (Math.abs(d) > 7 || Math.abs(p.vx) > 40)) return } else if (!both) { hug.t = -1; hug.rest = 5; return } // somebody has to go
   const was = hug.t; hug.t += dt; const t = hug.t, end = HUGS - .5, n = calm ? 5 : t < .5 ? t * 8 | 0 : t < end ? 4 + ((t - .5) * 8 | 0) % 8 : Math.max(0, 3 - ((t - end) * 8 | 0)), k = clamp(t / .3, 0, 1) * clamp((HUGS - t) / .3, 0, 1)
   duo.forEach((m, i) => { const l = i === left; m.d = l ? 'R' : 'L'; m.f = `hug_${m.d}_${n}`; m.ox = (hug.x + (l ? -APART / 2 : APART / 2) - m.x) * k; m.oy = 0; m.a = m.v = 0; m.calm = 0 })
-  if (was < .42 && t >= .42) { sfx('hug'); buzz([30, 90, 45, 430, 30, 90, 45, 430, 30, 90, 45]); punch = Math.max(punch, .5); for (let i = 0; i < 6; i++) love(hug.x + rnd(-22, 22), hug.y + rnd(20, 44)); for (const f of cur.fires) if (f.lit && Math.abs(f.x - hug.x) < 150 && Math.abs(f.y - a.y) < 40) { f.v += 6; sparks(f.x, f.y, 20, 240) } }
+  if (was < .42 && t >= .42) { sfx('hug'); buzz([30, 90, 45, 430, 30, 90, 45, 430, 30, 90, 45], true); // a hug you can feel, also with the sound off
+    punch = Math.max(punch, .5); for (let i = 0; i < 6; i++) love(hug.x + rnd(-22, 22), hug.y + rnd(20, 44)); for (const f of cur.fires) if (f.lit && Math.abs(f.x - hug.x) < 150 && Math.abs(f.y - a.y) < 40) { f.v += 6; sparks(f.x, f.y, 20, 240) } }
   if (t > .5 && t < end && Math.random() < dt * 3.4) love(hug.x + rnd(-24, 24), hug.y + rnd(14, 34)); if (t >= HUGS) { hug.t = -1; hug.rest = 14 }
 }
 const love = (x, y) => bit(x, y, rnd(-9, 9), rnd(-46, -26), rnd(1.1, 1.9), '', Math.random() < .5 ? 1 : 2, -6, 'heart')

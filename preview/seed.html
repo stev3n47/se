@@ -1172,7 +1172,7 @@ const SFX = {
   thud: () => { tone(170, .10, .12, { to: 80 }); GROUND[cur.land]() }, cheer: () => { for (const [i, k] of [0, 4, 7, 11, 14].entries()) pluck(k, i * .09, .13) }
 }
 const sfx = (n, p = .5) => { if (live()) try { SFX[n](p) } catch {} }
-const buzz = ms => { if (soundOn) try { navigator.vibrate?.(ms) } catch {} } // Android only; an iPhone page can't do this
+const buzz = (ms, always) => { if (soundOn || always) try { navigator.vibrate?.(ms) } catch {} } // Android only; an iPhone page can't do this
 // the word also writes a tune: a thumb piano over slow bass notes
 const SCALE = { sea: [0, 2, 4, 7, 9], wreck: [0, 3, 5, 7, 10], town: [0, 2, 4, 6, 9], glass: [0, 4, 5, 7, 11] }
 const note = k => 196 * 2 ** (((tune?.root ?? 0) + k) / 12)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Puts the seed page together: the art, the rules and the page in one file (preview/seed.html)."""
-import base64, glob, hashlib, json, os, re
+import base64, glob, hashlib, json, os, re, shutil, subprocess, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); A = os.path.join(R, 'assets')
 uri = lambda p: 'data:image/png;base64,' + base64.b64encode(open(os.path.join(A, p), 'rb').read()).decode()
 sheet = json.load(open(A + '/sheets.json')); sheet.update(json.load(open(A + '/lands/lands.json')))
@@ -32,5 +32,8 @@ maps = [dict(id=i, name=n, rows=open(f'{R}/levels/{i}/map.txt').read().replace('
 pads = {k: uri(f'buttons/{k}.png') for k in ('left', 'right', 'pull', 'hold', 'jump', 'pause', 'signal')}
 game = fill(open(here + '/game.template.html').read(), ('/*CODE*/', code + module('play/input.mjs', 'Input') + 'const LIB2 = (() => {\n' + wrap('match', 'online') + wrap('link', 'online') + wrap('voice', 'online') + 'return { match, link, voice }\n})()\n'), ('/*PARTS*/', join(('base', 'climb', 'bake', 'sound', 'life', 'draw', 'report', 'camp', 'speak', 'game'))), ('/*ART*/', small({k: uri(p) for k, p in {**art, 'board': 'props/lift_48.png'}.items()})), ('/*MAPS*/', small(maps)), ('/*PADS*/', small(pads)), *rest)
 version = hashlib.sha1(game.encode()).hexdigest()[:8]; game = fill(game, ('/*VERSION*/', version))  # the page knows its own number, and asks the site now and then whether that is still the newest one
+if shutil.which('node'): # a slip of the pen would leave a page that never starts, so that one isn't written at all
+    bad = subprocess.run(['node', '--check', '-'], input=max(re.findall(r'<script>(.*?)</script>', game, re.S), key=len), text=True, capture_output=True)
+    if bad.returncode: sys.exit('game.html was NOT written. The code has a mistake:\n' + '\n'.join(l[:300] for l in bad.stderr.split('\n')[:6]))
 open(R + '/online/site/version.txt', 'w').write(version + '\n')
 open(R + '/game.html', 'w').write(game); print('game.html', round(len(game) / 1e6, 2), 'MB')

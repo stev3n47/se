@@ -27,6 +27,8 @@ export function uncork(got, at, S) {
 export const opened = got => got.reduce((n, v) => n + (v > 0), 0)
 /** a note as we keep it: one line, no more than 140 letters */
 export const NOTE = 140
+/** too many finished climbs to remember: the oldest one goes that your camp can do without. The first five from each land each brought something back */
+export function trim(tops, most, land) { while (tops.length > most) { const n = {}, i = tops.findIndex(t => { const l = land(t); return l && (n[l] = (n[l] ?? 0) + 1) > 5 }); tops.splice(Math.max(0, i), 1) } return tops }
 export const tidyNote = t => typeof t === 'string' ? [...t.slice(0, 2000).replace(/[\s\p{Cc}]+/gu, ' ').trim()].slice(0, NOTE).join('') : ''
 
 // ---- the tale of a climb: falls, rescues, and how often you fell since the last campfire
