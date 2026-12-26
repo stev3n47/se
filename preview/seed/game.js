@@ -107,7 +107,7 @@ addEventListener('pointercancel', e => { if (e.pointerId === drag.id) drag.id = 
 addEventListener('pointerup', e => { if (e.pointerId !== drag.id) return; drag.id = null; const q = ghosts[drag.i]; if (!q || drag.far > 10 || now - drag.t > .3) return; const x = drag.x + cam.x, y = drag.y + cam.y; q.to = { x: x + (q.x < x ? -56 : 56), y: y + 30 }; point(drag.i, x, y); drag.done = e.timeStamp })
 cv.addEventListener('pointerup', e => { if (ghostUnder() < 0) { const [x, y] = onGlass(e).map((v, i) => v + (i ? cam.y : cam.x)); if (!hugTap(x, y)) { touch(x, y); whence(x, y) } } })
 // ---- buttons with words: the same drawn buttons as under the glass, made wider. Both ends stay as they are and one plain column is stretched between them
-const SKIN = {}, skins = Promise.all(['left', 'right', 'pull', 'hold', 'jump', 'pause'].map(k => new Promise(ok => { const i = SKIN[k] = new Image(); i.onload = i.onerror = ok; i.src = PADS[k] })))
+const SKIN = {}, skins = Promise.all(['left', 'right', 'pull', 'hold', 'jump', 'pause', 'signal'].map(k => new Promise(ok => { const i = SKIN[k] = new Image(); i.onload = i.onerror = ok; i.src = PADS[k] })))
 const fonts = Promise.race([document.fonts?.load('800 24px Gabarito').catch(() => {}), new Promise(ok => setTimeout(ok, 1500))]), made = {}
 function wide(skin, n) { // two frames next to each other: up, and pressed
   if (made[skin + n]) return made[skin + n]; const c = mk(n * 2, 58), x = c.getContext('2d'), i = SKIN[skin]; x.imageSmoothingEnabled = false
@@ -334,7 +334,12 @@ function sheet(on, title) { if (on && !paused) pausedAt = performance.now(); pau
 function pause() { if (cur.scene || paused) return; if (two.on) { two.mine = true; two.send({ k: 'pause' }) } else stop = true; input.clear(); sheet(true, level.name) }
 function resume() { if (!paused) return; if (two.on) { two.mine = false; return two.send({ k: 'resume' }) } stop = false; sheet(false) } // online, the sheet leaves when the room says go
 $('#p-go').onclick = resume; $('#p-fire').onclick = () => { if (two.on) two.send({ k: 'give' }); else { stop = false; back(campfire ? 'Back to the campfire' : 'Back to the start') } resume() }
-$('#p-skip').onclick = skipOn; $('#p-other').onclick = () => { sheet(false); menu(true) }; $('#p-leave').onclick = () => { sheet(false); stop = false; goStart() }; $('#p-help').onclick = () => { const on = $('#help2').hidden; $('#help2').hidden = !on; $('#p-report').hidden = !on || !tape.has(); $('#sheet>div').scrollTop = 0 }
+$('#p-skip').onclick = skipOn; $('#p-other').onclick = () => { sheet(false); menu(true) }; $('#p-leave').onclick = () => { sheet(false); stop = false; goStart() }; /** the small pictures in Help: the marks from the buttons, and things from the climb */
+function helpPics() {
+  if (helpPics.done) return; helpPics.done = true; const box = (w, h, put_) => { const c = mk(w, h); put_(c.getContext('2d')); return c }, pics = { hold: stamp('hold'), pull: stamp('pull'), jump: stamp('jump'), ghost: headOf(0, false, true), say: stamp('signal'), hug: box(26, 22, x => { x.imageSmoothingEnabled = false; x.drawImage(HEARTS[1], 0, 0, 26, 22) }), note: box(22, 32, x => x.drawImage(IMG['props/bottle_spin'], 7, 2, 22, 36, 0, 0, 22, 32)), far: box(44, 36, x => x.drawImage(IMG['props/rope_coil'], 0, 0)) }
+  for (const li of $('#help2').children) { const k = li.dataset.pic; li.firstElementChild.style.backgroundImage = k === 'camp' ? flame() : `url(${pics[k].toDataURL()})` }
+}
+$('#p-help').onclick = () => { helpPics(); const on = $('#help2').hidden; $('#help2').hidden = !on; $('#p-report').hidden = !on || !tape.has(); $('#sheet>div').scrollTop = 0 }
 for (const b of [$('#p-report'), $('#m-report')]) b.onclick = () => tape.copy(b)
 $('#p-notes').onclick = () => openNotes(true)
 let tapOn = store('climb-tap') === '1'; const flip = (el, on) => { el.setAttribute('aria-checked', on) }; flip($('#p-tap'), tapOn); $('#p-tap').onclick = () => { tapOn = !tapOn; keep('climb-tap', tapOn ? '1' : ''); flip($('#p-tap'), tapOn); sfx('boop'); buzz(8) }
