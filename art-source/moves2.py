@@ -38,6 +38,14 @@ def glad(i,n=8): p=idle(i*2); q=S(i/n); p.update(eye='happy',mouth='grin',hy=-.1
 def gasp(i,n=4): q=S(i/n); return dict(sq=-.35+.1*q,lean=-.08,hp=-.10+.02*q,hy=-.22,reach=11,hr=(6.0,-5.6,16.4+.3*q),hl=(6.6,5.4,16.6-.3*q),fr=(-.6,-3.1,0),fl=(1.6,3.1,0),tail=.5*q,tz=.5,ear=-.35,eye='wide',brow='worry',mouth='open')
 def sad(i,n=8): b=S(i/n); return dict(sq=1.0+.25*b,hz=-.7-.2*b,hp=-.02+.02*b,hy=-.34,lean=.02,hr=(1.8,-6.2,7.2-.2*b),hl=(1.8,6.2,7.2-.2*b),tail=.4*b,tz=-.45,ear=.85,eye='teary' if i!=5 else 'blink',brow='worry',mouth='frown',fx=f'tear:{i/(n-1):.2f}')
 def trudge(i,n=12): p=run(i,n); t=i/n; p.update(lean=.26+.04*C(2*t),hp=-.20+.05*S(2*t),hy=-.36,ear=.75,tz=-.2,eye='strain' if i%6<3 else 'squint',brow='' if i%6<3 else 'worry',mouth='grit',puff=.3,fx=sweat(i,n)); return p
+# ---- a hug. Both are drawn as one model, so the arms really go around the other, and then each sheet gets its own half. The game puts the halves back HUG pixels apart
+HUG=26
+PARTNER={'fox':'otter','otter':'fox','cat':'bunny','bunny':'cat'}
+def hug(i,n=12,front=True):
+    """0 to 3: arms open, step in, close. 4 to 11: squeeze and sway, over and over"""
+    if i<4:
+        k=ease(i/3); return dict(x=lerp(-3.0,.8,k),z=lerp(0,-.3,k),lean=lerp(-.06,.12,k),sq=lerp(-.7,.5,k),reach=13,hr=(lerp(4.0,12.2,k),lerp(-10.5,-5.4,k),lerp(15.5,12.6,k)),hl=(lerp(4.0,12.0,k),lerp(10.5,5.4,k),lerp(16.5,11.4,k)),fr=(.4,-3.1,0),fl=(.8,3.1,0),tz=.35,tail=1.5*k,ear=.05,hp=-.06,hy=lerp(-.40,-.62,k),eye='open' if i<2 else 'happy',mouth='grin')
+    t=(i-4)/8; q=S(t); return dict(x=.8+.35*q*(1 if front else -1),z=-.3+.25*C(2*t),lean=.12+.035*q*(1 if front else -1),sq=.55+.35*C(2*t),reach=13,hr=(12.2,-5.2,12.8+.4*q),hl=(12.0,5.2,11.4-.4*q),fr=(.4,-3.1,0),fl=(.8,3.1,0),tz=.45,tail=1.5*S(2*t),ear=.10+.05*q,hp=-.02+.03*q,hy=-.62,eye='happy',mouth='smile' if i%8<4 else 'grin')
 # a partner who fell too far: comic, not gory. Flat on their back with crosses for eyes
 LIMP=dict(lie=1.,pitch=-1.42,pz=8.0,x=0,z=-1.2,lean=-.06,hp=.10,sq=.2,reach=10.5,hr=(-1.0,-13.0,10.0),hl=(2.6,12.6,13.0),fr=(1.2,-4.6,-1.4),fl=(2.2,4.4,-1.2),frp=.5,flp=.7,tz=-.3,ear=.45,eye='dead',mouth='limp')
 def limp(i,n=1): return dict(LIMP)
@@ -48,7 +56,7 @@ def ko(i,n=9): # lands hard, rocks, and tips over backwards
     k=ease(min(1,(i-1)/5)); b=(0,0,0,0,0,0,0,.10,.03)[i]; p=dict(LIMP); g=lambda a,c:tuple(lerp(x,y,k) for x,y in zip(a,c)); p.update(lie=k,pitch=lerp(0,-1.42,k)+b,pz=8.0,z=lerp(-.6,-1.2,k),lean=lerp(.05,-.06,k),hr=g((0,-10.8,11),LIMP['hr']),hl=g((0,10.8,11),LIMP['hl']),fr=g((1.2,-3.6,0),LIMP['fr']),fl=g((0,3.6,0),LIMP['fl']),frp=.5*k,flp=.7*k,hp=.1*k,ear=.45*k); return p
 def dangle(i,n=9): # hangs from the harness, all loose. One frame per swing angle, like swing
     a=(i-4)/4; return dict(lean=.62,z=2.0,sq=-.3,hp=-.12,reach=11,hr=(8.6-1.6*a,-6.4,.6+.4*abs(a)),hl=(7.4-1.6*a,6.8,1.4+.4*abs(a)),fr=(-2.6-2.0*a,-3.2,-1.6+.5*abs(a)),fl=(-1.2-2.4*a,3.2,-2.2+.6*abs(a)),frp=.9,flp=.7,tz=-.45,tail=.6*a,ear=.30,eye='dead',mouth='limp',pitch=-.66*a,pz=14,wind=a)
-MORE={'steady':(steady,6,8,1,36),'tire':(tire,6,8,1,12),'slip':(slip,6,14,1,12),'joy':(joy,9,0,0,36),'dread':(dread,4,16,1,40),'glad':(glad,8,8,1,40),'gasp':(gasp,4,9,1,44),'sad':(sad,8,6,1,42),'trudge':(trudge,12,14,1,34)} # the same moves with another face
+MORE={'steady':(steady,6,8,1,36),'tire':(tire,6,8,1,12),'slip':(slip,6,14,1,12),'joy':(joy,9,0,0,36),'dread':(dread,4,16,1,40),'glad':(glad,8,8,1,40),'gasp':(gasp,4,9,1,44),'sad':(sad,8,6,1,42),'trudge':(trudge,12,14,1,34),'hug':(hug,12,8,0,30)} # the same moves with another face
 MOVES={'idle':(idle,16,8,1,38),'run':(run,12,20,1,34),'rise':(rise,3,14,0,36),'apex':(apex,2,10,0,38),'fall':(fall,4,14,1,40),'land':(land,5,20,0,38),'brace':(brace,6,8,1,36),'grip':(grip,6,7,1,12),'hang':(hang,8,8,1,36),
  'swing':(swing,9,0,0,36),'haul':(haul,8,11,1,36),'tumble':(tumble,12,24,1,30),'turn':(None,7,30,0,0),'signal':(signal,8,12,1,60),'cheer':(cheer,10,15,1,62),'sit':(sit,8,6,1,52),'ko':(ko,9,16,0,34),'limp':(limp,1,1,0,34),'dragged':(dragged,6,10,1,34),'dangle':(dangle,9,0,0,36),**MORE}
 WIND={'dread':((1.0,0,5.4),(.4,0,3.0),(.6,0,10.0)),'run':((-1.0,0,2.2),(-2.6,0,-.6),(-3.4,0,5.6)),'rise':((.4,0,-4.2),(-1.6,0,-2.4),(-1.0,0,-2.4)),'apex':((0,0,1.0),(0,0,.4),(-1,0,2.4)),'fall':((1.0,0,4.4),(.4,0,1.6),(.6,0,9.0)),'tumble':((-2,0,2),(-2,0,0),(-2,0,3))}
@@ -75,7 +83,15 @@ def frames(m):
 def yawof(m,i,left):
     if m=='turn': return np.radians(38+104*ease(i/6))
     y=MOVES[m][4]; return np.radians(180-y if left else y)
+def hug_pair(l,r,i):
+    """the left one looks right, the right one looks left, and both are turned a little towards you"""
+    y=np.radians(MOVES['hug'][4]); w=W+HUG; P=[frames('hug')[i],mirror(frames('hug')[i])]; B=[build(n,p) for n,p in zip((l,r),P)]; N=len(B[0].p); D=HUG/SC/2
+    for b,a,x,d in zip(B,(-y,-(pi-y)),(-D,D),(1.0,-1.0)): b.xf(rotm(a),(x,d,0))
+    for q in B[1].p: q[2]+=20 # its own blend groups, or the two would melt together
+    return pair_sprite(l,r,P,B,N,w)
 def make(a):
+    n,m,i,left=a
+    if m=='hug': im,nm,own,pts=hug_pair(PARTNER[n],n,i) if left else hug_pair(n,PARTNER[n],i); x0=HUG if left else 0; s=own==int(bool(left)); im=np.where(s[...,None],im,0)[:,x0:x0+W]; return im,nm[:,x0:x0+W],pts[int(bool(left))]
     n,m,i,left=a; F=frames('idle') if m=='turn' else frames(m); p=F[0 if m=='turn' else i]; p=mirror(p) if left else p; return sprite(n,p,yawof(m,i,left))
 if __name__=='__main__':
     import sys; from multiprocessing import Pool; import time; t=time.time()

@@ -13,6 +13,7 @@ export const BOOK = 1000, PICS = 900, PAGE = 40 // opened notes that are kept, p
 const PIC = 320000                           // a photo is no bigger than this, in bytes. The phone makes it small first
 const DEAF = 25000, AGAIN = 6 * 3600e3        // a phone that said nothing for this long isn't looking. After one alert, stay quiet until its player has been back, or for this long
 const GONE = 60000                           // a seat that holds no memories can be taken by someone new once its player has been away this long
+const HUG = 8000                             // this long your partner has to say yes to a hug
 const CALL = 45000, RING = 10 * 60e3         // the shortest time between two calls, and between two alerts about a new phone
 
 /** is this a level the physics can run? It comes from a phone, so check it */
@@ -27,7 +28,7 @@ export class Room {
   /** send(seat, message), save(data) and saved: what save() stored last time. put(n, bytes) and drop(n) keep and forget the photo of note n. ring(token, address, message, done) sends an alert, and says whether it was taken. Seat 2 is the door: a phone that waits there says it is one of you, with a new phone */
   constructor({ send, save, put = () => {}, drop = () => {}, ring = () => {}, now = 0 }, saved) {
     Object.assign(this, { send, save, put, drop, ring }); this.bells = saved?.bells ?? {} // who wants alerts, and where they go
-    this.seats = [0, 1].map(i => ({ token: saved?.tokens?.[i] ?? '', here: false, away: false, ready: 0, heard: 0, left: saved?.at ?? 0, ms: 0, early: 99, q: [], b: 0, log: [], skip: false, said: 0, wrote: 0, fly: 0, point: 0, called: -1e9, tz: saved?.tz?.[i] ?? null }))
+    this.seats = [0, 1].map(i => ({ token: saved?.tokens?.[i] ?? '', here: false, away: false, ready: 0, heard: 0, left: saved?.at ?? 0, ms: 0, early: 99, q: [], b: 0, log: [], skip: false, said: 0, wrote: 0, fly: 0, point: 0, called: -1e9, hug: -1e9, tz: saved?.tz?.[i] ?? null }))
     // Notes belong to the two phones that were here, not to the seats: whoever takes a seat later never gets to see them
     this.notes = saved?.notes ?? []; this.book = saved?.book ?? []; this.tops = saved?.tops ?? []; this.count = saved?.count ?? 0; this.fat = true // the opened notes and the finished climbs are saved on their own, and only when they change
     this.door = saved?.door ?? null // { i, token, n, rang }: a new phone that says it is the climber of seat i
@@ -131,6 +132,7 @@ export class Room {
     if (Array.isArray(m)) return this.press(i, m[0], m[1])
     if (m.k === 'ping') { s.ms = Math.min(9999, m.ms | 0); return this.send(i, { k: 'pong', x: m.x, ms: this.seats[1 - i].ms }) }
     if (m.k === 'say') { if (Number.isInteger(m.s) && m.s >= 0 && m.s < 4 && now - s.said > 250 && this.seats[1 - i].here) { s.said = now; this.send(1 - i, { k: 'say', s: m.s }) } return } // a quick signal for your partner
+    if (m.k === 'hug') return this.hug(i, now)
     if (m.k === 'fly' || m.k === 'point') { // where a dead climber's ghost is, or what it points at. Only your partner's phone draws it, the climb never hears of it
       const at = [m.x, m.y].every(v => Number.isFinite(v) && Math.abs(v) < 2e4), home = m.k === 'fly' && m.x === undefined
       if ((at || home) && this.on(now) && this.M.S.p[i].dead && now - s[m.k] > (m.k === 'fly' ? 60 : 250)) { s[m.k] = now; this.send(1 - i, home ? { k: 'fly' } : { k: m.k, x: Math.round(m.x), y: Math.round(m.y) }) } return
@@ -156,6 +158,12 @@ export class Room {
     if (m.k === 'resume') { this.paused = -1; return this.tryGo(now) }
     if (m.k === 'away') { s.away = true; return this.hold(now) }
     if (m.k === 'back') { s.away = false; return this.tryGo(now) }
+  }
+  /** one of you wants a hug. When the other one does too, both phones hear it. By the fire that always works, in a climb only when you stand close together */
+  hug(i, now) {
+    const s = this.seats[i], o = this.seats[1 - i]; if (!o.here || now - s.hug < 300) return
+    if (this.climbing) { if (!this.on(now)) return; const [a, b] = this.M.S.p; if (![a, b].every(p => p.on && !p.hold && !p.dead) || Math.abs(a.x - b.x) > 70 || Math.abs(a.y - b.y) > 4) return }
+    const both = now - o.hug < HUG; s.hug = both ? -1e9 : now; if (both) o.hug = -1e9; this.all({ k: 'hug', who: i, both })
   }
   unask() { if (this.seats.some(s => s.skip)) { this.seats.forEach(s => { s.skip = false }); this.tellSeats() } }
   press(i, t, b) {

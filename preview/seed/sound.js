@@ -27,6 +27,7 @@ const SFX = {
   chirp: () => { for (let i = 0; i < 3; i++) tone(rnd(2300, 3100), .07, .04, { to: rnd(3000, 3900), when: i * .09, wet: .5 }) },
   gull: () => { for (let i = 0; i < 2; i++) tone(1250, .22, .05, { type: 'triangle', to: 820, when: i * .24, wet: .7 }) },
   boop: () => { tone(420, .13, .12, { to: 760, wet: .4 }); tone(840, .10, .05, { when: .07, wet: .4 }) },
+  hug: () => { for (const w of [0, .52, 1.04]) { tone(66, .15, .26, { to: 46, when: w }); tone(60, .17, .2, { to: 42, when: w + .17 }) } for (const [i, k] of [0, 7, 12, 16, 19, 24].entries()) pluck(k, .06 + i * .15, .11) },
   thud: () => { tone(170, .10, .12, { to: 80 }); GROUND[cur.land]() }, cheer: () => { for (const [i, k] of [0, 4, 7, 11, 14].entries()) pluck(k, i * .09, .13) }
 }
 const sfx = (n, p = .5) => { if (live()) try { SFX[n](p) } catch {} }

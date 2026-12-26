@@ -63,35 +63,46 @@ def finish(vis,mat,t,nn,ramps=RAMPS,outline=True,W=W,H=H):
                 if s.any(): im[s,:3]=(r[1]*.62+INK*.38 if lit else r[0]*.55+INK*.45).astype(np.uint8); im[s,3]=255; nm[s]=no[s]
             done|=q
     return im,nm
-def sprite(name,p,yaw,ss=3,facefx=True):
-    b=build(name,p); o,order,V,_=cast(b,yaw,W,H,AX,AY,ss); hit,tone,mat,grp=shade(o,order,V,b); vis,m,t,gg,d,nn=compose(o,hit,tone,mat,grp,ss); im,nm=finish(vis,m,t,nn)
-    pr=lambda q:(AX+SC*q[0],AY+SC*(-q[2]+TILT*q[1])); K=dict(K=INK,W=(255,255,255),w=(244,246,248),I=IRIS[name],R=(122,30,52),P=(240,120,128),L=(255,252,242),T=(150,214,244),t=(96,164,212))
+def faces(im,vis,gg,b,V,p,name,ax=AX,G=1):
+    """eyes, brows, mouth, sweat and tears, pixel by pixel. G: the blend group of this head"""
+    pr=lambda q:(ax+SC*q[0],AY+SC*(-q[2]+TILT*q[1])); K=dict(K=INK,W=(255,255,255),w=(244,246,248),I=IRIS[name],R=(122,30,52),P=(240,120,128),L=(255,252,242),T=(150,214,244),t=(96,164,212))
     def put(rows,x,y,flip=False):
         for j,r in enumerate(rows):
             r=r[::-1] if flip else r
             for i,c in enumerate(r):
-                if c in K and 0<=y+j<H and 0<=x+i<W and vis[y+j,x+i] and gg[y+j,x+i]==1: im[y+j,x+i,:3]=K[c]
+                if c in K and 0<=y+j<H and 0<=x+i<im.shape[1] and vis[y+j,x+i] and gg[y+j,x+i]==G: im[y+j,x+i,:3]=K[c]
     E=[(V@q,V@nq,sd) for q,nq,sd in b.eyes]; hn=V@b.pts['headn']; right=hn[0]>=0
-    if facefx:
-        if p['mouth'] and hn@VIEW>-.25: # the mouth sits on the side of the snout that faces you
-            x,y=pr(V@b.pts['mouthR' if right else 'mouthL']); r=MO[p['mouth']]; put(r,int(round(x-len(r[0])/2)),int(round(y-(len(r)-1)/2)),flip=not right)
-        for q,nq,sd in E:
-            f=nq@VIEW
-            if f<.10: continue
-            x,y=pr(q); edge=abs(nq[0])>.80; rows=EY[p['eye']][1 if edge else 0]; w=len(rows[0]); x0=int(round(x-w/2)); y0=int(round(y-3))
-            if edge: # keep the far eye on the face
-                row=np.nonzero(vis[np.clip(y0+2,0,H-1)]&(gg[np.clip(y0+2,0,H-1)]==1))[0]
-                if len(row): x0=min(x0,row[-1]-w+1) if nq[0]>0 else max(x0,row[0])
-            put(rows,x0,y0,flip=p['eye'] in FLIP and not right)
-            br=BR[p['brow']][1 if edge else 0]
-            if br: put(br,x0+(0 if right or edge else w-len(br[0])),y0-(3 if p['brow']=='worry' and p['eye']!='squint' else 2 if p['eye'] in('wide','fear') else 0 if p['eye']=='squint' else 1),flip=not right)
-        if p['fx']: # sweat or a tear: how far it has run, 0 to 1
-            k,u=p['fx'].split(':'); u=float(u); x,y=pr(V@b.pts['templeR' if right else 'templeL'])
-            if k=='sweat': put(SWEAT,int(round(x-1)),int(round(y-2+9*u)),flip=not right)
-            else:
-                q=max((e for e in E if abs(e[1][0])<=.80 or True),key=lambda e:e[1]@VIEW)[0]; x,y=pr(q); put(('T',)*int(1+3*u)+('W',),int(round(x-(1 if right else 0))),int(round(y+3)))
+    if p['mouth'] and hn@VIEW>-.25: # the mouth sits on the side of the snout that faces you
+        x,y=pr(V@b.pts['mouthR' if right else 'mouthL']); r=MO[p['mouth']]; put(r,int(round(x-len(r[0])/2)),int(round(y-(len(r)-1)/2)),flip=not right)
+    for q,nq,sd in E:
+        f=nq@VIEW
+        if f<.10: continue
+        x,y=pr(q); edge=abs(nq[0])>.80; rows=EY[p['eye']][1 if edge else 0]; w=len(rows[0]); x0=int(round(x-w/2)); y0=int(round(y-3))
+        if edge: # keep the far eye on the face
+            row=np.nonzero(vis[np.clip(y0+2,0,H-1)]&(gg[np.clip(y0+2,0,H-1)]==G))[0]
+            if len(row): x0=min(x0,row[-1]-w+1) if nq[0]>0 else max(x0,row[0])
+        put(rows,x0,y0,flip=p['eye'] in FLIP and not right)
+        br=BR[p['brow']][1 if edge else 0]
+        if br: put(br,x0+(0 if right or edge else w-len(br[0])),y0-(3 if p['brow']=='worry' and p['eye']!='squint' else 2 if p['eye'] in('wide','fear') else 0 if p['eye']=='squint' else 1),flip=not right)
+    if p['fx']: # sweat or a tear: how far it has run, 0 to 1
+        k,u=p['fx'].split(':'); u=float(u); x,y=pr(V@b.pts['templeR' if right else 'templeL'])
+        if k=='sweat': put(SWEAT,int(round(x-1)),int(round(y-2+9*u)),flip=not right)
+        else:
+            q=max((e for e in E if abs(e[1][0])<=.80 or True),key=lambda e:e[1]@VIEW)[0]; x,y=pr(q); put(('T',)*int(1+3*u)+('W',),int(round(x-(1 if right else 0))),int(round(y+3)))
+def sprite(name,p,yaw,ss=3,facefx=True):
+    b=build(name,p); o,order,V,_=cast(b,yaw,W,H,AX,AY,ss); hit,tone,mat,grp=shade(o,order,V,b); vis,m,t,gg,d,nn=compose(o,hit,tone,mat,grp,ss); im,nm=finish(vis,m,t,nn)
+    if facefx: faces(im,vis,gg,b,V,p,name)
+    pr=lambda q:(AX+SC*q[0],AY+SC*(-q[2]+TILT*q[1]))
     pts={k:[int(round(v-c)) for v,c in zip(pr(V@q),(AX,AY))] for k,q in b.pts.items() if k in('rope','handR','handL')}
     return im,nm,pts
+def pair_sprite(l,r,P,B,N,w,ss=3):
+    """two climbers in one picture, and whose every pixel is. l, r: their names. N: how many shapes the left one has"""
+    b=Body(); b.join(B[0]); b.join(B[1]); ax=(w-W)//2+AX; o,order,V,_=cast(b,0,w,H,ax,AY,ss); hit,tone,mat,grp=shade(o,order,V,b); vis,m,t,gg,d,nn=compose(o,hit,tone,mat,grp,ss,W=w); im,nm=finish(vis,m,t,nn,W=w)
+    own=np.where(gg>=20,1,0); own=np.where(vis,own,-1)
+    for dy,dx in ((1,0),(0,1),(0,-1),(-1,0)): q=np.roll(own,(dy,dx),(0,1)); own=np.where((own<0)&(im[...,3]>0)&(q>=0)&~vis,q,own) # the outline goes with the one it surrounds
+    pts=[]
+    for k,(name,p) in enumerate(zip((l,r),P)): faces(im,vis,gg,B[k],V,p,name,ax,20*k+1); pts.append({q:[int(round(v-c)) for v,c in zip((ax+SC*(V@z)[0],AY+SC*(-(V@z)[2]+TILT*(V@z)[1])),(ax+(k*2-1)*(w-W)/2,AY))] for q,z in B[k].pts.items() if q in('rope','handR','handL')})
+    return im,nm,own,pts
 def show(rows,path,s=4,bg=(150,184,196)):
     im=np.vstack([np.hstack(r) for r in rows]); import cv2; b=np.zeros(im.shape[:2]+(3,),np.uint8); b[:]=bg; m=im[...,3]>0; b[m]=im[...,:3][m]; cv2.imwrite(path,cv2.resize(b[...,::-1],None,fx=s,fy=s,interpolation=cv2.INTER_NEAREST if s==int(s) else cv2.INTER_LINEAR))
 if __name__=='__main__':
