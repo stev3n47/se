@@ -33,11 +33,14 @@ export class Input {
   release(i, act, from) { this.on[i][act].delete(from) }
   /** let go of everything from one source, or from all of them */
   drop(from) { for (const c of this.on) for (const a of ACTIONS) from ? c[a].delete(from) : c[a].clear() }
-  clear() { const kept = this.on.map(c => c.hold.has('keep')); this.drop(); kept.forEach((k, i) => { if (k) this.on[i].hold.add('keep') }); this.tapped = [{}, {}]; this.fingers.clear(); this.pads.clear(); this.show(); this.tell.giveUp(false) }
+  clear() { const kept = this.on.map(c => ['keep', 'stay'].filter(k => c.hold.has(k))); this.drop(); kept.forEach((l, i) => l.forEach(k => this.on[i].hold.add(k))); this.tapped = [{}, {}]; this.fingers.clear(); this.pads.clear(); this.show(); this.tell.giveUp(false) }
 
-  /** both let go of what a tap keeps holding: a new level, or back at the campfire */
-  free() { this.drop('keep'); this.show() }
-  tapping(i, on) { if (this.tap[i] === on) return; this.tap[i] = on; this.on[i].hold.delete('keep'); this.show() }
+  /** the game stands still for a moment. What is really held down stays held, but a tap from before doesn't count afterwards */
+  settle() { this.tapped = [{}, {}]; this.tell.giveUp(false) }
+
+  /** both let go of what a tap or the other climber keeps holding: a new level, or back at the campfire */
+  free() { this.drop('keep'); this.drop('stay'); this.show() }
+  tapping(i, on) { if (this.tap[i] === on) return; this.tap[i] = on; this.on[i].hold.delete('keep'); if (on) this.on[i].hold.delete('touch') /* a ghost flew down with this thumb */; this.show() }
 
   /** both climbers' buttons for one step. A quick tap between two steps still counts */
   sample() {

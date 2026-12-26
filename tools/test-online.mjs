@@ -42,7 +42,7 @@ class World_ {
   phone(p, m) {
     const L = p.link; p.seen.push(m.k); p[m.k] = m
     if (m.k === 'room') { L.me = m.me; L.ms = this.delay * 2; if (m.M && m.climbing) { L.start(m.level.rows, m.t, m.M, m.level.set.route); p.tk = m.t; p.V = L.get(m.t); this.say(p, { k: 'ready', n: m.n }) } }
-    else if (m.k === 'level') { L.start(m.level.rows, m.t, m.M, m.level.set.route); p.tk = m.t; p.V = L.get(m.t); this.say(p, { k: 'ready', n: m.n }) }
+    else if (m.k === 'level') { L.start(m.level.rows, m.t, m.M, m.level.set.route); p.tk = m.t; p.V = L.get(m.t); if (!p.hidden) this.say(p, { k: 'ready', n: m.n }) }
     else if (m.k === 'hold') { L.hold(m, this.now); p.tk = m.t; p.V = L.get(m.t); if (m.why === 'gone' && m.who === L.me && !p.hidden) this.say(p, { k: 'back' }) }
     else if (m.k === 'go') { L.go(m, this.now); p.tk = m.t; p.V = L.get(m.t) } else if (m.k === 'soon') L.soon(m, this.now); else if (m.k === 't') L.news(m, this.now)
   }
@@ -112,6 +112,20 @@ console.log('stopping and carrying on')
   { let late = 0; for (let seed = 70; seed < 82; seed++) { const z = new World_({ delay: 30, jitter: 20, seed }); z.drawing = 90; z.join(0, true); z.join(1); z.run(300); for (const p of z.phones) p.press = n => toBits({ x: n % 2 ? 1 : -1 }); z.say(z.phones[0], { k: 'open', level: LV['tide-line'] }); z.run(1800, () => z.room.T > 10); late += z.phones[0].link.stats.late + z.phones[1].link.stats.late } ok(late === 0, 'phones still busy drawing the level when the start is called: no first press comes late, in twelve starts') }
   w.say(a, { k: 'count' }); w.run(200); ok(a.count.t === b.count.t, 'the countdown says Go on the same step for both')
   w.drop(1); w.run(61000); ok(typeof w.room.seat('new phone', false, w.now) === 'number', 'a place that holds no memories goes to a new phone after a minute away')
+}
+{ // somebody isn't looking, or leaves at the wrong moment
+  const w = new World_({ delay: 40, jitter: 20, seed: 21 }), [a, b] = w.phones, R = () => w.room; w.join(0, true); w.join(1); w.run(300)
+  b.hidden = true; w.say(b, { k: 'away' }); w.run(300); w.say(a, { k: 'open', level: LV['tide-line'] }); w.run(1500); ok(R().stopped && a.hold.why === 'gone' && a.hold.who === 1, 'a climb started while your partner’s phone is locked waits, and says for whom')
+  b.hidden = false; w.say(b, { k: 'ready', n: R().n }); w.run(1500); ok(!R().stopped && a.link.live, 'and begins when they look again')
+  w.run(1500); w.say(a, { k: 'pause' }); w.run(5000); w.say(a, { k: 'resume' }); w.run(900); const t = R().T; w.say(b, { k: 'away' }); w.run(300); w.say(b, { k: 'back' }); w.run(1200); ok(b.go.count && R().T === t, 'a 3, 2, 1 that is cut short starts again at 3'); w.run(2600); ok(R().T > t, 'and then it goes on')
+  const top = who => { w.say(a, { k: 'open', level: LV['tide-line'] }); w.run(1500); R().M.done = 5; R().flush(true); w.run(200); who(); w.run(600); return R().tops.length }
+  ok(top(() => w.say(b, { k: 'away' })) === 1 && a.end && b.end && !R().climbing, 'a phone locked during the cheer: the climb is finished, for both')
+  w.say(b, { k: 'back' }); w.run(200); ok(top(() => { w.drop(1); w.run(100); w.drop(0) }) === 2 && R().tops[1].who.join() === 'phone0,phone1' && !R().about().saved, 'both gone during the cheer: it counts too, once'); w.join(0); w.join(1); w.run(400); ok(a.box.tops.length === 2 && b.box.tops.length === 2, 'and is there when you come back')
+  ok(top(() => w.say(a, { k: 'open', level: LV['the-arch'] })) === 3 && R().climbing, 'or when somebody already picks the next one')
+}
+{ // a note for someone who hasn't opened it yet
+  const w = new World_({ delay: 20, jitter: 5, seed: 22 }), [a, b] = w.phones; w.join(0, true); w.join(1); w.run(300); w.say(a, { k: 'write', text: 'only for you' }); w.run(300); w.drop(1); w.run(200); w.now += 120e3
+  ok(w.join(w.extra('stranger five').i) === 'full' && w.room.seats[1].token === b.id, 'a place with a note waiting for you isn’t given to anyone else')
 }
 { // a fall that kills, seen from both phones
   const w = new World_({ delay: 45, jitter: 30, seed: 5 }); w.join(0, true); w.join(1); w.run(300); w.say(w.phones[0], { k: 'open', level: LV['rope-toy'] }); w.run(1500); const S = w.room.M.S

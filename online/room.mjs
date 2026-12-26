@@ -50,8 +50,8 @@ export class Room {
     if (i < 0) i = seats.findIndex(s => !s.here && now - s.left > GONE && this.bare(s.token))
     return i < 0 ? 'full' : i
   }
-  /** nothing in here belongs to this phone: no notes, no climbs, no alerts. Then nobody loses anything if its seat goes to someone else */
-  bare(token) { return !this.bells[token] && !this.notes.some(q => q.by === token) && !this.book.some(q => q.who.includes(token)) && !this.tops.some(t => t.who.includes(token)) }
+  /** nothing in here belongs to this phone: no notes from it or for it, no climbs, no alerts. Then nobody loses anything if its seat goes to someone else */
+  bare(token) { return !this.bells[token] && !this.notes.some(q => q.by === token || q.to === token) && !this.book.some(q => q.who.includes(token)) && !this.tops.some(t => t.who.includes(token)) }
   /** this player isn't looking at the game right now */
   absent(s, now) { return !s.here || s.away || now - s.heard > DEAF }
   /** which climbers could be the one who lost their phone */
@@ -119,7 +119,7 @@ export class Room {
     const s = this.seats[i], o = this.seats[1 - i], text = tidyNote(raw), jpeg = pic && pic.length > 99 && pic.length <= PIC && pic[0] === 255 && pic[1] === 216 && pic[2] === 255, voice = peek(vox)
     if (!text && !pic && !vox || pic && !jpeg || vox && !voice || (pic || vox) && this.photos() + !!pic + !!vox > PICS || now - s.wrote < 400 || this.notes.filter(q => q.by === s.token).length >= WAITING) return false
     s.wrote = now; const n = ++this.count; if (pic) this.put(n, pic, 'pic'); if (vox) this.put(n, vox, 'vox'); this.notes.push({ n, by: s.token, to: o.token, text, ...(pic ? { pic: 1 } : {}), ...(voice ? { voice } : {}) })
-    const b = this.bells[o.token]; if (b && o.token && (!o.here || now - o.heard > DEAF) && (!b.told || now - b.told > AGAIN)) { b.told = now; this.ring(o.token, b.sub, { from: i, what: 'note', photo: !!pic, voice: !!vox }) }
+    const b = this.bells[o.token]; if (b && o.token && this.absent(o, now) && (!b.told || now - b.told > AGAIN)) { b.told = now; this.ring(o.token, b.sub, { from: i, what: 'note', photo: !!pic, voice: !!vox }) }
     this.tellBox(i); this.tellSeats(); this.keep(now); return true
   }
   unbell(token, now) { delete this.bells[token]; this.tellBox(0); this.tellBox(1); this.tellSeats(); this.keep(now) }
@@ -148,7 +148,8 @@ export class Room {
     if (m.k === 'bell') { if (m.sub) this.bells[s.token] = { sub: m.sub, told: 0 }; else delete this.bells[s.token]; this.tellBox(i); this.tellSeats(); return this.keep(now) } // worker.mjs has checked the address
     if (m.k === 'open' && goodLevel(m.level)) return this.open(m.level, now)
     if (m.k === 'go' && !this.climbing) { if (this.M && !this.M.done) { this.climbing = true; this.seats.forEach(q => { q.ready = 0 }); this.held = -1e9; this.all({ k: 'level', level: this.level, n: this.n, t: this.T, M: this.plain() }); this.hold(now); this.tellSeats() } return }
-    if (m.k === 'ready') { s.ready = m.n; s.away = false; return this.tryGo(now) }
+    if (m.k === 'ready' || m.k === 'back') { if (s.away && this.bells[s.token]) this.bells[s.token].told = 0; if (m.k === 'ready') s.ready = m.n; s.away = false; return this.tryGo(now) }
+    if (m.k === 'away') { s.away = true; return this.hold(now) } // also in the room: a climb that starts now waits for them
     if (!this.climbing) return
     if (m.k === 'count' && this.on(now)) { const t = this.T + 204; return this.all({ k: 'count', t }) }
     if (m.k === 'give' && !this.M.done) { goBack(this.M, 'quit'); return this.stopped ? this.hold(now) : this.flush(true) } // works from the Pause sheet too
@@ -158,8 +159,6 @@ export class Room {
     }
     if (m.k === 'pause') { this.paused = i; return this.hold(now) }
     if (m.k === 'resume') { this.paused = -1; return this.tryGo(now) }
-    if (m.k === 'away') { s.away = true; return this.hold(now) }
-    if (m.k === 'back') { s.away = false; return this.tryGo(now) }
   }
   /** one of you wants a hug. When the other one does too, both phones hear it. By the fire that always works, in a climb only when you stand close together */
   hug(i, now) {
@@ -174,6 +173,7 @@ export class Room {
     if (this.ran > 0) this.flush() // pass it on at once: the other phone can use it before it counts
   }
   open(level, now) {
+    if (this.climbing && this.M?.done) this.finish(now)
     this.level = { id: String(level.id ?? '').slice(0, 60), name: level.name, rows: level.rows, set: level.set, shape: String(level.shape ?? 'climb') }
     this.n++; this.M = openMatch(level.rows, level.set.route); this.T = 0; this.climbing = true; this.paused = -1; this.held = now; this.goAt = 0; this.stopped = this.fresh = true
     this.seats.forEach(s => { s.ready = 0; s.q = []; s.b = 0; s.log = []; s.skip = false })
@@ -188,7 +188,8 @@ export class Room {
   }
   hold(now) {
     const why = this.block(); if (!this.climbing || !why) return
-    if (!this.stopped) { this.flush(); this.held = now; this.stopped = true; this.keep(now) }
+    if (this.M.done) return this.finish(now) // you both made it already: don't lose the climb because somebody left during the cheer
+    if (!this.stopped) { this.flush(); this.held = now < this.goAt ? -1e9 : now /* a count that was cut short starts again at 3 */; this.stopped = true; this.keep(now) }
     this.goAt = 0; this.ran = 0; this.seats.forEach(s => { s.q = []; s.b = 0; s.log = [] })
     this.all({ k: 'hold', why: why[0], who: why[1], t: this.T, M: this.plain() })
   }
@@ -217,9 +218,13 @@ export class Room {
       for (const s of this.seats) { const r = s.log.at(-1); if (r && r[1] === a.b && r[2] === b.b) r[0]++; else s.log.push([1, a.b, b.b]) }
       this.M.got.forEach((v, k) => { if (v && !had[k]) this.uncorked(k, now) })
       if (this.M.fire !== fire) this.unask(); if (this.M.fire !== fire || this.T - this.kept >= SAVE) this.keep(now)
-      if (this.M.done >= END) { this.flush(true); const { falls, saves } = this.M.N, top = { id: this.level.id, name: this.level.name, falls, saves, got: opened(this.M.got), of: this.M.got.length, at: now }; this.tops = trim([...this.tops, { ...top, land: String(this.level.set?.land ?? '').slice(0, 12), who: this.seats.map(s => s.token) }], TOPS, t => t.land); this.fat = true; this.climbing = false; this.M = null; this.all({ k: 'end', ...top }); this.tellSeats(); return this.keep(now) }
+      if (this.M.done >= END) return this.finish(now)
     }
     if (this.T % 2 === 0) this.flush(this.T % FULL === 0)
+  }
+  /** the climb is done: it goes on the list, and both phones to the summit */
+  finish(now) {
+    this.flush(true); const { falls, saves } = this.M.N, top = { id: this.level.id, name: this.level.name, falls, saves, got: opened(this.M.got), of: this.M.got.length, at: now }; this.tops = trim([...this.tops, { ...top, land: String(this.level.set?.land ?? '').slice(0, 12), who: this.seats.map(s => s.token) }], TOPS, t => t.land); this.fat = true; this.climbing = false; this.M = null; this.all({ k: 'end', ...top }); this.tellSeats(); this.keep(now)
   }
   /** tell each phone what happened since last time, what its partner has already pressed for the next steps, and how early its own presses arrive */
   flush(full) {

@@ -135,7 +135,7 @@ button{border:0;cursor:pointer;min-height:44px}
 #held{position:absolute;inset:0;display:grid;align-content:center;padding:0 24px;margin:0;text-align:center;background:#0c1a2699;opacity:0;visibility:hidden;transition:opacity 0s,visibility 0s;z-index:2;pointer-events:none}
 #h-call{pointer-events:auto;width:min(250px,100%);margin:16px auto 0;text-align:center}#h-call small{display:block;max-width:none;margin:0;font-size:14px;line-height:1.25;white-space:normal;text-shadow:none}#h-call[hidden]{display:none}
 #held.on{opacity:1;visibility:visible;transition-duration:.25s}
-#you[data-line]{display:flex;align-items:center;justify-content:center;gap:4px;padding:0;cursor:default}
+#you[data-line]{flex:1.6;display:flex;align-items:center;justify-content:center;gap:4px;padding:0;cursor:default}
 #you[data-line]::before{content:'';flex:none;width:15px;height:14px;--on:#7df0c0;--off:#ffffff30;background:linear-gradient(var(--one,var(--on)) 0 0) 0 100%/4px 6px,linear-gradient(var(--two,var(--on)) 0 0) 5px 100%/4px 10px,linear-gradient(var(--two,var(--on)) 0 0) 10px 100%/4px 14px;background-repeat:no-repeat}
 #you[data-line=slow]::before{--one:var(--hot);--two:var(--off)}#you[data-line=away]::before{--one:var(--off);--two:var(--off)}
 /* Pause slides up from the bottom, in the same wooden frame as the box */
@@ -149,12 +149,12 @@ button{border:0;cursor:pointer;min-height:44px}
 #sheet h2,#door h2{flex:1;margin:0;font:800 26px/1.1 Gabarito,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #p-help,#p-notes{background:var(--mid);border-radius:22px;padding:0 16px;font-weight:600;font-size:14px}
 #p-go,#p-fire,#p-skip,#help2{grid-column:1/3}#p-skip[hidden]{display:none}
-#help2{margin:0 0 8px;font-size:15px;color:var(--soft)}#help2[hidden],.plain[hidden]{display:none}.plain{background:var(--mid);border-radius:14px;padding:0 16px;font-weight:600;font-size:15px;color:var(--ink)}#p-report{grid-column:1/3;justify-self:start;margin:0 0 12px}
+#help2{margin:2px 0 10px;padding:0;list-style:none;justify-self:stretch;font-size:15px;line-height:1.32;color:var(--soft)}#help2 li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;padding:7px 0}#help2 li+li{border-top:1px solid #ffffff14}#help2 b{display:block;font:800 17px/1.2 Gabarito,system-ui,sans-serif;color:var(--ink)}#help2 i{width:40px;height:40px;border-radius:9px;background:var(--mid) center/auto no-repeat;box-shadow:inset 0 2px 0 #fff3,0 3px 0 #0006;image-rendering:pixelated}#help2 [data-pic=hold] i{background-color:#e09a34}#help2 [data-pic=pull] i{background-color:#2a8c7c}#help2 [data-pic=jump] i{background-color:#d84a52}#help2[hidden],.plain[hidden]{display:none}.plain{background:var(--mid);border-radius:14px;padding:0 16px;font-weight:600;font-size:15px;color:var(--ink)}#p-report{grid-column:1/3;justify-self:start;margin:0 0 12px}
 #code{display:block;width:100%;height:76px;border:0;border-radius:14px;background:var(--mid);text-align:center;text-indent:.3em;letter-spacing:.3em;text-transform:uppercase;font:800 40px/1 Gabarito,system-ui,sans-serif;letter-spacing:.3em;user-select:text;-webkit-user-select:text}
 #code::placeholder{color:#ffffff2e}
 #type p{color:var(--soft);margin:12px auto}
 @media (hover:hover) and (pointer:fine){[data-screen=climb] #pad{display:none}}
-@media(orientation:landscape) and (max-height:520px){#stage{flex:1}body{display:grid;grid-template-rows:1fr}#pad{position:fixed;left:0;right:0;bottom:0;max-width:none;pointer-events:none;z-index:4;opacity:.85}#pad>*{pointer-events:auto}[data-screen=start],[data-screen=room],[data-screen=camp],[data-screen=summit]{grid-template-columns:1fr 330px}#dock{align-self:center}}
+@media(orientation:landscape) and (max-height:520px){#stage{flex:1}body{display:grid;grid-template-rows:1fr}#pad{position:fixed;left:0;right:0;bottom:0;max-width:none;pointer-events:none;z-index:4;opacity:.85}#pad>*{pointer-events:auto}[data-screen=start],[data-screen=room],[data-screen=camp],[data-screen=summit]{grid-template-columns:1fr 330px}#dock{align-self:center}#sheet{max-width:min(720px,calc(100vw - 24px))}#help2{columns:2;column-gap:22px}#help2 li{break-inside:avoid;border-top:0!important;padding:6px 0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <main id="stage"><div id="glass">
@@ -176,7 +176,7 @@ button{border:0;cursor:pointer;min-height:44px}
 </div>
 <section id="sheet" tabindex="-1" role="dialog" aria-label="Pause" inert><div>
   <header><h2></h2><button id="p-notes" type="button">Notes</button><button id="p-help" type="button" aria-label="How to play">Help</button></header>
-  <p id="help2" hidden><b>Hold</b> anchors you on the ground and grabs rings, nets, ropes and walls. <b>Pull</b> takes in the rope to bring your partner up. Swing them, then let go together to launch: press Jump while holding. A long fall kills, and whoever is left drags the body. The other becomes a <b>ghost</b>: fly around, and tap the picture to point. The <b>speech button</b> says a quick word over your head. Stand close for a moment and a <b>heart</b> comes up: you both tap it for a hug. Reach a <b>bottle</b> and a note comes out: write each other some under Notes, with a photo or your voice if you like. Every climb you finish brings something back to your <b>camp</b>. The rope on the right shows how far you are, with a knot for every campfire. Stuck on one stretch for a while? Then you can skip it.</p>
+  <ul id="help2" hidden><li data-pic="hold"><i aria-hidden="true"></i><span><b>Hold</b>Stand firm on the ground, or grab a ring, a net, a rope or a wall.</span></li><li data-pic="pull"><i aria-hidden="true"></i><span><b>Pull</b>Take in the rope and bring your partner up.</span></li><li data-pic="jump"><i aria-hidden="true"></i><span><b>Launch</b>Swing your partner, then let go together: press Jump while holding.</span></li><li data-pic="ghost"><i aria-hidden="true"></i><span><b>A long fall</b>It kills. Whoever is left drags the body, and the other is a ghost: fly around, and tap the picture to point.</span></li><li data-pic="say"><i aria-hidden="true"></i><span><b>A quick word</b>The speech button says one over your head.</span></li><li data-pic="hug"><i aria-hidden="true"></i><span><b>A hug</b>Stand close for a moment. When the heart comes up, you both tap it.</span></li><li data-pic="note"><i aria-hidden="true"></i><span><b>Bottles</b>Reach one and a note comes out. Write each other some under Notes, with a photo or your voice if you like.</span></li><li data-pic="camp"><i aria-hidden="true"></i><span><b>Your camp</b>Every climb you finish brings something back to it.</span></li><li data-pic="far"><i aria-hidden="true"></i><span><b>The rope on the right</b>It shows how far you are, with a knot for every campfire. Stuck for a while? Then you can skip a stretch.</span></li></ul>
   <button class="plain" id="p-report" type="button" hidden>Copy a play report</button>
   <button class="wide" id="p-go" type="button" data-skin="hold"><span>Carry on</span></button>
   <button class="switch" id="p-tap" type="button" role="switch" aria-checked="false"><span>Tap to keep holding<small>One tap holds, the next lets go</small></span><i></i></button>
@@ -1131,11 +1131,14 @@ class Input {
   release(i, act, from) { this.on[i][act].delete(from) }
   /** let go of everything from one source, or from all of them */
   drop(from) { for (const c of this.on) for (const a of ACTIONS) from ? c[a].delete(from) : c[a].clear() }
-  clear() { const kept = this.on.map(c => c.hold.has('keep')); this.drop(); kept.forEach((k, i) => { if (k) this.on[i].hold.add('keep') }); this.tapped = [{}, {}]; this.fingers.clear(); this.pads.clear(); this.show(); this.tell.giveUp(false) }
+  clear() { const kept = this.on.map(c => ['keep', 'stay'].filter(k => c.hold.has(k))); this.drop(); kept.forEach((l, i) => l.forEach(k => this.on[i].hold.add(k))); this.tapped = [{}, {}]; this.fingers.clear(); this.pads.clear(); this.show(); this.tell.giveUp(false) }
 
-  /** both let go of what a tap keeps holding: a new level, or back at the campfire */
-  free() { this.drop('keep'); this.show() }
-  tapping(i, on) { if (this.tap[i] === on) return; this.tap[i] = on; this.on[i].hold.delete('keep'); this.show() }
+  /** the game stands still for a moment. What is really held down stays held, but a tap from before doesn't count afterwards */
+  settle() { this.tapped = [{}, {}]; this.tell.giveUp(false) }
+
+  /** both let go of what a tap or the other climber keeps holding: a new level, or back at the campfire */
+  free() { this.drop('keep'); this.drop('stay'); this.show() }
+  tapping(i, on) { if (this.tap[i] === on) return; this.tap[i] = on; this.on[i].hold.delete('keep'); if (on) this.on[i].hold.delete('touch') /* a ghost flew down with this thumb */; this.show() }
 
   /** both climbers' buttons for one step. A quick tap between two steps still counts */
   sample() {
@@ -2082,7 +2085,7 @@ let sayT = 0; const say = (t, s = 2.6) => { tell.textContent = t; tell.classList
 
 // ---- buttons. play/input.mjs turns fingers, keys and controllers into { x, jump, hold, pull } for each climber
 let count = 0, quit = 0
-const input = new Input($('#pad'), { count: () => countDown(), giveUp: on => { quit = on ? quit || .001 : 0 }, pads: list => { if (list.length) say(`A controller plays ${list.map(i => NAME[i]).join(' and ')}`) }, noPads: () => {} })
+const input = new Input($('#pad'), { count: () => countDown(), giveUp: on => { quit = on ? quit || .001 : 0 }, pads: list => { if (list.length) say(`A controller plays ${two.on ? NAME[two.me] : list.map(i => NAME[i]).join(' and ')}`) }, noPads: () => {} })
 const who = () => { if (!two.on) { const y = $('#you'); y.textContent = `You: ${NAME[input.me]}`; y.removeAttribute('aria-label'); delete y.dataset.line } document.body.dataset.me = input.me }
 const countDown = () => { if (two.on) two.send({ k: 'count' }); else if (!cur.scene) count ||= 3.2 }
 
@@ -2111,12 +2114,12 @@ function back(why) {
 }
 function rules(dt) { // what the game adds to the physics: campfires, both dying, the water and the end
   for (const f of cur.fires) if (f.lit && !f.known) { f.known = 1; if (f !== campfire && clock > WAIT + .4 && campfire) say('Saved'); campfire = f; onward(cur.tale.N) }
-  const { got, N } = cur.tale; if (done) { done -= dt; if (done < 1.8) pullBack(); if (done <= 0) { done = 0; goSummit(level, { id: level.id, name: level.name, falls: N.falls, saves: N.saves, got: opened(got), of: got.length, at: Date.now() }) } return }
+  const { got, N } = cur.tale; if (done) { done -= dt; if (done < 1.8) pullBack(); if (done <= 0) { done = 0; goSummit(level, cur.won) } return }
   const k = uncork(got, cur.corks, S); if (k >= 0) { pop(k, got[k] - 1); read(fromJar(got[k] - 1, k)) }
   if (S.wet) { drops(...wetAt(), 24); sfx('splash'); buzz(20); return back(campfire ? 'Back to the campfire' : 'Back to the start') }
   if (S.over && !over) over = 1.6; if (over && (over -= dt) <= 0) return back('That was too far for both of you')
   if (quit && (quit += dt) > 1.2) return back('Back to the campfire')
-  const F = cur.G.F, up = S.p.filter(p => !p.dead); if (F && up.length && up.every(p => (p.on || p.hold) && Math.abs(p.x - F[0]) < 60 && Math.abs(p.y - F[1]) < 60)) { cur.run.n = tk; done = 3.4; say(up.length > 1 ? 'You made it' : 'You made it, both of you. Sort of', 3.4) }
+  const F = cur.G.F, up = S.p.filter(p => !p.dead); if (F && up.length && up.every(p => (p.on || p.hold) && Math.abs(p.x - F[0]) < 60 && Math.abs(p.y - F[1]) < 60)) { cur.run.n = tk; done = 3.4; const { got, N } = cur.tale; addTop(cur.won = { id: level.id, name: level.name, falls: N.falls, saves: N.saves, got: opened(got), of: got.length, at: Date.now() }); if (tape.now) tape.now.top = true; /* kept at once: somebody may leave during the cheer */ say(up.length > 1 ? 'You made it' : 'You made it, both of you. Sort of', 3.4) }
 }
 const wetAt = () => { const p = S.p.find(p => !p.dead && (cur.G.water(p.x, p.y - 12) || p.y > cur.G.PH)) ?? S.p[0]; return [p.x, p.y - 20] }
 
@@ -2148,7 +2151,7 @@ const work = plan => { const r = LIB.seed.makeLevel(plan, D); return { rows: r.r
 let maker = null; const waits = new Map()
 try { maker = new Worker(URL.createObjectURL(new Blob([`const LIB=(${library})(),D=${JSON.stringify(D)},work=${work};onmessage=e=>postMessage({k:e.data.k,lv:work(e.data.plan)})`], { type: 'text/javascript' }))); maker.onmessage = e => { waits.get(e.data.k)?.(e.data.lv); waits.delete(e.data.k) }; maker.onerror = () => { maker = null } } catch { maker = null }
 const make = plan => new Promise(ok => { if (!maker) return setTimeout(() => ok(work(plan)), 30); const k = plan.seed; waits.set(k, ok); maker.postMessage({ k, plan }) })
-function menu(on) { if (on) { if (listed !== today()) world_(store('climb-word') ?? ''); stamps(); $('#m-report').hidden = !tape.has() } $('#menu').classList.toggle('on', on); stop = on && !two.on; input.clear(); if (on) fitWide() }
+function menu(on) { if (on) { if (listed !== today()) world_(store('climb-word') ?? ''); stamps(); $('#m-report').hidden = !tape.has() } const was = $('#menu').classList.contains('on'); $('#menu').classList.toggle('on', on); stop = on && !two.on; if (on || was) input.clear(); /* the room closes it at every go: a thumb on Hold must survive that */ if (on) fitWide() }
 const list = $('#list'), button = (label, sub, go, skin = 'left', id = '') => { const b = document.createElement('button'), t = document.createElement('span'), s = document.createElement('small'); b.type = 'button'; b.className = 'wide'; b.dataset.skin = skin; if (id) b.dataset.climb = id; t.textContent = label; s.textContent = sub; t.append(s); b.append(t); b.onclick = go; return b }
 const choose = lv => { menu(false); if (two.code) return two.open(lv); open_(lv); screen('climb') }
 /** the date where you are, and the one climb that goes with it. Every phone grows the same one from the same date, and there is another tomorrow. In a room you share one clock: the later one of your two, so you both see the same climb */
@@ -2161,7 +2164,7 @@ function world_(word) { word = tidyWord(word); listed = today(); const d = daily
   if (tops.length) own.shift(); list.replaceChildren(...(tops.length ? [now_] : []), ...w.levels.map(p => grown(p.name, `${LANDNAME[p.land]}: ${SHAPE[p.shape]}`, p, `${word}/${p.n}`, 'pull')), ...own); stamps(); fitWide() }
 $('#form').addEventListener('submit', e => { e.preventDefault(); $('#word').blur(); world_($('#word').value) })
 $('#level').addEventListener('click', () => { if (cur.scene?.k === 'start') goCamp(); else if (cur.scene) goStart(); else if (!paused) pause(); else if (performance.now() - pausedAt > 400) resume() }); // a second tap carries on, but a double tap doesn't
- $('#close').addEventListener('click', () => { menu(false); if (!cur.scene && !two.on && done === 0 && cur.run.n < Infinity) back() })
+ $('#close').addEventListener('click', () => { menu(false); if (two.on && two.stopped === 'pause') sheet(true, two.title()); else if (!cur.scene && !two.on && done === 0 && cur.run.n < Infinity) back() })
 $('#you').addEventListener('pointerdown', e => { e.preventDefault(); if (two.on) return; input.swap(S.p[input.me].hold > 0); who(); body[input.me].v -= 9; sfx('boop') })
 // this phone remembers that you turned the sound on. A browser only lets sound begin at a touch, and a phone call can stop it, so every touch may bring it back
 const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1
@@ -2182,13 +2185,14 @@ addEventListener('pointercancel', e => { if (e.pointerId === drag.id) drag.id = 
 addEventListener('pointerup', e => { if (e.pointerId !== drag.id) return; drag.id = null; const q = ghosts[drag.i]; if (!q || drag.far > 10 || now - drag.t > .3) return; const x = drag.x + cam.x, y = drag.y + cam.y; q.to = { x: x + (q.x < x ? -56 : 56), y: y + 30 }; point(drag.i, x, y); drag.done = e.timeStamp })
 cv.addEventListener('pointerup', e => { if (ghostUnder() < 0) { const [x, y] = onGlass(e).map((v, i) => v + (i ? cam.y : cam.x)); if (!hugTap(x, y)) { touch(x, y); whence(x, y) } } })
 // ---- buttons with words: the same drawn buttons as under the glass, made wider. Both ends stay as they are and one plain column is stretched between them
-const SKIN = {}, skins = Promise.all(['left', 'right', 'pull', 'hold', 'jump', 'pause'].map(k => new Promise(ok => { const i = SKIN[k] = new Image(); i.onload = i.onerror = ok; i.src = PADS[k] })))
+const SKIN = {}, skins = Promise.all(['left', 'right', 'pull', 'hold', 'jump', 'pause', 'signal'].map(k => new Promise(ok => { const i = SKIN[k] = new Image(); i.onload = i.onerror = ok; i.src = PADS[k] })))
 const fonts = Promise.race([document.fonts?.load('800 24px Gabarito').catch(() => {}), new Promise(ok => setTimeout(ok, 1500))]), made = {}
 function wide(skin, n) { // two frames next to each other: up, and pressed
   if (made[skin + n]) return made[skin + n]; const c = mk(n * 2, 58), x = c.getContext('2d'), i = SKIN[skin]; x.imageSmoothingEnabled = false
   for (const f of [0, 1]) { x.drawImage(i, f * 60 + 14, 0, 1, 58, f * n + 14, 0, n - 28, 58); x.drawImage(i, f * 60, 0, 14, 58, f * n, 0, 14, 58); x.drawImage(i, f * 60 + 46, 0, 14, 58, f * n + n - 14, 0, 14, 58) } return made[skin + n] = `url(${c.toDataURL()})`
 }
-function fitWide() { for (const b of document.querySelectorAll('.wide')) { b.style.width = ''; const k = parseFloat(getComputedStyle(b).getPropertyValue('--kw')) || 1; const n = Math.floor(b.getBoundingClientRect().width / k + .01); if (n < 40 || !SKIN[b.dataset.skin]?.width) continue; b.style.width = n * k + 'px'; b.style.setProperty('--w', n * k + 'px'); b.style.backgroundImage = wide(b.dataset.skin, n) } }
+function fitWide() { // first let them all go, or the wide ones of before keep the page wide while the others are measured
+  const all = [...document.querySelectorAll('.wide')]; for (const b of all) b.style.width = ''; for (const [b, k, n] of all.map(b => { const k = parseFloat(getComputedStyle(b).getPropertyValue('--kw')) || 1; return [b, k, Math.floor(b.getBoundingClientRect().width / k + .01)] })) { if (n < 40 || !SKIN[b.dataset.skin]?.width) continue; b.style.width = n * k + 'px'; b.style.setProperty('--w', n * k + 'px'); b.style.backgroundImage = wide(b.dataset.skin, n) } }
 const stamp = skin => { const c = mk(26, 26), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(SKIN[skin], 17, 13, 26, 26, 0, 0, 26, 26); const d = x.getImageData(0, 0, 26, 26); for (let i = 0; i < d.data.length; i += 4) if (d.data[i] < 235 || d.data[i + 2] < 200) d.data[i + 3] = 0; x.putImageData(d, 0, 0); return c } // just the light part of a drawn button
 const flame = () => { const c = mk(24, 24); c.getContext('2d').drawImage(IMG['props/campfire_lit'], 14, 8, 36, 48, 3, 0, 18, 24); return `url(${c.toDataURL()})` }
 const icon = skin => `url(${stamp(skin).toDataURL()})`
@@ -2251,7 +2255,7 @@ const CREST = { // what stands at the top, in each land
   wreck: [['lighthouse', 17, 36], ['lands/wreck/chest', 20, 35], ['rope_coil', 14, 36], ['lands/wreck/coral', 19, 36, 1], ['lands/wreck/helm', 8, 36], ['gull_peck_R', 7, 35, 2]],
   town: [['lighthouse', 17, 36], ['lands/town/flower_pot', 20, 35], ['rope_coil', 14, 36], ['lands/town/flower_pot', 19, 36, 1], ['lands/town/chimney', 8, 36], ['gull_peck_R', 7, 35, 2]],
   glass: [['lighthouse', 17, 36], ['lands/glass/watering_can', 20, 35], ['lands/glass/mushroom', 14, 36], ['lands/glass/tall_flower', 19, 36, 1], ['lands/glass/fern', 8, 36], ['gull_peck_R', 7, 35, 2]]
-}, crest = ({ land, look }) => ({ land, look, ...(CREST[land] && { props: CREST[land] }) })
+}, crest = ({ land = 'sea', look = 'day' } = {}) => ({ land, look, ...(CREST[land] && { props: CREST[land] }) })
 function festive(b, lamp) { for (const f of b.fires) f.lit = f.size = f.known = 1; const L = b.things.find(o => o.n.endsWith('lighthouse')); b.lights.push([L.x, L.y - 108, 150, GOLD, 1, lamp]); b.lines.push({ x0: 6 * T, y0: L.y - 128, x1: L.x - 18, y1: L.y - 104, sag: 24, a: 0, v: 0, k: 1 }) }
 function goSummit(lv, t) {
   const { falls, saves, got = 0, of = 0 } = t; if (tape.now) { tape.now.top = true; tape.now.saves = saves - tape.now.had; tape.end() } addTop(t); card.of = { ...t, name: lv.name }; const body = S.p.findIndex(p => p.dead); menu(false); sheet(false); setScene('summit', dt => { camp(dt); lamp.size = calm ? 1 : .8 + .35 * Math.sin(now * 1.6) }, puppets, crest(lv.set)); level = lv; const lamp = { size: 1 }; two.party = 3
@@ -2406,10 +2410,15 @@ $('#offer').addEventListener('pointerup', e => { if ($('#offer').contains(docume
 let paused = false, pausedAt = 0
 { const w = 2 * Math.PI / .3, o = []; for (let i = 0; i <= 24; i++) { const t = i / 24 * .42; o.push((1 - (1 + w * t) * Math.exp(-w * t)).toFixed(3)) } o[24] = 1; document.documentElement.style.setProperty('--spring', `linear(${o})`) } // damping 1, response .3
 function sheet(on, title) { if (on && !paused) pausedAt = performance.now(); paused = on; $('#sheet').classList.toggle('on', on); $('#sheet').inert = !on; openCalls(false); if (!on) return; $('#help2').hidden = $('#p-report').hidden = true; $('#sheet>div').scrollTop = 0; $('#sheet h2').textContent = title; label($('#p-fire'), (two.on ? two.V.fire >= 0 : campfire) ? 'Back to the campfire' : 'Back to the start'); fitWide(); $('#sheet').focus({ preventScroll: true }) }
-function pause() { if (cur.scene || paused) return; if (two.on) { two.mine = true; two.send({ k: 'pause' }) } else stop = true; input.clear(); sheet(true, level.name) }
-function resume() { if (!paused) return; if (two.on) { two.mine = false; return two.send({ k: 'resume' }) } stop = false; sheet(false) } // online, the sheet leaves when the room says go
+function pause() { if (cur.scene || paused) return; if (two.on) { two.mine = true; two.send({ k: 'pause' }) } else stop = true; input.settle(); sheet(true, level.name) }
+function resume() { if (!paused) return; if (two.on) { two.mine = false; return two.send({ k: 'resume' }) } stop = false; input.settle(); sheet(false) } // online, the sheet leaves when the room says go
 $('#p-go').onclick = resume; $('#p-fire').onclick = () => { if (two.on) two.send({ k: 'give' }); else { stop = false; back(campfire ? 'Back to the campfire' : 'Back to the start') } resume() }
-$('#p-skip').onclick = skipOn; $('#p-other').onclick = () => { sheet(false); menu(true) }; $('#p-leave').onclick = () => { sheet(false); stop = false; goStart() }; $('#p-help').onclick = () => { const on = $('#help2').hidden; $('#help2').hidden = !on; $('#p-report').hidden = !on || !tape.has(); $('#sheet>div').scrollTop = 0 }
+$('#p-skip').onclick = skipOn; $('#p-other').onclick = () => { sheet(false); menu(true) }; $('#p-leave').onclick = () => { sheet(false); stop = false; goStart() }; /** the small pictures in Help: the marks from the buttons, and things from the climb */
+function helpPics() {
+  if (helpPics.done) return; helpPics.done = true; const box = (w, h, put_) => { const c = mk(w, h); put_(c.getContext('2d')); return c }, pics = { hold: stamp('hold'), pull: stamp('pull'), jump: stamp('jump'), ghost: headOf(0, false, true), say: stamp('signal'), hug: box(26, 22, x => { x.imageSmoothingEnabled = false; x.drawImage(HEARTS[1], 0, 0, 26, 22) }), note: box(22, 32, x => x.drawImage(IMG['props/bottle_spin'], 7, 2, 22, 36, 0, 0, 22, 32)), far: box(44, 36, x => x.drawImage(IMG['props/rope_coil'], 0, 0)) }
+  for (const li of $('#help2').children) { const k = li.dataset.pic; li.firstElementChild.style.backgroundImage = k === 'camp' ? flame() : `url(${pics[k].toDataURL()})` }
+}
+$('#p-help').onclick = () => { helpPics(); const on = $('#help2').hidden; $('#help2').hidden = !on; $('#p-report').hidden = !on || !tape.has(); $('#sheet>div').scrollTop = 0 }
 for (const b of [$('#p-report'), $('#m-report')]) b.onclick = () => tape.copy(b)
 $('#p-notes').onclick = () => openNotes(true)
 let tapOn = store('climb-tap') === '1'; const flip = (el, on) => { el.setAttribute('aria-checked', on) }; flip($('#p-tap'), tapOn); $('#p-tap').onclick = () => { tapOn = !tapOn; keep('climb-tap', tapOn ? '1' : ''); flip($('#p-tap'), tapOn); sfx('boop'); buzz(8) }
@@ -2481,8 +2490,9 @@ function pop(k, i) {
 /** make the bottles look like what the room says. This phone's own guess can be wrong once in a while: then the cork goes back in */
 function corked(got, quiet) { for (const o of cur.bottles) { const v = got?.[o.k]; if (!v === !o.open) continue; if (v && !quiet) pop(o.k, v - 1); else { o.open = !!v; o.size = v ? 0 : 1 } } }
 const MOST = 12, DUD = ['Whoever finds this: you climb better than you think.', 'The rope holds. It always has.', 'Rest here for a moment. The top isn’t going anywhere.', 'Somebody sat here once and watched the whole sunset.', 'If you fell a lot today: so did everyone who got up there.', 'I was going to draw a map. Go up.', 'One of you is braver. The other one knows the way. Swap now and then.', 'Look back down. That was you.', 'Say something nice to whoever is on the other end.', 'Dry socks are waiting at the top. Probably.', 'If this bottle got here, so can you.', 'Hold on. That’s the whole trick.']
-const jar = (() => { let j = {}; try { j = JSON.parse(store('climb-notes')) ?? {} } catch {} return { notes: j.notes ?? [], book: j.book ?? [] } })(), keepJar = () => keep('climb-notes', JSON.stringify(jar))
-function fromJar(f, k) { const text = jar.notes.shift(); if (!text) return { f, dud: tk + k }; jar.book = [...jar.book, { text, at: Date.now(), name: level.name }].slice(-300); keepJar(); return { f, text } }
+const readJar = () => { let j = null; try { j = JSON.parse(store('climb-notes')) } catch {} return j && { notes: j.notes ?? [], book: j.book ?? [] } }, jar = readJar() ?? { notes: [], book: [] }, freshJar = () => { const raw = store('climb-notes'); if (raw !== keepJar.raw) { keepJar.raw = raw; Object.assign(jar, readJar()) } } /* another page of the game may have changed it */, keepJar = () => { keep('climb-notes', JSON.stringify(jar)); keepJar.raw = store('climb-notes') }
+keepJar.raw = store('climb-notes'); addEventListener('storage', e => { if (e.key === 'climb-tops') { reread(); stamps() } else if (e.key === 'climb-notes') notes() })
+function fromJar(f, k) { freshJar(); const text = jar.notes.shift(); if (!text) return { f, dud: tk + k }; jar.book = [...jar.book, { text, at: Date.now(), name: level.name }].slice(-300); keepJar(); return { f, text } }
 let note_ = null, said = '', sending = ''
 /** a note came out of a bottle: { f: who opened it, by: who wrote it, text }, or dud: a number, when nobody left one */
 function read(n) { const q = note_ = { ...n, t: 0, stay: 99, dev: 0 }; if (n.pic) photo(n.pic).then(developed).then(i => { q.img = i }, () => { q.lost = true }); if (n.voice) voiceOf(n.voice.n).catch(() => {}) }
@@ -2516,10 +2526,10 @@ function openNotes(on) { const p = $('#notes'); if (p.classList.contains('on') =
 function strip(text, small, act, go, q) { const d = document.createElement('div'), p = document.createElement('p'), s = document.createElement('small'); d.className = 'letter'; p.textContent = text; s.textContent = small; if (q?.pic) { const v = document.createElement('button'), c = document.createElement('canvas'); v.type = 'button'; v.className = 'pic'; v.setAttribute('aria-label', 'Look at the photo'); v.append(c); polaroid(c, null, 92, 0); v.onclick = () => showPhoto(q, small); d.append(v); d.dataset.pic = q.n; later.observe(d) } d.append(p, ...(q?.voice ? [voiceBar({ key: 'n' + q.n, ...q.voice }, () => voiceOf(q.n))] : []), s); if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.onclick = go; d.append(b) } return d }
 const dayOf = (at, long) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', ...(long && new Date(at).getFullYear() < new Date().getFullYear() && { year: 'numeric' }) }), waiting = () => two.code ? two.box.mine.length : jar.notes.length
 function notes() {
-  if (!$('#notes').classList.contains('on')) return; const o = NAME[1 - two.me], theirs = two.waits[1 - two.me], h = t => { const q = document.createElement('h2'); q.textContent = t; return q }, out = []
+  if (!$('#notes').classList.contains('on')) return; if (!two.code) freshJar(); const o = NAME[1 - two.me], theirs = two.waits[1 - two.me], h = t => { const q = document.createElement('h2'); q.textContent = t; return q }, out = []
   $('#ink').placeholder = two.code ? `A note for ${o}` : 'A note for whoever finds it'; $('#n-how').textContent = said || (waiting() >= MOST ? 'Twelve notes are waiting. Climb to a few bottles first.' : `Reach a bottle on a climb, and a note comes out.${two.code && theirs ? ` ${o} left ${theirs === 1 ? 'one' : theirs} for you.` : ''}`)
   if (two.code) { const q = two.box.mine; if (q.length) out.push(h('Still in a bottle'), ...q.map(m => strip(m.text, `${o} hasn’t found it yet`, 'Take it back', () => takeBack(m), m))) }
-  else if (jar.notes.length) { const n = jar.notes.length; out.push(h('Still in a bottle'), strip(n > 1 ? `${n} notes, corked` : 'One note, corked', 'They stay on this phone', n > 1 ? 'Take the last one back' : 'Take it back', () => { if (onPage()) return onPaper(FIRST); const t = jar.notes.pop(); keepJar(); $('#ink').value = t; onPaper('It’s back on the page.') })) }
+  else if (jar.notes.length) { const n = jar.notes.length; out.push(h('Still in a bottle'), strip(n > 1 ? `${n} notes, corked` : 'One note, corked', 'They stay on this phone', n > 1 ? 'Take the last one back' : 'Take it back', () => { if (onPage()) return onPaper(FIRST); freshJar(); const t = jar.notes.pop(); if (!t) return notes(); keepJar(); $('#ink').value = t; onPaper('It’s back on the page.') })) }
   const book = (two.code ? two.box.book : jar.book).slice().reverse(); if (book.length) out.push(h('Found'), ...book.map(q => strip(q.text, `${two.code ? q.me ? 'You, ' : `${o}, ` : ''}${q.name}, ${dayOf(q.at)}`, two.code && q.me && q.voice ? 'Delete your voice' : '', e => { const b = e.currentTarget, sure = 'Delete it for both of you?'; if (b.textContent !== sure) return void (b.textContent = sure); hush(); voices.clear(); two.send({ k: 'burn', n: q.n, what: 'vox' }) }, two.code ? q : null))); const more = two.code ? two.box.all - two.box.book.length : 0; if (more > 0) { const b = document.createElement('button'); b.type = 'button'; b.id = 'n-more'; b.textContent = `Show older ones, ${more} more`; b.onclick = () => { b.disabled = true; two.send({ k: 'older', have: two.box.book.length }) }; out.push(b) }
   $('#n-row').classList.toggle('two', !!two.code); $('#n-photo').hidden = $('#n-voice').hidden = !two.code; $('#n-pic').hidden = !picked || !two.code; $('#ink').readOnly = mailing; for (const q of ['#n-photo', '#n-voice', '#n-pic']) $(q).disabled = mailing || fitting; voicePage(); bellRow(); fitWide()
   $('#n-list').replaceChildren(...out); inked(); fitPaper()
@@ -2541,7 +2551,7 @@ function deskTo(from, to) {
 /** the room has it: only now does it leave the page */
 function wrote(mine) { if (!sending || !mine.some(q => q.text === sending)) return; const same = tidyNote($('#ink').value) === sending; sending = ''; if (same) putIn(`In a bottle. ${NAME[1 - two.me]} can find it on your next climb.`) }
 async function send() {
-  const text = tidyNote($('#ink').value); if ($('#n-put').disabled) return; if ((picked || spoken) && two.code) return mail(text); if (!two.code) { jar.notes.push(text); keepJar(); guard(); return putIn('In a bottle. Whoever reaches it can read it.') }
+  const text = tidyNote($('#ink').value); if ($('#n-put').disabled) return; if ((picked || spoken) && two.code) return mail(text); if (!two.code) { freshJar(); jar.notes.push(text); keepJar(); guard(); return putIn('In a bottle. Whoever reaches it can read it.') }
   if (two.ws?.readyState !== 1) { said = 'Your line dropped. Try again in a moment.'; return notes() } sending = text; two.send({ k: 'write', text })
 }
 $('#ink').addEventListener('input', () => { inked(); if (said) { said = ''; notes() } }); $('#ink').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send() } }); $('#notes form').addEventListener('submit', e => { e.preventDefault(); send() }); $('#notes header button').onclick = () => openNotes(false)
@@ -2606,8 +2616,9 @@ if (canRing) navigator.serviceWorker.addEventListener('message', e => { const c 
 function bottlesIn() { if (cur.scene?.k !== 'room') return; const n = two.joined ? Math.min(4, two.waits[0] + two.waits[1]) : 0, old = cur.things.filter(o => o.letter); if (old.length === n) return; cur.things = cur.things.filter(o => !o.letter || old.indexOf(o) < n); for (let i = old.length; i < n; i++) { const o = thing('props/bottle_spin', [18.75, 11.35, 19.6, 10.6][i] * T, cur.Y(4) - 1, i * 5); o.letter = 1; cur.things.push(o); shine(o.x, o.y - 14, 10) } }
 
 // ---- the climbs you finished: a stamp in the list, and every postcard kept. This phone remembers the facts and draws the cards again
-const tops = (() => { try { const t = JSON.parse(store('climb-tops')); return Array.isArray(t) ? t : [] } catch { return [] } })()
-function addTop({ id = '', name, falls, saves, got, of, at }) { if (!at || tops.some(q => q.at === at && q.name === name)) return; tops.push({ id, name, falls, saves, got, of, at }); tops.sort((a, b) => a.at - b.at); trim(tops, 200, t => landOf(t.id)); keep('climb-tops', JSON.stringify(tops)); stamps(); guard() }
+const readTops = () => { try { const t = JSON.parse(store('climb-tops')); return Array.isArray(t) ? t : [] } catch { return [] } }, tops = readTops(), reread = () => { const raw = store('climb-tops'); if (raw === reread.raw) return; reread.raw = raw; for (const t of readTops()) if (!tops.some(q => q.at === t.at && q.name === t.name)) tops.push(t) }
+/** true: this one is new here. Another page of the game may have added some since: they stay */
+function addTop({ id = '', name, falls, saves, got, of, at }) { reread(); if (!at || tops.some(q => q.at === at && q.name === name)) return false; tops.push({ id, name, falls, saves, got, of, at }); tops.sort((a, b) => a.at - b.at); trim(tops, 200, t => landOf(t.id)); keep('climb-tops', JSON.stringify(tops)); reread.raw = store('climb-tops'); stamps(); guard(); return true }
 /** ask the phone not to throw this away when it needs room, or when you haven't been here for a while. Not in Firefox: that one would ask you */
 function guard() { if (guard.did || !tops.length && !jar.notes.length && !jar.book.length || /Firefox/.test(navigator.userAgent)) return; guard.did = true; navigator.storage?.persist?.()?.catch(() => {}) }
 addEventListener('click', () => guard(), { capture: true, once: true })
@@ -2637,7 +2648,7 @@ const album = {}
 $('#b-album').onclick = () => openAlbum(true); $('#album header button').onclick = () => openAlbum(false)
 
 // ---- is there a newer version? The page knows its own number and asks the site now and then. At the Start and in the Room it then starts afresh by itself, as soon as nobody is in the middle of something. At the top it only offers a button, because your postcard is there. Never during a climb
-const VERSION = 'f8dff1c2'; let newer = '', looked = -1e9
+const VERSION = '77391f91'; let newer = '', looked = -1e9
 async function look(gap = 6e5) { if (newer || !location.protocol.startsWith('http') || performance.now() - looked < gap) return; looked = performance.now(); try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{8}$/.test(v) && v !== VERSION && sessionStorage.getItem('climb-tried') !== v) { newer = v; freshen() } } catch {} }
 /** a page is open, or something is half written: a new start would throw it away */
 const opened_ = () => !!document.querySelector('.page.on,#sheet.on,#door.on'), amid = () => opened_() || onPage() || mailing || [...desk.values()].some(q => performance.now() - q.at < 18e5)
@@ -2704,7 +2715,7 @@ const two = {
   /** "that was me, on my old phone": wait at the door until your partner says yes */
   knock(i) { this.was = i; this.stopped = 'door'; this.show(); this.connect(false) },
   fail(why) { this.drop(); clearTimeout(this.timer); this.stopped = why; if (this.on) { this.on = false; sheet(false); goRoom() } this.show() },
-  leave() { const from = this.code; clearTimeout(this.timer); this.drop(); this.link.live = false; Object.assign(this, { code: '', on: false, here: [false, false], n: -1, joined: false, stopped: '', saved: false, turn: null, tries: 0, goAt: 0, goT: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, clocks: [null, null], door: null, was: -1, lost_: [], called: 0, reached: true }); deskTo(from, ''); atDoor(); if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); held() },
+  leave() { const from = this.code; clearTimeout(this.timer); this.drop(); this.link.live = false; Object.assign(this, { code: '', on: false, here: [false, false], n: -1, joined: false, stopped: '', saved: false, turn: null, tries: 0, goAt: 0, goT: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, clocks: [null, null], door: null, was: -1, lost_: [], called: 0, reached: true }); who(); deskTo(from, ''); atDoor(); if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); held() },
   ping() { this.send({ k: 'ping', x: performance.now(), ms: Math.round(this.ms) }); this.wait ||= performance.now() },
   open(lv) { const { id, name, rows, set, shape } = lv; this.send({ k: 'open', level: { id, name, rows, set, shape } }); say('Getting it ready') },
 
@@ -2713,7 +2724,7 @@ const two = {
     room(m) {
       const first = !this.joined; Object.assign(this, { me: m.me, joined: true, tries: 0, stopped: '' }); this.link.me = input.me = m.me; who(); keep('climb-room', this.code); alsoCookie(); history.replaceState(history.state, '', '#' + this.code); this.seats(m)
       for (const t of [0, 250, 500]) setTimeout(() => this.ping(), t); if (first) this.ms = 60; else tape.drops++; ringHere(); if (this.was >= 0) { this.was = -1; setTimeout(() => say(`${NAME[1 - m.me]} said yes. Everything is back`, 4), 300) }
-      if (m.climbing) this.does.level.call(this, m); else if (this.on) { this.on = false; sheet(false); goRoom() } else this.show()
+      if (m.climbing) this.does.level.call(this, m); else if (this.on) { this.on = false; sheet(false); this.ended = this.V?.done ? level : null; goRoom() } else this.show()
     },
     seats(m) { this.seats(m); this.show(); notes() },
     no({ why, lost }) { if (why === 'taken' || why === 'none' && !this.typed) return this.enter(''); this.lost_ = lost ?? []; this.asked = this.was; this.was = -1; this.fail(why) },
@@ -2722,17 +2733,17 @@ const two = {
     called({ ok }) { this.reached = ok; if (!ok) this.called = 0; this.show() },
     pong(m) { const r = performance.now() - m.x; this.ms = r < this.ms ? r : this.ms + (r - this.ms) * .2; this.theirMs = m.ms; tape.pong(r, m.ms); this.line() },
     level(m) {
-      const same = this.on && this.n === m.n && m.t > 0; this.n = m.n; this.link.start(same ? null : m.level.rows, m.t, m.M, m.level.set.route); stuckWas = m.M.N?.stuck ?? 0; sheet(false); menu(false)
+      const same = this.on && this.n === m.n && m.t > 0; this.n = m.n; this.link.start(same ? null : m.level.rows, m.t, m.M, m.level.set.route); stuckWas = m.M.N?.stuck ?? 0; sheet(false); menu(false); if ($('#type').classList.contains('on')) typeCode(false)
       if (!same) { input.free(); this.on = false; open_(m.level, true); this.on = true; screen('climb'); const F = this.link.M.W.fires; this.fires = cur.fires.map(f => F.findIndex(q => Math.abs(q[0] - f.x) < 4 && Math.abs(q[1] - f.y) < 4)) }
       const V = this.link.get(m.t); this.fire = V.fire; this.stand(V, m.t); cur.fires.forEach((f, i) => { if (V.lit[this.fires[i]]) f.lit = f.size = 1 }); corked(V.got, true); if (!same) { [cam.x, cam.y] = aim(); bound(); veil = 1; say(m.level.name) } this.line(); if (!document.hidden) this.send({ k: 'ready', n: m.n })
     },
     hold(m) {
-      if (!this.on) return; this.link.hold(m); this.goAt = this.goT = 0; const V = this.link.get(m.t); if (V.life !== this.V.life || Math.abs(m.t - tk) > 90) { if (V.life !== this.V.life) { input.free(); veil = .7; say(this.why(V)) } this.stand(V, m.t) } else { this.V = V; S = V.S; tk = m.t; was = mark() } this.lag = 0; this.turn = null
+      if (!this.on) return; this.link.hold(m); this.goAt = this.goT = 0; const V = this.link.get(m.t); if (V.life !== this.V.life || Math.abs(m.t - tk) > 90) { if (V.life !== this.V.life) { input.free(); veil = .7; say(this.why(V)) } this.stand(V, m.t) } else { this.V = V; S = V.S; tk = m.t; was = mark() } this.lag = 0; this.turn = null; if (m.why === 'load') setTimeout(() => this.show(), 2600)
       if (m.why === 'gone' && m.who === this.me && !document.hidden) this.send({ k: 'back' })
-      this.stopped = m.why; this.who = m.who; if (m.why === 'pause') { if (!$('#menu').classList.contains('on')) sheet(true, m.who === this.me ? level.name : `${NAME[m.who]} paused`) } else if (m.why === 'gone' && m.who !== this.me && !this.mine) sheet(false); this.show() // a page you opened yourself stays, or you could never leave
+      if (this.stopped !== m.why) this.since = performance.now(); this.stopped = m.why; this.who = m.who; if (m.why === 'pause') { if (!$('#menu').classList.contains('on')) sheet(true, this.title()) } else if (m.why === 'gone' && m.who !== this.me && !this.mine) sheet(false); this.show() // a page you opened yourself stays, or you could never leave
     },
     soon(m) { if (this.on) this.link.soon(m, performance.now()) },
-    go(m) { if (!this.on) return; const t = performance.now(); this.link.ms = this.ms; this.link.go(m, t); this.stopped = ''; this.goAt = m.count ? t + m.in : 0; this.mine = false; sheet(false); menu(false); openNotes(false); $('#album').classList.remove('on'); $('#card').classList.remove('on'); this.show() },
+    go(m) { if (!this.on) return; const t = performance.now(); this.link.ms = this.ms; this.link.go(m, t); this.stopped = ''; this.goAt = m.count ? t + m.in : 0; this.mine = false; this.eager = true; sheet(false); menu(false); openNotes(false); $('#album').classList.remove('on'); $('#card').classList.remove('on'); this.show() },
     t(m) { if (this.on) this.link.news(m, performance.now()) },
     count(m) { this.goT = m.t },
     hug(m) { hugged(m) },
@@ -2741,7 +2752,7 @@ const two = {
     point(m) { if (this.on) point(1 - this.me, m.x, m.y) },
     note(m) { if (this.on) read({ f: m.f, by: m.by, text: m.text, dud: m.dud, pic: m.pic, voice: m.voice }) },
     /** the newest opened notes. The older ones this phone already asked for stay on the page */
-    box({ mine, book, all = book.length, tops, bell: rings }) { const has = new Set(book.map(q => q.n)), from = book[0]?.at ?? 0; this.box = { tops, mine, book: [...this.box.book.filter(q => !has.has(q.n) && q.at <= from), ...book], all }; bell.here = !!rings; for (const t of tops) addTop(t); wrote(mine); notes(); if (cur?.scene?.k === 'room') { this.show(); furnish(tops, this.code) } },
+    box({ mine, book, all = book.length, tops, bell: rings }) { const has = new Set(book.map(q => q.n)), from = book[0]?.at ?? 0; this.box = { tops, mine, book: [...this.box.book.filter(q => !has.has(q.n) && q.at <= from), ...book], all }; bell.here = !!rings; { const l = this.ended; this.ended = null; const fresh = tops.filter(t => addTop(t)).at(-1); if (l && fresh?.id === l.id) return goSummit(l, fresh) } /* your line dropped during the cheer: the summit is still yours */ wrote(mine); notes(); if (cur?.scene?.k === 'room') { this.show(); furnish(tops, this.code) } },
     older({ book, all }) { const has = new Set(this.box.book.map(q => q.n)); this.box.book.unshift(...book.filter(q => !has.has(q.n))); this.box.all = all; if (!book.length) this.box.all = this.box.book.length; notes() },
     burnt({ n, what }) { const q = this.box.book.find(q => q.n === n); if (q) { delete q[what === 'vox' ? 'voice' : 'pic']; if (!q.text && !q.pic && !q.voice) this.box.book = this.box.book.filter(o => o !== q) } },
     end(m) { if (!this.on) return; this.on = false; this.link.live = false; { const { k, ...top } = m; (this.box.tops ??= []).push(top) } goSummit(level, m) }
@@ -2750,7 +2761,7 @@ const two = {
 
   // ---- time and picture, while you climb
   clock(real) {
-    const t = this.link.frame(performance.now(), () => { const [a, b] = input.sample(); return toBits({ x: a.x + b.x, jump: a.jump || b.jump, hold: a.hold || b.hold, pull: a.pull || b.pull }) }) // on your own phone, every button is yours
+    const t = this.link.frame(performance.now(), () => { if (this.eager) { this.eager = false; input.tapped = [{}, {}] } /* a tap during 3, 2, 1 was too early */ const [a, b] = input.sample(); return toBits({ x: a.x + b.x, jump: a.jump || b.jump, hold: a.hold || b.hold, pull: a.pull || b.pull }) }) // on your own phone, every button is yours
     if (!this.link.live) return WAIT + (tk + .001) / 60; if (slow < .1) slow = 0; this.lag = slow > 0 ? Math.min(10, this.lag + real * 51) : Math.max(0, this.lag - real * 18); return WAIT + (Math.max(t - this.lag, tk) + .001) / 60 // a fall that kills still gets its slow moment: the picture falls behind a little, then catches up
   },
   next(k) {
@@ -2769,9 +2780,10 @@ const two = {
   left() { const s = this.goAt ? (this.goAt - performance.now()) / 1000 : this.goT ? (this.goT - tk) / 60 : -1; if (s < -.2) this.goAt = this.goT = 0; return Math.max(0, s + .2) },
 
   // ---- words
+  title() { return this.who === this.me ? level.name : `${NAME[this.who]} paused` },
   line() { if (!this.on) return; const o = NAME[1 - this.me], y = $('#you'), gone = !this.here[1 - this.me], slow = this.ms > 170 ? 'Your line is slow' : this.theirMs > 170 ? `${o} has a slow line` : ''; y.textContent = o; y.dataset.line = gone ? 'away' : slow ? 'slow' : 'good'; y.setAttribute('aria-label', gone ? `${o} is away` : slow || `${o} is here`) },
   show() {
-    const you = NAME[this.me], o = NAME[1 - this.me], st = this.stopped; if (this.on) { this.line(); return st === 'lost' ? held('Connecting again', 'Your line dropped. The climb is safe in the room.') : st === 'gone' && this.who !== this.me ? held('Waiting for your partner', this.reached ? `The game stands still for both of you until ${o} is back.` : `The call didn’t reach ${o}’s phone. The game stands still until ${o} is back.`, this.rings[1 - this.me]) : held() }
+    const you = NAME[this.me], o = NAME[1 - this.me], st = this.stopped; if (this.on) { this.line(); return st === 'lost' ? held('Connecting again', 'Your line dropped. The climb is safe in the room.') : st === 'gone' && this.who !== this.me ? held('Waiting for your partner', this.reached ? `The game stands still for both of you until ${o} is back.` : `The call didn’t reach ${o}’s phone. The game stands still until ${o} is back.`, this.rings[1 - this.me]) : st === 'load' && performance.now() - this.since > 2500 ? held('Waiting for your partner', `${o}’s phone isn’t ready yet. The climb starts for both of you at once.`, this.rings[1 - this.me]) : held() }
     if (cur?.scene?.k !== 'room') return; const both = this.here[0] && this.here[1], main = $('#r-main'), a = $('#r-a'), b = $('#r-b'), set = (h, p) => { $('#room b').textContent = h; $('#room small').textContent = p }, bad = { far: ['Can’t reach the room', 'Check your connection. Two phones only works from the game’s own web address.'], none: ['No room has that code', 'Check the letters with your partner.'], full: ['That room is full', this.lost_.some(Boolean) ? 'Were you in it before, on another phone or in another browser? Then say who you were.' : 'Two climbers are in it right now.'], door: [`Waiting for ${o}`, `${o} has to open this room on their own phone and say yes. Then your notes, photos and postcards come back. You can also look again later.`], shut: [`${o} said no`, 'If that was a mistake, you can ask again.'], moved: ['You’re in on another page', 'This room is open somewhere else on this phone.'] }[st]
     $('#room h1').textContent = `Room ${[...this.code].join(' ')}`; main.disabled = false; $('#d-room').classList.toggle('four', !bad && this.joined && st !== 'lost'); $('#r-card').disabled = false; bottlesIn()
     const does = (el, t, sub, skin, go) => { label(el, t, sub, skin); el.onclick = go }, type = () => typeCode(true), fresh = () => this.enter(''), n = this.waits[1 - this.me]; does($('#r-card'), 'Notes', n ? `${n} from ${o}` : `Leave ${o} one`, both ? 'hold' : 'pull', () => openNotes(true))
@@ -2801,8 +2813,8 @@ function typeCode(on) { $('#type').classList.toggle('on', on); stop = on; if (on
 const tryCode = () => { const c = $('#code').value; if (isCode(c)) { typeCode(false); two.enter(c) } else $('#type p').textContent = 'A code is five letters, without A, E, I, O, U or Y.' }
 $('#code').addEventListener('input', e => { const t = e.target; t.value = [...t.value.toUpperCase()].filter(c => CODE.includes(c)).slice(0, 5).join(''); if (isCode(t.value)) tryCode() }); $('#type form').addEventListener('submit', e => { e.preventDefault(); tryCode() }); $('#type header button').onclick = () => typeCode(false)
 setInterval(() => { if (!document.hidden && cur?.scene) look() }, 6e4); setInterval(() => { if (!two.ws) return; const t = performance.now(); if (two.wait && t - two.wait > (two.joined ? 2500 : 8000)) return two.lost(); if ((two.joined || two.stopped === 'door') && !document.hidden && t - (two.pinged ?? 0) > (two.on ? 1900 : 10000)) { two.pinged = t; two.ping() } }, 500) // no answer: the line is dead, even if the phone hasn't noticed
-document.addEventListener('visibilitychange', () => { if (two.code && two.was >= 0 && !two.joined && !two.ws && !document.hidden) return two.connect(false); if (!two.code || !two.joined) return; if (document.hidden) return two.on && two.send({ k: 'away' }); two.tries = 0; if (!two.ws && !['full', 'none', 'moved', 'shut'].includes(two.stopped)) return two.connect(); if (two.on) two.send({ k: 'ready', n: two.n }); two.wait = 0; two.ping() })
-addEventListener('online', () => { if (two.joined && !two.ws) two.connect() }); addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (isCode(c) && c !== two.code) two.enter(c) })
+document.addEventListener('visibilitychange', () => { if (two.code && two.was >= 0 && !two.joined && !two.ws && !document.hidden) return two.connect(false); if (!two.code || !two.joined) return; if (document.hidden) return two.send({ k: 'away' }); two.tries = 0; if (!two.ws && !['full', 'none', 'moved', 'shut'].includes(two.stopped)) return two.connect(); two.send(two.on ? { k: 'ready', n: two.n } : { k: 'back' }); two.wait = 0; two.ping() })
+addEventListener('online', () => { if (two.joined && !two.ws && !['full', 'none', 'moved', 'shut'].includes(two.stopped)) two.connect() }); addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (isCode(c) && c !== two.code) two.enter(c) })
 
 // the touch buttons are pixel art, so they are scaled by whole screen pixels
 function fitPads() { const d = Math.min(3, devicePixelRatio || 1), room = Math.min(innerWidth, 460), want = clamp((room - 44) / 4, 60, 104), k = Math.max(1, Math.floor(want * d / 60)) / d; document.documentElement.style.setProperty('--k', k); document.documentElement.style.setProperty('--kw', Math.max(1, Math.round(1.4 * d)) / d); document.documentElement.style.setProperty('--ks', Math.max(1, Math.round(d)) / d); fitWide() }

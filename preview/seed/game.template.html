@@ -135,7 +135,7 @@ button{border:0;cursor:pointer;min-height:44px}
 #held{position:absolute;inset:0;display:grid;align-content:center;padding:0 24px;margin:0;text-align:center;background:#0c1a2699;opacity:0;visibility:hidden;transition:opacity 0s,visibility 0s;z-index:2;pointer-events:none}
 #h-call{pointer-events:auto;width:min(250px,100%);margin:16px auto 0;text-align:center}#h-call small{display:block;max-width:none;margin:0;font-size:14px;line-height:1.25;white-space:normal;text-shadow:none}#h-call[hidden]{display:none}
 #held.on{opacity:1;visibility:visible;transition-duration:.25s}
-#you[data-line]{display:flex;align-items:center;justify-content:center;gap:4px;padding:0;cursor:default}
+#you[data-line]{flex:1.6;display:flex;align-items:center;justify-content:center;gap:4px;padding:0;cursor:default}
 #you[data-line]::before{content:'';flex:none;width:15px;height:14px;--on:#7df0c0;--off:#ffffff30;background:linear-gradient(var(--one,var(--on)) 0 0) 0 100%/4px 6px,linear-gradient(var(--two,var(--on)) 0 0) 5px 100%/4px 10px,linear-gradient(var(--two,var(--on)) 0 0) 10px 100%/4px 14px;background-repeat:no-repeat}
 #you[data-line=slow]::before{--one:var(--hot);--two:var(--off)}#you[data-line=away]::before{--one:var(--off);--two:var(--off)}
 /* Pause slides up from the bottom, in the same wooden frame as the box */
