@@ -33,6 +33,8 @@ export class Link {
     this.at(m.t); this.live = true; this.zero = now + m.in - m.t * MS
     this.lead = this.led = this.led > 0 ? this.lead : Math.min(AHEAD, this.ms / MS + SPARE + 1); this.low = 99; this.lowAt = now
   }
+  /** not started yet, and the room says once more when it will. The earliest word is the right one: any other was held up on its way */
+  soon(m, now) { if (this.live && this.n === m.t) this.zero = Math.min(this.zero, now + m.in - m.t * MS) }
   /** steps that are now certain. r: how many, with which buttons. q: what your partner has pressed for steps still to come */
   news(m, now) {
     if (!this.live) return

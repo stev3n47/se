@@ -20,6 +20,8 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 
 <img src="docs/photos.png" width="760" alt="A photo coming out of a bottle over the climb, the page where you add one, the switch for tap to keep holding, and Today's climb at the top of the list">
 
+<img src="docs/camp.png" width="760" alt="A camp full of things from finished climbs, Fox and Otter hugging in the middle of a climb with small hearts above them, a voice message coming out of a bottle, and the page where you record one">
+
 ## What's here
 
 | Folder | Contents |
@@ -66,13 +68,17 @@ Put the game online with the steps in [`online/README.md`](online/README.md), th
 - **A dead climber goes on as a ghost.** It flies, points at a spot and uses the quick signals, but it can't touch or change anything. Tap or drag on the picture, or use the same buttons. Try it before you keep it.
 - **Wooden signs teach the moves** the first time you need one: Hold, Pull, swing, jump together, grab, and how a ghost points. Once you've done it, that sign never comes back on that phone.
 - **The summit makes a postcard** with the level's name, the falls, the rescues and the date, to send or save. It's made on the phone and never sent to the room. The phone keeps a list of finished climbs: each gets a stamp in the menu, and its postcard can be opened again.
-- **Bottles hold notes for each other, and photos if you play on two phones.** Write one on the Room screen or under Pause, Notes. There you can also ask for an alert on your phone when the other one leaves something or calls you. The next bottle either of you reaches opens it on both phones. If nobody left one, the bottle has a line of the game's own. Notes live in your room, or on the phone if you play on one screen. They are never in this repo.
+- **Your camp grows.** Every finished climb brings something back to the fire: a starfish, a bell, a ship's wheel. There are 18 things from four lands, and after those every climb adds a light. Tap one to see which climb it came from. In a room you share the camp, and on one screen it is behind **Your camp** on the Start screen. Nothing extra is stored: it's worked out from the list of finished climbs.
+- **A hug.** Stand close for a moment and a heart comes up. You each tap your half, and Fox and Otter hug. It works by the fire, at the summit and in the middle of a climb, and it never touches the climb itself. Android phones also buzz like a heartbeat.
+- **Bottles hold notes for each other, and photos and voices if you play on two phones.** Write one on the Room screen or under Pause, Notes. There you can also ask for an alert on your phone when the other one leaves something or calls you. The next bottle either of you reaches opens it on both phones. If nobody left one, the bottle has a line of the game's own. A voice is up to ten seconds, and plays when the bottle opens if your sound is on. Notes live in your room, or on the phone if you play on one screen. They are never in this repo.
 - **Waiting alone?** "Call Otter" on the Room screen rings the other phone, if its player asked for alerts.
-- **A new phone keeps your memories.** Open the room on it and say who you were. Once your partner says yes on their phone, your notes, photos and postcards are back.
+- **A new phone keeps your memories.** Open the room on it and say who you were. Once your partner says yes on their phone, your notes, photos, voices and postcards are back.
 - **A play report** under Pause, Help: one tap copies how the last climbs went (pictures a second, the line, falls). No names, no notes. Paste it to whoever works on the game.
 - **A small rope at the side** shows how far you've climbed, with a knot for every campfire and both your heads.
 - **The phone remembers the sound setting** and starts the sound again after a call. An iPhone on silent plays nothing, so the game says so when you turn the sound on.
-- **A phone with an old page says so.** When there is a newer version, the Start and Room screens show **Update the game**. It never asks in the middle of a climb.
+- **The game updates itself** on the Start and Room screens, and never in the middle of a climb.
+- **It opens without internet** after the first visit, for two on one screen. A room needs a line.
+- **Back stays in the game.** On Android the Back button or swipe opens Pause, or closes the page that is open. Only from the Start screen does it leave.
 - **Four actions:** move, jump, hold, pull. Hold anchors on the ground, and in the air it grabs a ring, net, swing rope or, for 7 seconds, any rock wall. Pull takes in the rope to bring your partner up. Jump while holding is a launch.
 - **A fall of more than 11 tiles kills.** A big enough drop takes you both, and you restart at the last campfire. If only one of you dies, the body stays on the rope for the rest of the level and the survivor has to haul it to the end.
 - **Phones are held upright,** with a square view of about 390 x 390 pixels on top and the buttons below.

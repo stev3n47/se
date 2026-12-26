@@ -73,7 +73,7 @@ function cozy() {
 function want(i) { if (hug.t >= 0 || hug.wish[i] > 0 || !cozy()) return; if (!(hug.wish[1 - i] > 0)) hug.by = i; hug.wish[i] = WISH; sfx('boop'); buzz(12); if (two.code) two.send({ k: 'hug' }); else if (hug.wish[1 - i] > 0) embrace() }
 function embrace() { hug.wish = [0, 0]; hug.t = hug.late = 0; hug.show = 0; if (!knows.hug) { knows.hug = 1; keep('climb-knows', JSON.stringify(knows)) } }
 /** the room says somebody wants a hug, or that you both do. The first to ask is the one who walks over */
-function hugged({ who, both }) { if (both) { hug.by = 1 - who; if (cozy()) embrace(); else hug.wish = [0, 0]; return } if (who === two.me) return; hug.by = who; hug.wish[who] = WISH; pluck(12, 0, .12); pluck(16, .1, .12); buzz([14, 60, 14]); if (cozy()) say(`${NAME[who]} wants a hug`, 3) }
+function hugged({ who, both }) { if (both) { hug.by = 1 - who; if (cozy()) { embrace(); if (/wants a hug$/.test(tell.textContent)) sayT = Math.min(sayT, .01) } else hug.wish = [0, 0]; return } if (who === two.me) return; hug.by = who; hug.wish[who] = WISH; pluck(12, 0, .12); pluck(16, .1, .12); buzz([14, 60, 14]); if (cozy()) say(`${NAME[who]} wants a hug`, 3) }
 /** a finger on the heart, or on one of the two */
 function hugTap(x, y) {
   if (hug.t >= 0 || !cozy()) return false; const heart = hug.show > .2 && Math.hypot(x - hug.x, y - hug.y) < 32, who = duo.findIndex(m => m.f && Math.hypot(m.x - x, m.y - 30 - y) < 34); if (!heart && who < 0) return false

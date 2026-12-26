@@ -196,7 +196,7 @@ export class Room {
     if (!this.climbing || !this.stopped && this.goAt) return
     if (this.block()) return this.hold(now)
     const wait = this.fresh ? SOON : now - this.held < BLINK ? 0 : COUNT; this.fresh = false
-    this.stopped = false; this.goAt = this.t0 = now + wait; this.ran = 0; this.seats.forEach(s => { s.heard = now + wait; s.early = 99; s.q = []; s.b = 0; s.log = [] })
+    this.stopped = false; this.goAt = this.t0 = now + wait; this.said = now; this.ran = 0; this.seats.forEach(s => { s.heard = now + wait; s.early = 99; s.q = []; s.b = 0; s.log = [] })
     this.all({ k: 'go', t: this.T, in: wait, count: wait === COUNT })
   }
   on(now) { return this.climbing && !this.stopped && now >= this.goAt }
@@ -205,7 +205,7 @@ export class Room {
 
   // ---- time. Call this about 60 times a second while busy()
   run(now) {
-    if (!this.on(now)) return
+    if (!this.on(now)) { if (this.busy() && now - this.said >= 150) { this.said = now; this.all({ k: 'soon', t: this.T, in: this.goAt - now }) } return } // say it again: a phone that was busy drawing heard the first one late
     const quiet = this.seats.find(s => now - s.heard > SILENT)
     if (quiet) { quiet.away = true; return this.hold(now) }
     let due = Math.floor((now - this.t0) / MS) - this.ran

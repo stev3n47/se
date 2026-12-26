@@ -24,13 +24,13 @@ class World_ {
     this.room = this.make()
   }
   make() { return new Room({ now: this.now, send: (i, m) => this.post(this.seatOf[i], m), save: (d, more) => { this.store = JSON.parse(JSON.stringify({ ...this.store, ...d, ...more })); if (more) this.fat++ }, put: (n, b, what) => { this[what === 'vox' ? 'vox' : 'pics'][n] = b }, drop: (n, what) => { delete this[what === 'vox' ? 'vox' : 'pics'][n] }, ring: (token, sub, m, done) => { this.rang.push([token, sub, m]); done?.(this.reach) } }, this.store) }
-  fat = 0; reach = true
+  fat = 0; reach = true; drawing = 0 // how long a phone is still busy with the level when it hears that it starts
   pics = {}
   vox = {}
   rang = [] // the photos, and the alerts that went out
   seatOf = []
   wire(p, dir) { const q = this.delay + this.rnd() * this.jitter + (this.rnd() < this.stall ? 180 : 0), k = dir + p.i; this.line ??= {}; return this.line[k] = Math.max(this.line[k] ?? 0, this.now + q) } // in order, like the real thing
-  post(p, m) { if (!p?.up) return; const s = JSON.stringify(m); this.told++; this.bytes += s.length; this.posts.push([this.wire(p, 'd'), p, p.life, () => this.phone(p, JSON.parse(s))]) }
+  post(p, m) { if (!p?.up) return; const s = JSON.stringify(m); this.told++; this.bytes += s.length; this.posts.push([this.wire(p, 'd') + (m.k === 'go' ? this.drawing : 0), p, p.life, () => this.phone(p, JSON.parse(s))]) }
   say(p, m) { if (!p.up || typeof p.seat !== 'number') return; const s = JSON.stringify(m); this.sent++; this.posts.push([this.wire(p, 'u'), p, p.life, () => this.room.hear(p.seat, JSON.parse(s), this.now)]) }
   join(i, make = false) {
     const p = this.phones[i]; p.up = true; p.life = (p.life ?? 0) + 1; p.link ??= new Link(m => this.say(p, m)); p.seat = this.room.seat(p.id, make, this.now); if (p.seat === 'full' && p.was >= 0 && this.room.knock(p.was, p.id, this.now)) { this.seatOf[2] = p; return p.seat = 'door' }
@@ -44,7 +44,7 @@ class World_ {
     if (m.k === 'room') { L.me = m.me; L.ms = this.delay * 2; if (m.M && m.climbing) { L.start(m.level.rows, m.t, m.M, m.level.set.route); p.tk = m.t; p.V = L.get(m.t); this.say(p, { k: 'ready', n: m.n }) } }
     else if (m.k === 'level') { L.start(m.level.rows, m.t, m.M, m.level.set.route); p.tk = m.t; p.V = L.get(m.t); this.say(p, { k: 'ready', n: m.n }) }
     else if (m.k === 'hold') { L.hold(m, this.now); p.tk = m.t; p.V = L.get(m.t); if (m.why === 'gone' && m.who === L.me && !p.hidden) this.say(p, { k: 'back' }) }
-    else if (m.k === 'go') { L.go(m, this.now); p.tk = m.t; p.V = L.get(m.t) } else if (m.k === 't') L.news(m, this.now)
+    else if (m.k === 'go') { L.go(m, this.now); p.tk = m.t; p.V = L.get(m.t) } else if (m.k === 'soon') L.soon(m, this.now); else if (m.k === 't') L.news(m, this.now)
   }
   /** let ms go by: the room's clock, both phones' screens, and every message when it is due */
   run(ms, each) {
@@ -109,6 +109,7 @@ console.log('stopping and carrying on')
   w.join(1); w.run(400); ok(b.room.me === 1 && !b.room.climbing && b.room.saved && b.room.name === 'tide-line', 'three days later the climb is still in the room, and you are still the same climber')
   w.join(0); w.run(400); w.say(a, { k: 'go' }); w.run(1500); ok(pos() === S && M().fire === fire && M().lit[fire] === 1, 'you both start where you stopped, with the campfire still lit'); w.run(4000); ok(!w.room.stopped, 'after a 3, 2, 1')
   for (const p of w.phones) p.press = () => 0; w.run(1200); w.say(b, { k: 'give' }); w.run(400); const F = M().W.fires[fire]; ok(M().why === 'quit' && M().S.p.every(p => Math.abs(p.x - F[0]) < 20 && Math.abs(p.y - F[1]) < 2) && w.phones.every(p => p.V.life === M().life), 'giving up puts both back at the campfire, on both phones')
+  { let late = 0; for (let seed = 70; seed < 82; seed++) { const z = new World_({ delay: 30, jitter: 20, seed }); z.drawing = 90; z.join(0, true); z.join(1); z.run(300); for (const p of z.phones) p.press = n => toBits({ x: n % 2 ? 1 : -1 }); z.say(z.phones[0], { k: 'open', level: LV['tide-line'] }); z.run(1800, () => z.room.T > 10); late += z.phones[0].link.stats.late + z.phones[1].link.stats.late } ok(late === 0, 'phones still busy drawing the level when the start is called: no first press comes late, in twelve starts') }
   w.say(a, { k: 'count' }); w.run(200); ok(a.count.t === b.count.t, 'the countdown says Go on the same step for both')
   w.drop(1); w.run(61000); ok(typeof w.room.seat('new phone', false, w.now) === 'number', 'a place that holds no memories goes to a new phone after a minute away')
 }

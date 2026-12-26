@@ -5,7 +5,7 @@ These scripts draw everything in [`../assets`](../assets). Each climber and prop
 | File | What to change there |
 |---|---|
 | `cast2.py` | Climbers: bodies, gear, colours, and where a face goes |
-| `moves2.py` | Poses, faces and timing for every move |
+| `moves2.py` | Poses, faces and timing for every move. The hug is drawn with both climbers at once, and then cut in two, so the arms really go around the other |
 | `props2.py`, `fx2.py` | Props and the campfire flame |
 | `world2.py` | Rock and grass tiles |
 | `lands2.py` | Ground for the wreck, harbour town and glasshouse |

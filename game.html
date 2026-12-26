@@ -172,7 +172,7 @@ button{border:0;cursor:pointer;min-height:44px}
 </div>
 <section id="sheet" tabindex="-1" role="dialog" aria-label="Pause" inert><div>
   <header><h2></h2><button id="p-notes" type="button">Notes</button><button id="p-help" type="button" aria-label="How to play">Help</button></header>
-  <p id="help2" hidden><b>Hold</b> anchors you on the ground and grabs rings, nets, ropes and walls. <b>Pull</b> takes in the rope to bring your partner up. Swing them, then let go together to launch: press Jump while holding. A long fall kills, and whoever is left drags the body. The other becomes a <b>ghost</b>: fly around, and tap the picture to point. The <b>speech button</b> says a quick word over your head. Stand close for a moment and a <b>heart</b> comes up: you both tap it for a hug. Reach a <b>bottle</b> and a note comes out: write each other some under Notes, with a photo if you like. The rope on the right shows how far you are, with a knot for every campfire. Stuck on one stretch for a while? Then you can skip it.</p>
+  <p id="help2" hidden><b>Hold</b> anchors you on the ground and grabs rings, nets, ropes and walls. <b>Pull</b> takes in the rope to bring your partner up. Swing them, then let go together to launch: press Jump while holding. A long fall kills, and whoever is left drags the body. The other becomes a <b>ghost</b>: fly around, and tap the picture to point. The <b>speech button</b> says a quick word over your head. Stand close for a moment and a <b>heart</b> comes up: you both tap it for a hug. Reach a <b>bottle</b> and a note comes out: write each other some under Notes, with a photo or your voice if you like. Every climb you finish brings something back to your <b>camp</b>. The rope on the right shows how far you are, with a knot for every campfire. Stuck on one stretch for a while? Then you can skip it.</p>
   <button class="plain" id="p-report" type="button" hidden>Copy a play report</button>
   <button class="wide" id="p-go" type="button" data-skin="hold"><span>Carry on</span></button>
   <button class="switch" id="p-tap" type="button" role="switch" aria-checked="false"><span>Tap to keep holding<small>One tap holds, the next lets go</small></span><i></i></button>
@@ -1373,6 +1373,8 @@ class Link {
     this.at(m.t); this.live = true; this.zero = now + m.in - m.t * MS
     this.lead = this.led = this.led > 0 ? this.lead : Math.min(AHEAD, this.ms / MS + SPARE + 1); this.low = 99; this.lowAt = now
   }
+  /** not started yet, and the room says once more when it will. The earliest word is the right one: any other was held up on its way */
+  soon(m, now) { if (this.live && this.n === m.t) this.zero = Math.min(this.zero, now + m.in - m.t * MS) }
   /** steps that are now certain. r: how many, with which buttons. q: what your partner has pressed for steps still to come */
   news(m, now) {
     if (!this.live) return
@@ -1973,7 +1975,7 @@ function cozy() {
 function want(i) { if (hug.t >= 0 || hug.wish[i] > 0 || !cozy()) return; if (!(hug.wish[1 - i] > 0)) hug.by = i; hug.wish[i] = WISH; sfx('boop'); buzz(12); if (two.code) two.send({ k: 'hug' }); else if (hug.wish[1 - i] > 0) embrace() }
 function embrace() { hug.wish = [0, 0]; hug.t = hug.late = 0; hug.show = 0; if (!knows.hug) { knows.hug = 1; keep('climb-knows', JSON.stringify(knows)) } }
 /** the room says somebody wants a hug, or that you both do. The first to ask is the one who walks over */
-function hugged({ who, both }) { if (both) { hug.by = 1 - who; if (cozy()) embrace(); else hug.wish = [0, 0]; return } if (who === two.me) return; hug.by = who; hug.wish[who] = WISH; pluck(12, 0, .12); pluck(16, .1, .12); buzz([14, 60, 14]); if (cozy()) say(`${NAME[who]} wants a hug`, 3) }
+function hugged({ who, both }) { if (both) { hug.by = 1 - who; if (cozy()) { embrace(); if (/wants a hug$/.test(tell.textContent)) sayT = Math.min(sayT, .01) } else hug.wish = [0, 0]; return } if (who === two.me) return; hug.by = who; hug.wish[who] = WISH; pluck(12, 0, .12); pluck(16, .1, .12); buzz([14, 60, 14]); if (cozy()) say(`${NAME[who]} wants a hug`, 3) }
 /** a finger on the heart, or on one of the two */
 function hugTap(x, y) {
   if (hug.t >= 0 || !cozy()) return false; const heart = hug.show > .2 && Math.hypot(x - hug.x, y - hug.y) < 32, who = duo.findIndex(m => m.f && Math.hypot(m.x - x, m.y - 30 - y) < 34); if (!heart && who < 0) return false
@@ -2018,7 +2020,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { hus
 /** say it. Press again to stop, and after ten seconds it stops by itself */
 async function hearMe() {
   if (mic) return mic.stop(); hush(); said = ''; const m = mic = { raw: [], n: 0, rate: 48000, loud: new Array(BARS).fill(0), stop() { this.end(true) }, end(keep_) { if (mic === this) mic = null; notes() } }; notes(); const fail = t => { if (mic === m) m.end(false); said = t; notes() }
-  if (!navigator.mediaDevices?.getUserMedia) return fail('This browser can’t record. Try Safari or Chrome.'); try { await AC?.suspend() } catch {} // the game's own music stays out of it
+  if (!navigator.mediaDevices?.getUserMedia) return fail('This browser can’t record. Try Safari or Chrome.'); await Promise.race([AC?.suspend()?.catch(() => {}), new Promise(ok => setTimeout(ok, 300))]) // the game's own music stays out of it. A phone in a call may never answer that
   let flow; try { flow = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }) } catch (e) { wakeSound(); return fail(e.name === 'NotAllowedError' ? 'The game may not use the microphone. You can allow it in the browser’s settings for this page.' : e.name === 'NotFoundError' ? 'No microphone found.' : 'The microphone is busy. Are you in a call? Try again after it.') }
   let C = null, dead = 0; const close = () => { clearTimeout(dead); flow.getTracks().forEach(t => { t.onended = null; t.stop() }); C?.close().catch(() => {}); if (mic === m) mic = null; wakeSound() }; if (mic !== m) return close() // you were gone before the phone said yes
   m.end = keep_ => { if (m.over) return; m.over = true; close(); if (keep_) { const x = new Float32Array(m.n); let at = 0; for (const q of m.raw) { x.set(q, at); at += q.length } const v = m.n ? tidyVoice(x.subarray(0, m.rate * SAY), m.rate) : null; if (v) { const b = pack(v); spoken = { b, ...aboutVoice(b), key: 'page' + performance.now() }; said = '' } else said = 'Nothing to hear in that one. Try again, a bit closer to the phone.'; buzz(14) } m.raw = []; notes() }
@@ -2582,7 +2584,7 @@ async function openAlbum(on) {
 $('#b-album').onclick = () => openAlbum(true); $('#album header button').onclick = () => openAlbum(false)
 
 // ---- is there a newer version? The page knows its own number and asks the site now and then. At the Start and in the Room it then starts afresh by itself, as soon as nobody is in the middle of something. At the top it only offers a button, because your postcard is there. Never during a climb
-const VERSION = '412c7102'; let newer = '', looked = -1e9
+const VERSION = '1c6028ff'; let newer = '', looked = -1e9
 async function look(gap = 6e5) { if (newer || !location.protocol.startsWith('http') || performance.now() - looked < gap) return; looked = performance.now(); try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{8}$/.test(v) && v !== VERSION && sessionStorage.getItem('climb-tried') !== v) { newer = v; freshen() } } catch {} }
 /** a page is open, or something is half written: a new start would throw it away */
 const amid = () => !!document.querySelector('.page.on,#sheet.on,#door.on') || !!tidyNote($('#ink').value) || !!picked || !!spoken || !!mic || mailing
@@ -2666,6 +2668,7 @@ const two = {
       if (m.why === 'gone' && m.who === this.me && !document.hidden) this.send({ k: 'back' })
       this.stopped = m.why; this.who = m.who; if (m.why === 'pause') { if (!$('#menu').classList.contains('on')) sheet(true, m.who === this.me ? level.name : `${NAME[m.who]} paused`) } else if (m.why === 'gone' && m.who !== this.me && !this.mine) sheet(false); this.show() // a page you opened yourself stays, or you could never leave
     },
+    soon(m) { if (this.on) this.link.soon(m, performance.now()) },
     go(m) { if (!this.on) return; const t = performance.now(); this.link.ms = this.ms; this.link.go(m, t); this.stopped = ''; this.goAt = m.count ? t + m.in : 0; this.mine = false; sheet(false); menu(false); openNotes(false); $('#album').classList.remove('on'); $('#card').classList.remove('on'); this.show() },
     t(m) { if (this.on) this.link.news(m, performance.now()) },
     count(m) { this.goT = m.t },
