@@ -116,7 +116,7 @@ button{border:0;cursor:pointer;min-height:44px}
 #n-list button:not(.vox){display:block;margin:4px 0 -4px -10px;padding:0 10px;background:none;color:#8a3b2c;font-weight:600;font-size:14px;white-space:nowrap}
 @media (max-width:380px){.page h1{font-size:28px;white-space:nowrap}#sheet .half span{font-size:16.5px}#menu header button{padding:0 13px}}@media (max-width:300px){.page h1{font-size:25px}#menu header{flex-wrap:wrap}#menu h1{flex:1 0 100%}#tools button{font-size:12px!important;padding:0 9px!important}.key{align-self:center;background-repeat:no-repeat!important}}
 /* keys are only for whoever has them */
-.keys,#help2 li.keys{display:none}@media (any-pointer:fine){.keys{display:inline}#help2 li.keys{display:grid}}.click{display:none}@media (hover:hover) and (pointer:fine){.click{display:inline}.touch{display:none}}@media not all and (any-pointer:coarse){#card p:not(.done){display:none}}
+.keys,#help2 li.keys{display:none}@media (any-pointer:fine){.keys{display:inline}#help2 li.keys{display:grid}}.duo,[data-duo] .solo{display:none}[data-duo] .duo{display:inline}.click{display:none}@media (hover:hover) and (pointer:fine){.click{display:inline}.touch{display:none}}@media not all and (any-pointer:coarse){#card p:not(.done){display:none}}
 /* quick signals, and the way past a hard spot: both ease in and out at the edges of the glass */
 #calls{position:absolute;left:8px;right:8px;bottom:8px;max-width:420px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px 4px;justify-items:center;z-index:4;touch-action:none}
 #calls .wide,#offer{--kw:var(--ks)}#calls .wide{padding-inline:3px;font-size:14.5px}#offer{font-size:17px}#offer small{font-size:13px}#offer span,#p-skip span{padding:4px 0 0}#offer small,#p-skip small{line-height:1.15}
@@ -214,7 +214,7 @@ button{border:0;cursor:pointer;min-height:44px}
   <header><h1>Where to?</h1><button id="b-album" type="button" hidden>Postcards</button><button id="close" type="button">Back</button></header>
   <form id="form"><input id="word" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your word" placeholder="Any word makes a world"><button>Build</button></form>
   <div id="list"></div>
-  <p id="help"><span class="keys"><b>Fox:</b> A D to move, W jump, S hold, E pull. <b>Otter:</b> arrows, with up to jump, down to hold and full stop to pull. Q counts down. 1 to 4 say something, 5 is a hug. Hold R to give up. </span>A controller plays whoever <span class="touch">touch</span><span class="click">the keyboard</span> doesn’t.<span class="touch"> Alone? Press Hold, then You: the one you leave keeps holding.</span></p>
+  <p id="help"><span class="keys"><span class="solo"><b>Fox:</b> A D to move, W jump, S hold, E pull. <b>Otter:</b> arrows, with up to jump, down to hold and full stop to pull. </span><span class="duo"><b>Keys:</b> A D or the arrows to move, W or up to jump, S or down to hold, E or full stop to pull. </span>Q counts down. 1 to 4 say something, 5 is a hug. Hold R to give up. </span><span class="solo">A controller plays whoever <span class="touch">touch</span><span class="click">the keyboard</span> doesn’t.<span class="touch"> Alone? Press Hold, then You: the one you leave keeps holding.</span></span></p>
   <button class="plain" id="m-report" type="button" hidden>Copy a play report</button>
 </section>
 <script>
