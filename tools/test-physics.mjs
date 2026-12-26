@@ -35,12 +35,18 @@ const maps = ['tide-line', 'the-arch', 'rope-toy'].map(id => { const rows = fs.r
     for (let n = 0; n < 400 && !S.p[0].dead && !S.p[0].on; n++) tick(W, S, [K(n > (h > 12 ? 40 : 22) ? 'r' : ''), K(n > (h > 12 ? 40 : 22) ? 'r' : '')]); const p = S.p[0]; if (p.y <= h * T + 1 && (p.on || p.dead)) { if (h === 12) soft += p.dead ? -999 : 1; else if (p.dead) die++; else live++ } }
   ok(die > 20 && !live && soft > 0, `falling 22 tiles onto the edge of a ledge kills (${die} of ${die + live}), falling 10 does not (${soft} landings)`)
 }
+{ // walk away while your partner hangs stuck under a ledge: the rope holds you back
+  let tries = 0, worst = 0; for (const [, W] of maps) { const clear = (x, y) => [.1, 20, 39.9].every(h => !W.at(x - 7.9, y - h) && !W.at(x + 7.9, y - h))
+    for (let y = 13 * T; y < W.PH - 24; y += T) for (let x = 10; x < W.PW - 10; x += 12) if (clear(x, y) && W.at(x, y + 2)) for (const dx of [-70, -50, -30, -12, 0, 12, 30, 50, 70]) for (const dy of [50, 70, 88]) { if (Math.hypot(dx, dy) > 96 || !clear(x + dx, y + dy)) continue
+      for (const d of ['l', 'r']) { const S = begin(W); put(S, 0, x, y); put(S, 1, x + dx, y + dy, 0); if (gap(W, S) > 97) continue; tries++; for (let n = 0; n < 240 && !S.wet; n++) { tick(W, S, [K(d), K('')]); worst = Math.max(worst, gap(W, S) - FEEL.rope) } } } }
+  ok(tries > 5000 && worst < 15, `walk away while your partner is stuck under a ledge: the rope is at most ${worst.toFixed(1)} px too long (${tries} tries all over the maps)`)
+}
 { // random hands on every map: nothing breaks, and the rope stays about as long as it is
   const R = dice(21); let steps = 0, nan = 0, rock = 0, far = 0, worst = 0
-  for (const [, W] of maps) for (let k = 0; k < 14; k++) { const S = begin(W), f = W.fires[Math.floor(R() * W.fires.length)], q = ['', ''], till = [0, 0]; let towed = 0; if (f) S.p.forEach((p, i) => put(S, i, f[0] + i * 4, f[1]))
+  for (const [, W] of maps) for (let k = 0; k < 14; k++) { const S = begin(W), f = W.fires[Math.floor(R() * W.fires.length)], q = ['', ''], till = [0, 0]; if (f) S.p.forEach((p, i) => put(S, i, f[0] + i * 4, f[1]))
     for (let n = 0; n < 4000 && !S.over && !S.wet; n++) { for (const i of [0, 1]) if (n >= till[i]) { till[i] = n + 3 + Math.floor(R() * R() * 90); q[i] = (R() < .75 ? R() < .5 ? 'r' : 'l' : '') + (R() < .4 ? 'j' : '') + (R() < .45 ? 'h' : '') + (R() < .15 ? 'p' : '') } tick(W, S, [K(q[0]), K(q[1])]); steps++
-      let g = gap(W, S) - (S.lock || FEEL.rope); if (S.p.some(p => p.dug)) towed = 1; else if (g < 4) towed = 0; if (S.over || towed) g = 0; worst = Math.max(worst, g); if (g > 10) far++; for (const p of S.p) { if (!Number.isFinite(p.x + p.y + p.vx + p.vy)) nan++; if (!p.dead && inRock(W, p)) rock++ } } }
-  ok(steps > 20000 && !nan && !rock && worst < 24 && far < steps / 1000, `random buttons for ${steps} steps: always real numbers, never inside rock, rope at most ${worst.toFixed(1)} px too long`) // not counted: one of you walks off while the other is stuck under a ledge. Then it can get longer, see docs/physics.md
+      const g = S.over ? 0 : gap(W, S) - (S.lock || FEEL.rope); worst = Math.max(worst, g); if (g > 10) far++; for (const p of S.p) { if (!Number.isFinite(p.x + p.y + p.vx + p.vy)) nan++; if (!p.dead && inRock(W, p)) rock++ } } }
+  ok(steps > 20000 && !nan && !rock && worst < 24 && far < steps / 1000, `random buttons for ${steps} steps: always real numbers, never inside rock, rope at most ${worst.toFixed(1)} px too long`)
   const [, W] = maps[1], S = begin(W), Q = copy(S); for (let n = 0; n < 900; n++) { const k = [K(n % 90 < 50 ? 'r' : 'h'), K(n % 70 < 30 ? 'rj' : 'p')]; tick(W, S, k); tick(W, Q, k) } ok(JSON.stringify(S) === JSON.stringify(Q), 'a copy goes on exactly like the original')
 }
 console.log(bad ? '\nsomething failed' : '\nall ok'); process.exit(bad ? 1 : 0)

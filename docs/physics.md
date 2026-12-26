@@ -145,7 +145,7 @@ With a body instead of a partner, the timing is tighter. For a level launch you 
   - Pull your partner up, let them grab the wall for a moment, and the rope jumped back to full length: they dropped more than two tiles.
   - A deadly fall didn't kill if it ended by sliding onto the edge of a ledge.
 - After those repairs, 11 million steps of random buttons: never inside rock, and more than 10 pixels of stretch in about 1 step in 7,000.
-- **Known, not fixed yet:** if one of you walks away while the other hangs stuck under a ledge, the rope keeps getting longer. Usually a little, but in the worst corner of our maps up to 6 tiles. One line in `sub()` would stop it (walk no further once the rope is 4 pixels too long). It is tested in a copy, and waits for a yes.
+- One more, fixed after that: if one of you walked away while the other hung stuck under a ledge, the rope kept getting longer, in the worst corner of our maps by 6 tiles. Now you can't walk on once the rope is 4 pixels too long. In 9,912 tries all over the maps, it was never more than 12 pixels too long.
 - Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 14 kills one of you, and the same again kills you both. In The Arch none do, because the sea is below.
 - The same buttons gave the same result, to the last bit, in two different JavaScript engines (V8 and QuickJS), including four runs with a death and a body. It uses only add, subtract, multiply, divide and square root, because browsers can disagree on sine and cosine.
 
