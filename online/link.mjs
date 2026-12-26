@@ -5,6 +5,7 @@ import { openMatch, copyMatch, stepMatch } from './match.mjs'
 
 const MS = 1000 / 60, KEEP = 256
 const BEAT = 24        // say something at least this often, in steps, so the room knows you are there
+const JUMP = 12        // a climber that moves this many pixels at once, because the guess was wrong, is something you can see
 const AHEAD = 22       // never guess further ahead than this. On a slower line your buttons feel a little late instead
 const SPARE = 1.5      // how many steps early your presses should reach the room
 
@@ -12,7 +13,7 @@ export class Link {
   /** send(message) goes to the room */
   constructor(send) {
     this.send = send; this.me = 0; this.M = null; this.live = false; this.ms = 0
-    this.stats = { corrections: 0, worst: 0, late: 0, wrong: 0 }
+    this.stats = { corrections: 0, jumps: 0, worst: 0, late: 0, wrong: 0 } // corrections: every nudge over a pixel. jumps: the ones you can see
   }
   /** a level begins, or you are back in one. rows: null keeps the map you have */
   start(rows, t, M, route) {
@@ -65,7 +66,7 @@ export class Link {
   view(shown, t) {
     const old = this.get(t), next = this.get(t + 1); if (!next) return null
     const V = copyMatch(next); if (!old || old.life !== next.life || shown.life !== next.life) return V
-    const ease = (v, s, o, far) => { const x = s.x - o.x, y = s.y - o.y, d = Math.hypot(x, y); if (d < .01 || d > far) return; if (d > this.stats.worst) this.stats.worst = d; if (d > 1) this.stats.corrections++; v.x += x * .86; v.y += y * .86 }
+    const ease = (v, s, o, far) => { const x = s.x - o.x, y = s.y - o.y, d = Math.hypot(x, y); if (d < .01 || d > far) return; if (d > this.stats.worst) this.stats.worst = d; if (d > 1) this.stats.corrections++; if (d > JUMP) this.stats.jumps++; v.x += x * .86; v.y += y * .86 }
     V.S.p.forEach((p, i) => ease(p, shown.S.p[i], old.S.p[i], 120)); V.S.knots.forEach((k, i) => ease(k, shown.S.knots[i], old.S.knots[i], 60))
     return V
   }

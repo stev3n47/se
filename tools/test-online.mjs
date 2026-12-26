@@ -2,7 +2,7 @@
 //   node tools/test-online.mjs
 // The test pair's own climb is pressed on two phones that each see the game through their own delay.
 import fs from 'node:fs'
-import { Room, goodLevel } from '../online/room.mjs'
+import { Room, goodLevel, BOOK, PICS, PAGE } from '../online/room.mjs'
 import { Link } from '../online/link.mjs'
 import { toBits, openMatch, stepMatch, isCode, CODE, ahead, skip, STUCK, LONG, AGAIN, copyMatch, progress, survey, uncork, tidyNote, NOTE } from '../online/match.mjs'
 import { Pair, buttons } from '../levels/lib/climber.mjs'
@@ -22,18 +22,21 @@ class World_ {
     this.phones = [0, 1].map(i => ({ i, up: false, hidden: false, link: null, press: () => 0, seen: [], last: 0, at: 0, V: null, tk: 0, jump: 0, rows: null, n: 0, id: 'phone' + i }))
     this.room = this.make()
   }
-  make() { return new Room({ now: this.now, send: (i, m) => this.post(this.seatOf[i], m), save: d => { this.store = JSON.parse(JSON.stringify(d)) }, put: (n, b) => { this.pics[n] = b }, drop: n => { delete this.pics[n] }, ring: (token, sub, m) => this.rang.push([token, sub, m]) }, this.store) }
+  make() { return new Room({ now: this.now, send: (i, m) => this.post(this.seatOf[i], m), save: (d, more) => { this.store = JSON.parse(JSON.stringify({ ...this.store, ...d, ...more })); if (more) this.fat++ }, put: (n, b) => { this.pics[n] = b }, drop: n => { delete this.pics[n] }, ring: (token, sub, m, done) => { this.rang.push([token, sub, m]); done?.(this.reach) } }, this.store) }
+  fat = 0; reach = true
   pics = {}
   rang = [] // the photos, and the alerts that went out
   seatOf = []
   wire(p, dir) { const q = this.delay + this.rnd() * this.jitter + (this.rnd() < this.stall ? 180 : 0), k = dir + p.i; this.line ??= {}; return this.line[k] = Math.max(this.line[k] ?? 0, this.now + q) } // in order, like the real thing
   post(p, m) { if (!p?.up) return; const s = JSON.stringify(m); this.told++; this.bytes += s.length; this.posts.push([this.wire(p, 'd'), p, p.life, () => this.phone(p, JSON.parse(s))]) }
-  say(p, m) { if (!p.up) return; const s = JSON.stringify(m); this.sent++; this.posts.push([this.wire(p, 'u'), p, p.life, () => this.room.hear(p.seat, JSON.parse(s), this.now)]) }
+  say(p, m) { if (!p.up || typeof p.seat !== 'number') return; const s = JSON.stringify(m); this.sent++; this.posts.push([this.wire(p, 'u'), p, p.life, () => this.room.hear(p.seat, JSON.parse(s), this.now)]) }
   join(i, make = false) {
-    const p = this.phones[i]; p.up = true; p.life = (p.life ?? 0) + 1; p.link ??= new Link(m => this.say(p, m)); p.seat = this.room.seat(p.id, make, this.now)
-    if (typeof p.seat === 'number') { this.seatOf[p.seat] = p; this.room.join(p.seat, p.id, this.now) } return p.seat
+    const p = this.phones[i]; p.up = true; p.life = (p.life ?? 0) + 1; p.link ??= new Link(m => this.say(p, m)); p.seat = this.room.seat(p.id, make, this.now); if (p.seat === 'full' && p.was >= 0 && this.room.knock(p.was, p.id, this.now)) { this.seatOf[2] = p; return p.seat = 'door' }
+    if (typeof p.seat === 'number') { this.seatOf[p.seat] = p; this.room.join(p.seat, p.id, this.now, p.tz) } return p.seat
   }
-  drop(i, quietly) { const p = this.phones[i]; p.up = false; p.life++; if (!quietly) this.room.leave(p.seat, this.now) }
+  drop(i, quietly) { const p = this.phones[i]; p.up = false; p.life++; if (!quietly && typeof p.seat === 'number') this.room.leave(p.seat, this.now) }
+  /** one more phone */
+  extra(id, more = {}) { const p = { i: this.phones.length, id, up: false, hidden: false, link: null, press: () => 0, seen: [], tk: 0, V: null, jump: 0, ...more }; this.phones.push(p); return p }
   phone(p, m) {
     const L = p.link; p.seen.push(m.k); p[m.k] = m
     if (m.k === 'room') { L.me = m.me; L.ms = this.delay * 2; if (m.M && m.climbing) { L.start(m.level.rows, m.t, m.M, m.level.set.route); p.tk = m.t; p.V = L.get(m.t); this.say(p, { k: 'ready', n: m.n }) } }
@@ -105,7 +108,7 @@ console.log('stopping and carrying on')
   w.join(0); w.run(400); w.say(a, { k: 'go' }); w.run(1500); ok(pos() === S && M().fire === fire && M().lit[fire] === 1, 'you both start where you stopped, with the campfire still lit'); w.run(4000); ok(!w.room.stopped, 'after a 3, 2, 1')
   for (const p of w.phones) p.press = () => 0; w.run(1200); w.say(b, { k: 'give' }); w.run(400); const F = M().W.fires[fire]; ok(M().why === 'quit' && M().S.p.every(p => Math.abs(p.x - F[0]) < 20 && Math.abs(p.y - F[1]) < 2) && w.phones.every(p => p.V.life === M().life), 'giving up puts both back at the campfire, on both phones')
   w.say(a, { k: 'count' }); w.run(200); ok(a.count.t === b.count.t, 'the countdown says Go on the same step for both')
-  w.drop(1); w.run(61000); ok(typeof w.room.seat('new phone', false, w.now) === 'number', 'after a minute away, a new phone can take the empty place')
+  w.drop(1); w.run(61000); ok(typeof w.room.seat('new phone', false, w.now) === 'number', 'a place that holds no memories goes to a new phone after a minute away')
 }
 { // a fall that kills, seen from both phones
   const w = new World_({ delay: 45, jitter: 30, seed: 5 }); w.join(0, true); w.join(1); w.run(300); w.say(w.phones[0], { k: 'open', level: LV['rope-toy'] }); w.run(1500); const S = w.room.M.S
@@ -146,10 +149,10 @@ console.log('bottles, notes and finished climbs')
   a.press = b.press; w.run(6000, () => heard(a) > 1 && heard(b) > 1); ok(a.note.text === 'From the other one' && b.note.by === 1, 'no more notes from Fox: the next bottle gives Otter’s own, so Fox reads it too'); a.press = b.press = () => 0; w.run(500); const got = M().got.join(); w.say(a, { k: 'give' }); w.run(700); ok(M().got.join() === got && heard(a) === 2, 'back at the start, an open bottle stays open')
   // the room's computer restarts
   w.say(b, { k: 'write', text: 'For next time' }); w.run(600); w.drop(0); w.drop(1); w.run(500); w.now += 5 * 86400e3; w.room = w.make(); w.join(0); w.join(1); w.run(400); ok(M().got.join() === got && b.box.mine[0].text === 'For next time' && a.box.book.length === 2 && a.seats.notes.join() === '0,1', 'days later the open bottles, the notes and the old letters are all still there')
-  // a stranger takes both places
-  w.drop(0); w.drop(1); w.run(500); w.now += 120e3; const [x, y] = [{ i: 7, id: 'stranger one' }, { i: 8, id: 'stranger two' }].map(q => Object.assign(q, { up: false, hidden: false, link: null, press: () => 0, seen: [], tk: 0, V: null, jump: 0 })); w.phones.push(x, y); w.join(2); w.join(3); w.run(500)
-  ok(typeof x.seat === 'number' && typeof y.seat === 'number' && !x.box.book.length && !y.box.book.length && !x.box.tops.length && x.seats.notes.join() === '0,0', 'someone new in both places sees none of your notes, not even how many there are'); w.say(x, { k: 'open', level: near }); w.run(1500); x.press = y.press = () => right; w.run(8000, () => heard(x) > 1 && heard(y) > 1); ok(heard(x) > 1 && x.note.text === undefined && x.note.dud >= 0 && x.note.dud === y.note.dud, 'their bottles only hold a line of the game’s own, the same on both phones')
-  const all = w.room.notes.length; for (let i = 0; i < 40; i++) { w.say(x, { k: 'write', text: 'n' + i }); w.run(450) } ok(w.room.notes.length === all + 12 && JSON.stringify(w.store).length < 1e5, `twelve notes can wait, not more. The whole room is ${(JSON.stringify(w.store).length / 1000).toFixed(0)} kB`)
+  // a stranger comes by
+  w.drop(0); w.drop(1); w.run(500); w.now += 120e3; const x = w.extra('stranger one'), no = w.join(x.i); w.now += 30 * 86400e3; ok(no === 'full' && w.join(x.i) === 'full' && !x.room && !x.box, 'someone new can’t take a place that holds your notes, not even a month later')
+  { const z = new World_({ delay: 45, jitter: 30, seed: 14 }), [p, q] = z.phones; z.join(0, true); z.join(1); z.run(300); z.say(p, { k: 'open', level: near }); z.run(1500); p.press = q.press = () => right; z.run(8000, () => heard(p) > 1 && heard(q) > 1); ok(heard(p) > 1 && p.note.text === undefined && p.note.dud >= 0 && p.note.dud === q.note.dud, 'without notes the bottles only hold a line of the game’s own, the same on both phones') }
+  w.join(1); w.run(400); for (let i = 0; i < 40; i++) { w.say(b, { k: 'write', text: 'n' + i }); w.run(450) } ok(w.room.notes.length === 12 && JSON.stringify(w.store).length < 1e5, `twelve notes can wait, not more. The whole room is ${(JSON.stringify(w.store).length / 1000).toFixed(0)} kB`)
 }
 console.log('photos and alerts')
 {
@@ -167,7 +170,29 @@ console.log('photos and alerts')
   w.drop(1); w.run(500); w.say(a, { k: 'write', text: 'two' }); w.run(500); ok(some() === 1 && w.rang[0][0] === you && w.rang[0][1].endpoint === sub.endpoint && !JSON.stringify(w.rang[0][2]).includes('two') && w.rang[0][2].from === 0, 'Otter is away: one alert, and it doesn’t say what you wrote'); w.say(a, { k: 'write', text: 'three' }); w.run(500); ok(some() === 1, 'a second note rings nobody: once is enough'); w.now += 7 * 3600e3; w.drop(0); w.join(0); w.run(500); w.say(a, { k: 'write', text: 'four' }); w.run(500); ok(some() === 2, 'hours later it may ring again')
   w.join(1); w.run(400); w.drop(1); w.run(400); R().write(0, '', jpg(), w.now); w.run(400); ok(some() === 3 && w.rang[2][2].photo, 'and after Otter has been back, a new photo rings at once'); w.room = w.make(); w.join(0); w.join(1); w.run(400); ok(b.box.bell === true && Object.keys(w.pics).length === 1, 'all of that is still there after the room’s computer starts again')
   w.say(b, { k: 'bell' }); w.run(300); w.drop(1); w.run(400); w.say(a, { k: 'write', text: 'five' }); w.run(500); ok(some() === 3 && b.box.bell === false, 'off is off'); R().bells[you] = { sub, told: 0 }; R().unbell(you, w.now); ok(!R().bells[you], 'a phone that doesn’t want them any more is forgotten')
-  w.join(1); w.run(300); w.say(b, { k: 'bell', sub }); w.run(300); w.drop(0); w.drop(1); w.run(500); w.now += 120e3; const x = Object.assign({ i: 7, id: 'stranger three' }, { up: false, hidden: false, link: null, press: () => 0, seen: [], tk: 0, V: null, jump: 0 }), y = { ...x, i: 8, id: 'stranger four', seen: [] }; w.phones.push(x, y); w.join(2); w.join(3); w.run(500); ok(!R().bells[you] && [x, y].every(p => !p.box.book.length && !p.box.mine.length) && Object.keys(w.pics).every(k => !R().mayLook('stranger three', +k)), 'someone new gets no alerts of yours and sees no photo of yours')
+  w.join(1); w.run(300); w.say(b, { k: 'bell', sub }); w.run(300); w.drop(0); w.drop(1); w.run(500); w.now += 120e3; ok(w.join(w.extra('stranger three').i) === 'full' && R().bells[you] && Object.keys(w.pics).every(k => !R().mayLook('stranger three', +k)), 'someone new gets no alerts of yours and sees no photo of yours')
+}
+console.log('a new phone, calling, and years of notes')
+{
+  const L = LV['tide-line'], j = L.rows.findIndex(r => r.includes('A')), near = { ...L, rows: L.rows.map((r, i) => i === j ? r.slice(0, 11) + 'M..M' + r.slice(15) : r) }, right = toBits({ x: 1 }), jpg = () => { const b = new Uint8Array(500); b.set([255, 216, 255, 224]); return b }, sub = { endpoint: 'https://push.example/1', keys: {} }
+  const w = new World_({ delay: 45, jitter: 30, seed: 41 }), [a, b] = w.phones, R = () => w.room, seen = (p, k) => p.seen.filter(q => q === k).length; a.tz = -480; b.tz = -300; w.join(0, true); w.run(300); ok(a.room.tz === -480, 'alone, today is today where you are'); w.join(1); w.run(400); ok(a.seats.tz === -480 && b.room.tz === -480, 'two time zones: both phones go by the later clock, so they show the same climb'); a.tz = 60; w.drop(0); w.join(0); w.run(300); ok(b.seats.tz === -300, 'also when one of you travels'); w.join(1); w.run(300)
+  R().write(1, 'old photo', jpg(), w.now); w.run(500); w.say(a, { k: 'open', level: near }); w.run(1500); b.press = a.press = () => right; w.run(8000, () => R().book.length); b.press = a.press = () => 0; w.run(400); const pic = R().book[0].n; R().write(1, 'still waiting', jpg(), w.now); w.run(500); R().write(0, 'for Otter', null, w.now); w.run(500); R().tops.push({ id: 'x', name: 'x', falls: 0, saves: 0, got: 0, of: 0, at: 1, who: R().seats.map(s => s.token) }); R().fat = true; w.say(b, { k: 'bell', sub }); w.run(300)
+  // Otter's phone falls into the sea
+  w.drop(1); w.run(400); const c = w.extra('Otter’s new phone'), d = w.extra('nobody we know'); ok(w.join(c.i) === 'full' && !c.room, 'a new phone doesn’t just get in'); c.was = 0; ok(w.join(c.i) === 'full', 'it can’t say it is the one who is there right now'); c.was = 1; const at = w.join(c.i); w.run(300)
+  ok(at === 'door' && a.seats.door[0] === 1 && !c.box && !JSON.stringify(c.seen).includes('room') && !R().mayLook(c.id, pic), 'it says it is Otter: Fox is asked, and until then it sees nothing'); w.say(a, { k: 'door', n: a.seats.door[1] + 1, yes: true }); w.run(300); ok(R().door && R().whose(c.id) === -1, 'an answer to an older question doesn’t count')
+  w.say(a, { k: 'door', n: a.seats.door[1], yes: false }); w.run(300); ok(c.no.why === 'shut' && a.seats.door === null && R().whose(c.id) === -1 && w.join(d.i) === 'full', 'Fox says no: it stays outside')
+  // it asks again, goes away, and the room's computer restarts before Fox looks
+  w.join(c.i); w.run(200); w.drop(c.i); w.drop(0); w.run(200); w.now += 3 * 3600e3; w.room = w.make(); w.join(0); w.run(300); ok(a.room.door?.[0] === 1, 'the question waits until Fox is back, even hours later'); w.say(a, { k: 'door', n: a.room.door[1], yes: true }); w.run(300); ok(R().seats[1].token === c.id && !R().bells[b.id] && a.seats.door === null, 'Fox says yes: the place belongs to the new phone')
+  const seat = w.join(c.i); w.run(400); ok(seat === 1 && c.box.book.length === 1 && c.box.book[0].me && c.box.mine.length === 1 && c.box.mine[0].text === 'still waiting' && c.box.tops.length === 1 && R().mayLook(c.id, pic) && c.seats.notes.join() === '1,1', 'Otter is Otter again, with every note, photo and postcard'); ok(w.join(1) === 'full' && !R().mayLook(b.id, pic), 'and the old phone is out')
+  b.was = 1; w.run(100); ok(w.join(1) === 'full', 'nobody can knock for someone who is there'); w.drop(c.i); w.run(200); w.join(1); w.run(200); ok(R().door, 'but they can when that player is away'); w.join(c.i); w.run(300); ok(!R().door && b.no.why === 'full', 'and it is off when the real one comes back')
+  // calling
+  w.rang.length = 0; w.say(c, { k: 'bell', sub }); w.run(300); ok(a.seats.rings.join() === 'false,true', 'Fox’s phone knows that Otter can be called'); w.say(a, { k: 'call' }); w.run(300); ok(!w.rang.length, 'no call while Otter is here'); w.drop(c.i); w.run(300); w.say(a, { k: 'call' }); w.say(a, { k: 'call' }); w.run(300); ok(w.rang.length === 1 && w.rang[0][0] === c.id && w.rang[0][2].what === 'call' && w.rang[0][2].from === 0 && a.called.ok === true, 'one call, and Fox hears that it went out'); w.reach = false; w.run(46000); w.say(a, { k: 'call' }); w.run(300); ok(w.rang.length === 2 && a.called.ok === false, 'later once more. If it doesn’t get through, Fox hears that too'); w.join(c.i); w.run(300); w.drop(c.i); w.run(300); w.say(a, { k: 'call' }); w.run(300); ok(w.rang.length === 3, 'Otter was back for a moment: then Fox can call again right away')
+  w.reach = true; w.join(c.i); w.run(200); w.say(a, { k: 'bell', sub: { ...sub, endpoint: 'https://push.example/2' } }); w.run(200); w.drop(0); w.drop(c.i); w.rang.length = 0; w.now += 3600e3; for (let i = 0; i < 5; i++) { d.id = 'try ' + i; d.was = 1; w.join(d.i); w.run(100) } ok(w.rang.length === 1 && w.rang[0][0] === a.id && w.rang[0][2].what === 'door' && Object.keys(w.rang[0][2]).join() === 'from,what', 'somebody at the door rings Fox’s phone, but not again and again')
+  // years of notes
+  w.join(0); w.join(c.i); w.run(300); const who = R().seats.map(s => s.token), fill = (n, pic) => { for (let i = 0; i < n; i++) R().book.push({ n: ++R().count, by: who[i & 1], who, text: 'x'.repeat(120), at: w.now + i, name: 'Tide Line', ...(pic ? { pic: 1 } : {}) }) }; fill(PICS - R().photos(), true); ok(!R().write(0, 'one more', jpg(), w.now + 1000), `a room holds ${PICS} photos. Then it says so, and no old one has to go`); fill(BOOK - R().book.length); const pics = R().book.filter(q => q.pic).length; w.now += 2000
+  w.say(a, { k: 'open', level: near }); w.run(1500); w.fat = 0; c.press = a.press = () => right; w.run(9000, () => R().notes.length < 1); w.run(300); ok(R().book.length === BOOK && R().book.filter(q => q.pic).length >= pics, 'when the book is full, the oldest note without a photo makes room'); const fat = w.fat; c.press = a.press = () => 0; w.run(25000); ok(w.fat === fat && fat > 0, 'the big book is only saved when something in it changed'); ok(JSON.stringify(w.store).length < 12e5, `a full room is ${(JSON.stringify(w.store).length / 1e6).toFixed(2)} MB, in two parts`)
+  ok(a.box.book.length === PAGE && a.box.all === BOOK && JSON.stringify(a.box).length < 2e4, `a phone hears the newest ${PAGE}, ${(JSON.stringify(a.box).length / 1000).toFixed(0)} kB`); const got = new Set(a.box.book.map(q => q.n)); let pages = 0; while (got.size < BOOK && pages < 99) { w.say(a, { k: 'older', have: got.size }); w.run(250); for (const q of a.older.book) got.add(q.n); pages++ } ok(got.size === BOOK && pages === Math.ceil(BOOK / PAGE) - 1, 'and can leaf back to the very first'); for (const have of [-5, 'x', null, 1e9]) w.say(a, { k: 'older', have }); w.run(300); ok(a.older.book.length === 0, 'nonsense turns no pages')
+  const saved = JSON.parse(JSON.stringify(w.store)); delete saved.door; delete saved.tz; const R0 = new Room({ now: w.now, send() {}, save() {} }, saved); R0.join(0, a.id, w.now); ok(R0.about().door === null && R0.about().tz === null && R0.book.length === BOOK, 'a room from before all this still opens')
 }
 { // the envelope and the pass, checked with somebody else's tools: Node's own crypto, the other way round
   const c = await import('node:crypto'), { makeKeys, sign, seal, goodSub, to64, from64 } = await import('../online/push.mjs'), phone_ = c.createECDH('prime256v1'); phone_.generateKeys(); const auth = c.randomBytes(16), sub = { endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: phone_.getPublicKey('base64url'), auth: auth.toString('base64url') } }

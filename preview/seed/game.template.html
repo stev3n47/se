@@ -34,8 +34,8 @@ button{border:0;cursor:pointer;min-height:44px}
 #tools #level{margin-right:auto;overflow:hidden;text-overflow:ellipsis}
 #tools button[aria-pressed=true]{background:var(--hot);color:var(--hotink)}
 #quit{background:linear-gradient(90deg,#e2525a calc(var(--u,0)*100%),#0b1822c9 0)!important;touch-action:none}
-#say{position:absolute;left:16px;right:16px;top:calc(64px + var(--low,0px));margin:0;text-align:center;font:800 26px/1.1 Gabarito,system-ui,sans-serif;text-shadow:0 2px 0 #0009,0 0 18px #000a;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:2}
-#say.on{opacity:1;transform:none}
+#say{text-wrap:balance;position:absolute;left:16px;right:16px;top:calc(64px + var(--low,0px));margin:0;text-align:center;font:800 26px/1.1 Gabarito,system-ui,sans-serif;text-shadow:0 2px 0 #0009,0 0 18px #000a;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:2}
+#say.on{opacity:1;transform:none}[data-screen=room] #say{top:max(50%,266px)}
 #count{position:absolute;inset:0;display:grid;place-items:center;font:800 120px/1 Gabarito,system-ui,sans-serif;text-shadow:0 5px 0 #0009;pointer-events:none;z-index:2}
 #count.go{color:var(--hot)}
 #wait{position:absolute;inset:0;display:grid;place-items:center;background:#0c1a26;font-weight:600;margin:0;z-index:5}
@@ -110,6 +110,7 @@ button{border:0;cursor:pointer;min-height:44px}
 #n-list .letter[data-pic]{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-content:center;min-height:134px}#n-list .letter .pic{grid-row:1/4;margin:0;padding:0;transform:rotate(-2deg)}#n-list [data-pic] p{align-self:end}#n-list [data-pic] p:empty{display:none}#n-list [data-pic] small{align-self:start}#n-list [data-pic]>button:last-child:not(.pic){justify-self:start}
 #note canvas{margin:8px auto 6px;transform:rotate(-1.5deg)}#note canvas[hidden]{display:none}#c-burn{grid-column:1/-1;background:none;color:#ff9a8a;font-weight:600;padding:0 16px}#c-burn[hidden]{display:none}#card p{white-space:pre-line;max-width:420px}
 #notes h2{font:800 21px/1 Gabarito,system-ui,sans-serif;margin:24px 0 10px}#n-list .letter{padding:15px 18px 14px;margin-bottom:8px}#n-list p{margin:0;font:600 17px/1.3 Gabarito,system-ui,sans-serif;overflow-wrap:anywhere}#n-list small{font-size:13px;color:#7a5a6a}
+#n-more{margin:6px 0 0!important;padding:0 16px!important;background:var(--mid)!important;border-radius:14px;color:var(--ink)!important}
 #n-list button{display:block;margin:4px 0 -4px -10px;padding:0 10px;background:none;color:#8a3b2c;font-weight:600;font-size:15px}
 @media (max-width:380px){.page h1{font-size:28px;white-space:nowrap}#sheet .half span{font-size:16.5px}#menu header button{padding:0 13px}}
 /* keys are only for whoever has them */
@@ -126,20 +127,23 @@ button{border:0;cursor:pointer;min-height:44px}
 #room b,#held b{display:block;font:800 25px/1.1 Gabarito,system-ui,sans-serif;text-shadow:0 2px 0 #0009,0 0 18px #000a;text-wrap:balance}
 #room small,#held small{display:block;max-width:310px;margin:6px auto 0;font-size:15px;font-weight:600;line-height:1.35;text-shadow:0 1px 2px #000c,0 0 12px #000a;text-wrap:balance;white-space:pre-line}
 #held{position:absolute;inset:0;display:grid;align-content:center;padding:0 24px;margin:0;text-align:center;background:#0c1a2699;opacity:0;visibility:hidden;transition:opacity 0s,visibility 0s;z-index:2;pointer-events:none}
+#h-call{pointer-events:auto;width:min(250px,100%);margin:16px auto 0;text-align:center}#h-call small{display:block;max-width:none;margin:0;font-size:14px;line-height:1.25;white-space:normal;text-shadow:none}#h-call[hidden]{display:none}
 #held.on{opacity:1;visibility:visible;transition-duration:.25s}
 #you[data-line]{display:flex;align-items:center;justify-content:center;gap:4px;padding:0;cursor:default}
 #you[data-line]::before{content:'';flex:none;width:15px;height:14px;--on:#7df0c0;--off:#ffffff30;background:linear-gradient(var(--one,var(--on)) 0 0) 0 100%/4px 6px,linear-gradient(var(--two,var(--on)) 0 0) 5px 100%/4px 10px,linear-gradient(var(--two,var(--on)) 0 0) 10px 100%/4px 14px;background-repeat:no-repeat}
 #you[data-line=slow]::before{--one:var(--hot);--two:var(--off)}#you[data-line=away]::before{--one:var(--off);--two:var(--off)}
 /* Pause slides up from the bottom, in the same wooden frame as the box */
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;max-width:520px;margin:0 auto;padding:8px 8px 0;border-radius:16px 16px 0 0;background:linear-gradient(180deg,#fff3,#0000 14px),repeating-linear-gradient(91deg,#0000 0 23px,#0001 23px 25px,#fff1 25px 26px),var(--wood,#6d7ea6);box-shadow:inset 0 0 0 1px #0005,0 -10px 40px #000a;transform:translateY(105%);visibility:hidden;transition:transform .42s cubic-bezier(.22,1,.36,1),visibility 0s .42s;transition-timing-function:var(--spring),linear}
-#sheet:focus{outline:0}
-#sheet.on{transform:none;visibility:visible;transition-delay:0s}
-#sheet>div{border-radius:10px 10px 0 0;background:var(--deep);box-shadow:0 0 0 3px var(--wooddark,#3d4a72);padding:14px 14px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;justify-items:center}
-#sheet header{grid-column:1/3;justify-self:stretch;display:flex;align-items:center;gap:10px;margin-bottom:6px}
-#sheet h2{flex:1;margin:0;font:800 26px/1.1 Gabarito,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet,#door{position:fixed;left:0;right:0;bottom:0;z-index:7;max-width:520px;margin:0 auto;padding:8px 8px 0;border-radius:16px 16px 0 0;background:linear-gradient(180deg,#fff3,#0000 14px),repeating-linear-gradient(91deg,#0000 0 23px,#0001 23px 25px,#fff1 25px 26px),var(--wood,#6d7ea6);box-shadow:inset 0 0 0 1px #0005,0 -10px 40px #000a;transform:translateY(105%);visibility:hidden;transition:transform .42s cubic-bezier(.22,1,.36,1),visibility 0s .42s;transition-timing-function:var(--spring),linear}
+#sheet:focus,#door:focus{outline:0}
+#sheet.on,#door.on{transform:none;visibility:visible;transition-delay:0s}
+#sheet>div,#door>div{max-height:calc(100dvh - 20px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;border-radius:10px 10px 0 0;background:var(--deep);box-shadow:0 0 0 3px var(--wooddark,#3d4a72);padding:14px 14px calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;justify-items:center}
+/* on a small phone the sheet scrolls, and its title and the Help button stay where they are */
+#sheet header{grid-column:1/3;justify-self:stretch;display:flex;align-items:center;gap:10px;position:sticky;top:-14px;z-index:1;background:var(--deep);margin:-14px -14px 0;padding:14px 14px 6px}
+#door{z-index:12}#door h2,#door p{grid-column:1/3;justify-self:stretch}#door p{margin:4px 0 12px;color:var(--soft);font-size:16px}#door .wide span{font-size:18px}
+#sheet h2,#door h2{flex:1;margin:0;font:800 26px/1.1 Gabarito,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #p-help,#p-notes{background:var(--mid);border-radius:22px;padding:0 16px;font-weight:600;font-size:14px}
 #p-go,#p-fire,#p-skip,#help2{grid-column:1/3}#p-skip[hidden]{display:none}
-#help2{margin:0 0 8px;font-size:15px;color:var(--soft)}#help2[hidden]{display:none}
+#help2{margin:0 0 8px;font-size:15px;color:var(--soft)}#help2[hidden],.plain[hidden]{display:none}.plain{background:var(--mid);border-radius:14px;padding:0 16px;font-weight:600;font-size:15px;color:var(--ink)}#p-report{grid-column:1/3;justify-self:start;margin:0 0 12px}
 #code{display:block;width:100%;height:76px;border:0;border-radius:14px;background:var(--mid);text-align:center;text-indent:.3em;letter-spacing:.3em;text-transform:uppercase;font:800 40px/1 Gabarito,system-ui,sans-serif;letter-spacing:.3em;user-select:text;-webkit-user-select:text}
 #code::placeholder{color:#ffffff2e}
 #type p{color:var(--soft);margin:12px auto}
@@ -150,7 +154,7 @@ button{border:0;cursor:pointer;min-height:44px}
 <main id="stage"><div id="glass">
   <canvas id="view" role="img" aria-label="The game: a fox and an otter on one rope"></canvas>
   <div id="tools"><button id="level" type="button"><i aria-hidden="true"></i><span>Pause</span></button><button id="fresh" type="button" hidden>Update the game</button><button id="sound" type="button" aria-pressed="false">Sound</button><button id="quit" type="button">Hold to give up</button></div>
-  <div id="room" role="status"><h1>Room</h1><b></b><small></small></div><p id="held" role="status"><b></b><small></small></p><p id="say" role="status"></p><p id="tip" role="status"></p><div id="note" class="letter" role="status"><small></small><canvas hidden></canvas><span></span><b></b><i></i></div><div id="count" aria-hidden="true"></div><button class="wide" id="offer" type="button" data-skin="left" inert><span>Skip ahead<small>to the next campfire</small></span></button>
+  <div id="room" role="status"><h1>Room</h1><b></b><small></small></div><div id="held" role="status"><b></b><small></small><button class="wide" id="h-call" type="button" data-skin="hold" hidden><span>Call</span></button></div><p id="say" role="status"></p><p id="tip" role="status"></p><div id="note" class="letter" role="status"><small></small><canvas hidden></canvas><span></span><b></b><i></i></div><div id="count" aria-hidden="true"></div><button class="wide" id="offer" type="button" data-skin="left" inert><span>Skip ahead<small>to the next campfire</small></span></button>
   <div id="calls" role="group" aria-label="Say something quickly" inert><button class="wide" type="button" data-skin="pull"><span>I’ll anchor</span></button><button class="wide" type="button" data-skin="hold"><span>You anchor</span></button><button class="wide" type="button" data-skin="left"><span>Sorry</span></button><button class="wide" type="button" data-skin="left"><span>Cheer</span></button></div>
   <p id="wait">Setting up the box</p>
 </div></main>
@@ -167,11 +171,16 @@ button{border:0;cursor:pointer;min-height:44px}
 <section id="sheet" tabindex="-1" role="dialog" aria-label="Pause" inert><div>
   <header><h2></h2><button id="p-notes" type="button">Notes</button><button id="p-help" type="button" aria-label="How to play">Help</button></header>
   <p id="help2" hidden><b>Hold</b> anchors you on the ground and grabs rings, nets, ropes and walls. <b>Pull</b> takes in the rope to bring your partner up. Swing them, then let go together to launch: press Jump while holding. A long fall kills, and whoever is left drags the body. The other becomes a <b>ghost</b>: fly around, and tap the picture to point. The <b>speech button</b> says a quick word over your head. Reach a <b>bottle</b> and a note comes out: write each other some under Notes, with a photo if you like. The rope on the right shows how far you are, with a knot for every campfire. Stuck on one stretch for a while? Then you can skip it.</p>
+  <button class="plain" id="p-report" type="button" hidden>Copy a play report</button>
   <button class="wide" id="p-go" type="button" data-skin="hold"><span>Carry on</span></button>
   <button class="switch" id="p-tap" type="button" role="switch" aria-checked="false"><span>Tap to keep holding<small>One tap holds, the next lets go</small></span><i></i></button>
   <button class="wide" id="p-fire" type="button" data-skin="pull"><span>Back to the campfire</span></button>
   <button class="wide" id="p-skip" type="button" data-skin="left" hidden><span>Skip ahead</span></button>
   <button class="wide half" id="p-other" type="button" data-skin="left"><span>Another climb</span></button><button class="wide half" id="p-leave" type="button" data-skin="left"><span>Leave</span></button>
+</div></section>
+<section id="door" tabindex="-1" role="alertdialog" aria-label="A new phone" inert><div>
+  <h2></h2><p></p>
+  <button class="wide" id="o-yes" type="button" data-skin="pull"><span>Yes</span></button><button class="wide" id="o-no" type="button" data-skin="left"><span>No</span></button>
 </div></section>
 <section id="type" class="page" aria-label="Type a code">
   <header><h1>Their code</h1><button type="button">Back</button></header>
@@ -197,6 +206,7 @@ button{border:0;cursor:pointer;min-height:44px}
   <form id="form"><input id="word" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your word" placeholder="Any word makes a world"><button>Build</button></form>
   <div id="list"></div>
   <p id="help"><span class="keys"><b>Fox:</b> A D to move, W jump, S hold, E pull. <b>Otter:</b> arrows, with up to jump, down to hold and full stop to pull. Q counts down. 1 to 4 say something. Hold R to give up. </span>A controller plays whoever touch doesn’t. Alone? Press Hold, then You: the one you leave keeps holding.</p>
+  <button class="plain" id="m-report" type="button" hidden>Copy a play report</button>
 </section>
 <script>
 {

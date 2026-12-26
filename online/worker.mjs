@@ -1,26 +1,27 @@
 // The part that runs on Cloudflare: one Durable Object for each room, with the two phones connected to it.
 // The game page itself is a plain file next to it (see wrangler.jsonc). All the rules are in room.mjs.
 import { DurableObject } from 'cloudflare:workers'
-import { Room as Game } from './room.mjs'
+import { Room as Game, PICS } from './room.mjs'
 import { isCode } from './match.mjs'
 import { goodSub, makeKeys, sign, seal } from './push.mjs'
 
-const DAY = 86400e3, KEEP = 60 * DAY, LONG = 400 * DAY // a room nobody has opened for this long is deleted. A room with notes in it stays much longer
+const DAY = 86400e3, KEEP = 60 * DAY, LONG = 400 * DAY // a room nobody has opened for this long is deleted. A room with notes or finished climbs in it stays much longer
 
 const no = (t, status) => new Response(t, { status })
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
-    this.home = this.code = ''; this.socks = [null, null]; this.loop = 0; this.alarmAt = 0; this.stay = KEEP
+    this.home = this.code = ''; this.socks = [null, null, null] /* the third one is the door */; this.loop = 0; this.alarmAt = 0; this.stay = KEEP; this.much = 0
     ctx.blockConcurrencyWhile(async () => {
-      const saved = await ctx.storage.get('room')
-      this.game = new Game({ now: Date.now(), send: (i, m) => { try { this.socks[i]?.send(JSON.stringify(m)) } catch {} }, save: d => this.save(d), put: (n, b) => ctx.storage.put(`pic:${n}`, b), drop: n => ctx.storage.delete(`pic:${n}`), ring: (token, sub, m) => ctx.waitUntil(this.ring(token, sub, m).catch(() => {})) }, saved)
+      const saved = await ctx.storage.get('room'), more = await ctx.storage.get('kept'); if (saved) Object.assign(saved, more); this.much = (saved?.book?.length ?? 0) + (saved?.tops?.length ?? 0)
+      this.game = new Game({ now: Date.now(), send: (i, m) => { const ws = this.socks[i]; try { ws?.send(JSON.stringify(m)); if (m.k === 'no') { this.socks[i] = null; ws?.close(1000, m.why) } } catch {} } /* a no ends the line */, save: (d, more) => this.save(d, more), put: (n, b) => ctx.storage.put(`pic:${n}`, b), drop: n => ctx.storage.delete(`pic:${n}`), ring: (token, sub, m, done) => ctx.waitUntil(this.ring(token, sub, m).catch(() => false).then(ok => done?.(ok))) }, saved)
     })
   }
-  save(d) {
-    this.ctx.storage.put('room', d)
-    const stay = d.notes.length + d.book.length ? LONG : KEEP
+  /** more: the opened notes and the finished climbs, only when they changed */
+  save(d, more) {
+    this.ctx.storage.put('room', d); if (more) { this.ctx.storage.put('kept', more); this.much = more.book.length + more.tops.length }
+    const stay = d.notes.length + this.much ? LONG : KEEP
     if (Date.now() > this.alarmAt || stay !== this.stay) { this.alarmAt = Date.now() + DAY; this.stay = stay; this.ctx.storage.setAlarm(Date.now() + stay) }
   }
   async alarm() { if (this.socks.some(Boolean)) { this.alarmAt = 0; return this.ctx.storage.setAlarm(Date.now() + this.stay) } await this.ctx.storage.deleteAll() }
@@ -30,10 +31,11 @@ export class Room extends DurableObject {
   async publicKey() { return (await this.keys()).pub }
   /** the signed pass for a push service. The same one is used for half a day: they don't like a new one every time */
   async pass(audience, contact) { const at = `pass:${audience}`, old = await this.ctx.storage.get(at), now = Date.now() / 1000 | 0; if (old && old.till > now + 600 && old.contact === contact) return old.pass; const till = now + 12 * 3600, pass = await sign(await this.keys(), audience, contact, till); await this.ctx.storage.put(at, { pass, till, contact }); return pass }
-  async ring(token, sub, { from, photo }) { // who, which room and whether it is a photo. Never what the note says
-    const Authorization = await this.env.ROOMS.get(this.env.ROOMS.idFromName('alerts')).pass(new URL(sub.endpoint).origin, this.home), body = await seal(sub, JSON.stringify({ from: from ? 'Otter' : 'Fox', photo, room: this.code }))
-    const r = await fetch(sub.endpoint, { method: 'POST', headers: { Authorization, TTL: '172800', Urgency: 'normal', Topic: 'note', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream' }, body, redirect: 'manual' })
+  async ring(token, sub, { from, what, photo }) { // who, which room, and whether it is a note, a photo, a call or a new phone. Never what a note says
+    const Authorization = await this.env.ROOMS.get(this.env.ROOMS.idFromName('alerts')).pass(new URL(sub.endpoint).origin, this.home), body = await seal(sub, JSON.stringify({ from: from ? 'Otter' : 'Fox', what, photo, room: this.code })), call = what === 'call' // a call that comes a quarter of an hour late is no use
+    const r = await fetch(sub.endpoint, { method: 'POST', headers: { Authorization, TTL: call ? '900' : '172800', Urgency: call ? 'high' : 'normal', Topic: what, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream' }, body, redirect: 'manual' })
     if (r.status === 404 || r.status === 410) this.game.unbell(token, Date.now()) // that phone doesn't want them any more
+    return r.ok
   }
 
   /** a note with a photo comes in, or a photo goes out. Not over the line you climb on: a photo would hold up your buttons */
@@ -42,23 +44,28 @@ export class Room extends DurableObject {
     if (n && req.method === 'GET') { const b = this.game.mayLook(token, n) && await this.ctx.storage.get(`pic:${n}`); return b ? new Response(b, { headers: { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } }) : no('No such photo', 404) }
     const i = this.game.whose(token); if (i < 0 || req.method !== 'POST' || !url.pathname.endsWith('/note')) return no('Nothing here', 404)
     if (!(+(req.headers.get('Content-Length') ?? 0) < 4e5)) return no('Too big', 413)
-    const f = await req.formData().catch(() => null), pic = f?.get('pic'); return this.game.write(i, f?.get('text') ?? '', pic?.arrayBuffer ? new Uint8Array(await pic.arrayBuffer()) : null, Date.now()) ? no('ok', 200) : no('It doesn’t fit', 400)
+    const f = await req.formData().catch(() => null), pic = f?.get('pic'); if (pic && this.game.photos() >= PICS) return no('Full', 409); return this.game.write(i, f?.get('text') ?? '', pic?.arrayBuffer ? new Uint8Array(await pic.arrayBuffer()) : null, Date.now()) ? no('ok', 200) : no('It doesn’t fit', 400)
   }
 
   async fetch(req) {
     const url = new URL(req.url); this.home = url.origin; this.code = url.pathname.split('/')[2]; if (req.headers.get('Upgrade') !== 'websocket') return this.mail(req, url)
     const [theirs, ws] = Object.values(new WebSocketPair()); ws.accept(); let me = -1
-    const bye = () => { if (me >= 0 && this.socks[me] === ws) { this.socks[me] = null; this.game.leave(me, Date.now()); this.pace() } me = -1 }
+    const bye = () => { if (me >= 0 && this.socks[me] === ws) { this.socks[me] = null; this.game.leave(me, Date.now()); this.pace() } me = -1; if (this.socks[2] === ws) this.socks[2] = null }
     ws.addEventListener('message', e => {
       if (typeof e.data !== 'string' || e.data.length > 4e5) return
       let m; try { m = JSON.parse(e.data) } catch { return } if (!m) return
       const now = Date.now(); if (m.k === 'bell' && m.sub && !(m.sub = goodSub(m.sub, this.env.PUSH_TEST))) return
-      if (me >= 0) this.game.hear(me, m, now)
+      if (me >= 0) { if (this.socks[me] === ws) this.game.hear(me, m, now) } // a line that somebody else took over has nothing to say any more
+      else if (this.socks[2] === ws) { if (m.k === 'ping') ws.send(JSON.stringify({ k: 'pong', x: m.x, ms: 0 })) }
       else if (m.k === 'hi' && typeof m.who === 'string' && m.who.length > 15 && m.who.length < 80) {
         const i = this.game.seat(m.who, !!m.make, now)
-        if (typeof i === 'string') { ws.send(JSON.stringify({ k: 'no', why: i })); return ws.close(1000, i) }
+        if (typeof i === 'string') {
+          const door = this.game.door, was = m.was === 0 || m.was === 1 ? m.was : door?.token === m.who ? door.i : -1 // it says who it was, or it said so earlier
+          if (i === 'full' && was >= 0 && this.game.knock(was, m.who, now)) { const old = this.socks[2]; this.socks[2] = ws; if (old) try { old.close(1000, 'door') } catch {} return ws.send(JSON.stringify({ k: 'door', i: was })) }
+          ws.send(JSON.stringify({ k: 'no', why: i, lost: this.game.lost(now) })); return ws.close(1000, i)
+        }
         const old = this.socks[i]; if (old) { this.socks[i] = null; try { old.send(JSON.stringify({ k: 'no', why: 'moved' })); old.close(1000, 'moved') } catch {} }
-        me = i; this.socks[i] = ws; this.game.join(i, m.who, now)
+        me = i; this.socks[i] = ws; this.game.join(i, m.who, now, m.tz)
       }
       this.pace()
     })

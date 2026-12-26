@@ -62,11 +62,14 @@ Put the game online with the steps in [`online/README.md`](online/README.md), th
 - **Quick signals:** the speech button says "I'll anchor", "You anchor", "Sorry" or a cheer over your climber's head. Holding down **3, 2, 1** opens the same choices, for when your other thumb is on Hold.
 - **Their faces show what the rope does to them.** They strain when they anchor your weight, puff their cheeks when they pull, sweat when their grip runs out, and grin on a fast swing.
 - **Tap to keep holding** is a switch under Pause, for tired thumbs. One tap on Hold keeps holding, the next tap or a jump lets go. The climb itself doesn't change.
-- **Today's climb** is one made-up level for each date, the same on every phone.
+- **Today's climb** is one made-up level for each date, the same on every phone. In a room you share one clock, so it is also the same when you live in different time zones.
 - **A dead climber goes on as a ghost.** It flies, points at a spot and uses the quick signals, but it can't touch or change anything. Tap or drag on the picture, or use the same buttons. Try it before you keep it.
 - **Wooden signs teach the moves** the first time you need one: Hold, Pull, swing, jump together, grab, and how a ghost points. Once you've done it, that sign never comes back on that phone.
 - **The summit makes a postcard** with the level's name, the falls, the rescues and the date, to send or save. It's made on the phone and never sent to the room. The phone keeps a list of finished climbs: each gets a stamp in the menu, and its postcard can be opened again.
-- **Bottles hold notes for each other, and photos if you play on two phones.** Write one on the Room screen or under Pause, Notes. There you can also ask for an alert on your phone when the other one leaves something. The next bottle either of you reaches opens it on both phones. If nobody left one, the bottle has a line of the game's own. Notes live in your room, or on the phone if you play on one screen. They are never in this repo.
+- **Bottles hold notes for each other, and photos if you play on two phones.** Write one on the Room screen or under Pause, Notes. There you can also ask for an alert on your phone when the other one leaves something or calls you. The next bottle either of you reaches opens it on both phones. If nobody left one, the bottle has a line of the game's own. Notes live in your room, or on the phone if you play on one screen. They are never in this repo.
+- **Waiting alone?** "Call Otter" on the Room screen rings the other phone, if its player asked for alerts.
+- **A new phone keeps your memories.** Open the room on it and say who you were. Once your partner says yes on their phone, your notes, photos and postcards are back.
+- **A play report** under Pause, Help: one tap copies how the last climbs went (pictures a second, the line, falls). No names, no notes. Paste it to whoever works on the game.
 - **A small rope at the side** shows how far you've climbed, with a knot for every campfire and both your heads.
 - **The phone remembers the sound setting** and starts the sound again after a call. An iPhone on silent plays nothing, so the game says so when you turn the sound on.
 - **A phone with an old page says so.** When there is a newer version, the Start and Room screens show **Update the game**. It never asks in the middle of a climb.
