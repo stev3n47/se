@@ -14,7 +14,7 @@
 <style>
 :root{color-scheme:dark;--deep:#14304a;--mid:#1f4a6b;--ink:#f4faf6;--soft:#b9d3dc;--hot:#ffc95e;--hotink:#2a1a10;--k:1.4;--kw:1.4}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overscroll-behavior:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button,input{font:inherit;color:inherit}
 button{border:0;cursor:pointer;min-height:44px}
@@ -96,7 +96,7 @@ button{border:0;cursor:pointer;min-height:44px}
 @media(orientation:landscape) and (max-height:520px){#card{padding-block:12px}#card.on{grid-template-columns:auto 250px;justify-content:center;gap:6px 30px}#card img{grid-row:1/3;max-height:calc(100dvh - 40px)}#card p{align-self:end}#card div{align-self:start;grid-template-columns:1fr}}
 /* a finished climb gets a stamp in the list, and its postcard is kept */
 .wide.done{position:relative}.wide.done span{padding-right:calc(50px*var(--kw))}.wide.done::after{content:'';position:absolute;right:calc(9px*var(--kw));top:0;width:calc(48px*var(--kw));height:calc(42px*var(--kw));background:var(--stamp) 0 0/100% 100%;image-rendering:pixelated;transform:translateY(calc(1px*var(--kw))) rotate(4deg)}.wide.done.down::after{transform:translateY(calc(7px*var(--kw))) rotate(4deg)}
-#a-list{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}#a-list button{padding:0;background:none;aspect-ratio:4/5}#a-list img{display:block;width:100%;aspect-ratio:4/5;background:#fbf3df1c;border-radius:2px;box-shadow:0 6px 16px #0008}#a-list button:nth-child(4n+1),#a-list button:nth-child(4n){transform:rotate(-1.2deg)}#a-list button:nth-child(4n+2),#a-list button:nth-child(4n+3){transform:rotate(1deg)}
+#a-how{margin:0 0 14px;color:var(--soft)}#a-how:empty{display:none}#a-list{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}#a-list button{padding:0;background:none;aspect-ratio:4/5}#a-list img{display:block;width:100%;aspect-ratio:4/5;background:#fbf3df1c;border-radius:2px;box-shadow:0 6px 16px #0008}#a-list button:nth-child(4n+1),#a-list button:nth-child(4n){transform:rotate(-1.2deg)}#a-list button:nth-child(4n+2),#a-list button:nth-child(4n+3){transform:rotate(1deg)}
 /* a letter out of a bottle. game.js draws the paper */
 .letter{background:none no-repeat 0 0;image-rendering:pixelated;color:#3b2a3a}
 #note{position:absolute;left:0;right:0;top:60px;width:fit-content;min-width:210px;max-width:min(calc(100% - 64px),330px);margin:0 auto;padding:16px 20px 15px;text-align:center;z-index:3;cursor:pointer;visibility:hidden;clip-path:inset(0 -8px 100%);transition:clip-path .16s ease-in,visibility 0s .16s}
@@ -131,6 +131,7 @@ button{border:0;cursor:pointer;min-height:44px}
 #room b,#held b{display:block;font:800 25px/1.1 Gabarito,system-ui,sans-serif;text-shadow:0 2px 0 #0009,0 0 18px #000a;text-wrap:balance}
 #room small,#held small{display:block;max-width:310px;margin:6px auto 0;font-size:15px;font-weight:600;line-height:1.35;text-shadow:0 1px 1px #000d,0 0 4px #000a,0 0 12px #000c;text-wrap:balance;white-space:pre-line}
 @media (max-width:365px){#room b{font-size:21px}#room small{font-size:14px;margin-top:3px}}
+[data-screen=summit] #room[data-pale]{color:#2a1b2c}[data-screen=summit] #room[data-pale] :is(b,small){text-shadow:0 1px 0 #fffb,0 0 6px #fff9,0 0 14px #fff8}
 #held{position:absolute;inset:0;display:grid;align-content:center;padding:0 24px;margin:0;text-align:center;background:#0c1a2699;opacity:0;visibility:hidden;transition:opacity 0s,visibility 0s;z-index:2;pointer-events:none}
 #h-call{pointer-events:auto;width:min(250px,100%);margin:16px auto 0;text-align:center}#h-call small{display:block;max-width:none;margin:0;font-size:14px;line-height:1.25;white-space:normal;text-shadow:none}#h-call[hidden]{display:none}
 #held.on{opacity:1;visibility:visible;transition-duration:.25s}
@@ -204,6 +205,7 @@ button{border:0;cursor:pointer;min-height:44px}
 </section>
 <section id="album" class="page" aria-label="Your postcards">
   <header><h1>Postcards</h1><button type="button">Back</button></header>
+  <p id="a-how"></p>
   <div id="a-list"></div>
 </section>
 <section id="menu" class="page" aria-label="Levels">

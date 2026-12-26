@@ -7,11 +7,11 @@ const HAUL = { // the picture, the words, where it stands (in tiles, from the le
   town: [['lands/town/paper_lantern', 'a paper lantern', .2, 0, LINE], ['lands/town/bell', 'a bell', .74, 0, LINE], ['lands/town/flower_pot', 'a flower pot', 21.4, 5, '', -26], ['lands/town/washing', 'some washing', .47, 0, LINE]],
   glass: [['lands/glass/hanging_pot', 'a hanging plant', 20.8, 10, HANG], ['lands/glass/watering_can', 'a watering can', 9.6, 5, '', -29], ['lands/glass/tall_flower', 'a tall flower', 19.7, 4, '', -1], ['lands/glass/mushroom', 'a mushroom', 12.4, 4], ['lands/glass/fern', 'a fern', 11.9, 4, '', -1]]
 }, THINGS = Object.values(HAUL).flat(), LIGHTS = 33, BEHIND = /fern|tall|helm/, MOORED = { 'props/buoy': 40, 'lands/wreck/anchor': 54 } // these hang on the rock from a rope, this far above their foot
-const landIs = new Map()
-/** the land a finished climb was in. Only its number was kept, and a world can always be grown again from its word */
-function landOf(id = '') {
+const landIs = new Map(), landOf = id => placeOf(id).land
+/** the land a finished climb was in, and its light. Only its number was kept, and a world can always be grown again from its word */
+function placeOf(id = '') {
   if (landIs.has(id)) return landIs.get(id); const map = MAPS.find(m => m.id === id), day = id.match(/^day\/([\d-]{10})$/)?.[1], k = id.lastIndexOf('/'); let l
-  try { l = map ? map.set.land : day ? daily(day).land : k > 0 ? makeWorld(id.slice(0, k)).levels.find(p => String(p.n) === id.slice(k + 1))?.land : '' } catch {} l = HAUL[l] ? l : 'sea'; landIs.set(id, l); return l
+  try { const p = map ? { land: map.set.land, light: map.set.look } : day ? daily(day) : k > 0 && makeWorld(id.slice(0, k)).levels.find(p => String(p.n) === id.slice(k + 1)); if (p) l = { land: p.land, look: p.light } } catch {} l = { land: HAUL[l?.land] ? l.land : 'sea', look: LIGHT[l?.look] ? l.look : 'day' }; landIs.set(id, l); return l
 }
 /** what each finished climb brought back, oldest first */
 function haul(list) { const had = {}; let light = 0; return list.slice().sort((a, b) => a.at - b.at).map(top => { const land = landOf(top.id), n = had[land] = (had[land] ?? 0) + 1, what = HAUL[land][n - 1]; return what ? { what, top } : { light: ++light, top } }) }
