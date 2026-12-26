@@ -15,7 +15,7 @@ export class Room extends DurableObject {
     this.home = this.code = ''; this.socks = [null, null, null] /* the third one is the door */; this.loop = 0; this.alarmAt = 0; this.stay = KEEP; this.much = 0
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get('room'), more = await ctx.storage.get('kept'); if (saved) Object.assign(saved, more); this.much = (saved?.book?.length ?? 0) + (saved?.tops?.length ?? 0)
-      this.game = new Game({ now: Date.now(), send: (i, m) => { const ws = this.socks[i]; try { ws?.send(JSON.stringify(m)); if (m.k === 'no') { this.socks[i] = null; ws?.close(1000, m.why) } } catch {} } /* a no ends the line */, save: (d, more) => this.save(d, more), put: (n, b) => ctx.storage.put(`pic:${n}`, b), drop: n => ctx.storage.delete(`pic:${n}`), ring: (token, sub, m, done) => ctx.waitUntil(this.ring(token, sub, m).catch(() => false).then(ok => done?.(ok))) }, saved)
+      this.game = new Game({ now: Date.now(), send: (i, m) => { const ws = this.socks[i]; try { ws?.send(JSON.stringify(m)); if (m.k === 'no') { this.socks[i] = null; ws?.close(1000, m.why) } } catch {} } /* a no ends the line */, save: (d, more) => this.save(d, more), put: (n, b, what) => ctx.storage.put(`${what}:${n}`, b), drop: (n, what) => ctx.storage.delete(`${what}:${n}`), ring: (token, sub, m, done) => ctx.waitUntil(this.ring(token, sub, m).catch(() => false).then(ok => done?.(ok))) }, saved)
     })
   }
   /** more: the opened notes and the finished climbs, only when they changed */
@@ -38,13 +38,13 @@ export class Room extends DurableObject {
     return r.ok
   }
 
-  /** a note with a photo comes in, or a photo goes out. Not over the line you climb on: a photo would hold up your buttons */
+  /** a note with a photo or a voice comes in, or one of those goes out. Not over the line you climb on: a photo would hold up your buttons */
   async mail(req, url) {
-    const token = req.headers.get('X-Climber') ?? '', n = +(url.pathname.match(/\/pic\/(\d{1,9})$/)?.[1] ?? 0)
-    if (n && req.method === 'GET') { const b = this.game.mayLook(token, n) && await this.ctx.storage.get(`pic:${n}`); return b ? new Response(b, { headers: { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } }) : no('No such photo', 404) }
+    const token = req.headers.get('X-Climber') ?? '', [, what, no_] = url.pathname.match(/\/(pic|vox)\/(\d{1,9})$/) ?? [], n = +(no_ ?? 0)
+    if (n && req.method === 'GET') { const b = this.game.mayLook(token, n, what) && await this.ctx.storage.get(`${what}:${n}`); return b ? new Response(b, { headers: { 'Content-Type': what === 'pic' ? 'image/jpeg' : 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } }) : no('Not here', 404) }
     const i = this.game.whose(token); if (i < 0 || req.method !== 'POST' || !url.pathname.endsWith('/note')) return no('Nothing here', 404)
-    if (!(+(req.headers.get('Content-Length') ?? 0) < 4e5)) return no('Too big', 413)
-    const f = await req.formData().catch(() => null), pic = f?.get('pic'); if (pic && this.game.photos() >= PICS) return no('Full', 409); return this.game.write(i, f?.get('text') ?? '', pic?.arrayBuffer ? new Uint8Array(await pic.arrayBuffer()) : null, Date.now()) ? no('ok', 200) : no('It doesn’t fit', 400)
+    if (!(+(req.headers.get('Content-Length') ?? 0) < 5.2e5)) return no('Too big', 413)
+    const f = await req.formData().catch(() => null), file = async k => { const v = f?.get(k); return v?.arrayBuffer ? new Uint8Array(await v.arrayBuffer()) : null }, pic = await file('pic'), vox = await file('vox'); if ((pic || vox) && this.game.photos() + !!pic + !!vox > PICS) return no('Full', 409); return this.game.write(i, f?.get('text') ?? '', pic, Date.now(), vox) ? no('ok', 200) : no('It doesn’t fit', 400)
   }
 
   async fetch(req) {
@@ -96,7 +96,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url); if (url.pathname === '/') return page(req, env, url.origin).catch(() => env.ASSETS.fetch(req)) // whatever happens, you get the game
     if (url.pathname === '/alerts') return new Response(await env.ROOMS.get(env.ROOMS.idFromName('alerts')).publicKey(), { headers: { 'Cache-Control': 'no-store' } }) // the public half of the key
-    const [, code = '', more] = url.pathname.match(/^\/room\/(\w+)(\/note|\/pic\/\d+)?$/) ?? [], from = req.headers.get('Origin')
+    const [, code = '', more] = url.pathname.match(/^\/room\/(\w+)(\/note|\/(?:pic|vox)\/\d+)?$/) ?? [], from = req.headers.get('Origin')
     if (!isCode(code) || !more && req.headers.get('Upgrade') !== 'websocket') return no('Nothing here', 404)
     if (from && URL.parse(from)?.host !== url.host) return no('Open the game from its own address', 403)
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req)

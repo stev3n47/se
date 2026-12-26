@@ -1,6 +1,7 @@
 // The online room: the referee. It runs both climbers and the rope, and each phone only sends button presses.
 // Nothing in here knows about Cloudflare, so tools/test-online.mjs can run it with a fake bad connection.
 import { openMatch, stepMatch, goBack, skip, ahead, opened, tidyNote, END, STUCK } from './match.mjs'
+import { peek } from './voice.mjs'
 
 const MS = 1000 / 60
 export const SILENT = 1000                   // a phone that says nothing for this long stops the game for both
@@ -9,10 +10,11 @@ const COUNT = 3200, SOON = 900               // how long that count lasts, and t
 const FULL = 30, SAVE = 600                  // steps between sending the whole state, and between saving it
 const MEET = 15000                           // both away this long: next time you meet in the room first, and carry on from there
 const WAITING = 12, TOPS = 200                // how many of your notes can wait in a bottle, and how many finished climbs are kept
-export const BOOK = 1000, PICS = 900, PAGE = 40 // opened notes that are kept, photos in the whole room, and how many opened notes a phone hears at a time. PICS is less than BOOK, so there is always an old note without a photo to drop: a photo only goes when somebody deletes it
+export const BOOK = 1000, PICS = 900, PAGE = 40 // opened notes that are kept, photos and voices in the whole room, and how many opened notes a phone hears at a time. PICS is less than BOOK, so there is always an old note with only words to drop: a photo or a voice only goes when somebody deletes it
 const PIC = 320000                           // a photo is no bigger than this, in bytes. The phone makes it small first
 const DEAF = 25000, AGAIN = 6 * 3600e3        // a phone that said nothing for this long isn't looking. After one alert, stay quiet until its player has been back, or for this long
 const GONE = 60000                           // a seat that holds no memories can be taken by someone new once its player has been away this long
+const PART = { pic: 'pic', vox: 'voice' }     // what a note has with it, by the name it is stored under
 const HUG = 8000                             // this long your partner has to say yes to a hug
 const CALL = 45000, RING = 10 * 60e3         // the shortest time between two calls, and between two alerts about a new phone
 
@@ -101,30 +103,30 @@ export class Room {
   /** what this phone may know: its own notes that still wait, and what was opened or finished while it was here. Never a waiting note of the other one, only how many there are */
   tellBox(i) {
     const me = this.seats[i].token; if (!this.seats[i].here) return; const book = this.read(me)
-    this.send(i, { k: 'box', mine: this.notes.filter(q => q.by === me).map(({ n, text, pic }) => ({ n, text, pic })), book: book.slice(-PAGE), all: book.length, bell: !!this.bells[me], tops: this.tops.filter(t => t.who.includes(me)).map(({ who, ...t }) => t) })
+    this.send(i, { k: 'box', mine: this.notes.filter(q => q.by === me).map(({ n, text, pic, voice }) => ({ n, text, pic, voice })), book: book.slice(-PAGE), all: book.length, bell: !!this.bells[me], tops: this.tops.filter(t => t.who.includes(me)).map(({ who, ...t }) => t) })
   }
   /** the opened notes this phone may read again, oldest first */
-  read(me) { return this.book.filter(q => q.who.includes(me)).map(({ n, by, text, at, name, pic }) => ({ n, me: by === me, text, at, name, pic })) }
-  photos() { return this.notes.filter(q => q.pic).length + this.book.filter(q => q.pic).length }
+  read(me) { return this.book.filter(q => q.who.includes(me)).map(({ n, by, text, at, name, pic, voice }) => ({ n, me: by === me, text, at, name, pic, voice })) }
+  photos() { return [...this.notes, ...this.book].reduce((n, q) => n + !!q.pic + !!q.voice, 0) }
   /** a bottle opened. The finder gets a note from the other one if there is any, or else one of their own. Both of you read it. One of the two it was meant for has to be here */
   uncorked(k, now) {
     const who = this.seats.map(s => s.token), f = this.M.got[k] - 1, near = this.notes.filter(q => who.includes(q.by) || who.includes(q.to)), q = near.find(q => q.by === who[1 - f]) ?? near.find(q => q.to === who[f]) ?? near[0]
-    if (q) { this.notes = this.notes.filter(o => o !== q); this.book.push({ n: q.n, by: q.by, who, text: q.text, at: now, name: this.level.name, pic: q.pic }); this.fat = true; while (this.book.length > BOOK) this.book.splice(Math.max(0, this.book.findIndex(q => !q.pic)), 1) }
-    this.all({ k: 'note', b: k, f, ...(q ? { text: q.text, by: who.indexOf(q.by), ...(q.pic ? { pic: q.n } : {}) } : { dud: this.T + k }) }); if (q) { this.tellBox(0); this.tellBox(1); this.tellSeats() } this.keep(now)
+    if (q) { this.notes = this.notes.filter(o => o !== q); this.book.push({ n: q.n, by: q.by, who, text: q.text, at: now, name: this.level.name, pic: q.pic, voice: q.voice }); this.fat = true; while (this.book.length > BOOK) this.book.splice(Math.max(0, this.book.findIndex(q => !q.pic && !q.voice)), 1) }
+    this.all({ k: 'note', b: k, f, ...(q ? { text: q.text, by: who.indexOf(q.by), ...(q.pic ? { pic: q.n } : {}), ...(q.voice ? { voice: { n: q.n, ...q.voice } } : {}) } : { dud: this.T + k }) }); if (q) { this.tellBox(0); this.tellBox(1); this.tellSeats() } this.keep(now)
   }
-  /** put a note in a bottle, with a photo or without. Says no when there is nothing in it, or when it can't be one */
-  write(i, raw, pic, now) {
-    const s = this.seats[i], o = this.seats[1 - i], text = tidyNote(raw), jpeg = pic && pic.length > 99 && pic.length <= PIC && pic[0] === 255 && pic[1] === 216 && pic[2] === 255
-    if (!text && !pic || pic && (!jpeg || this.photos() >= PICS) || now - s.wrote < 400 || this.notes.filter(q => q.by === s.token).length >= WAITING) return false
-    s.wrote = now; const n = ++this.count; if (pic) this.put(n, pic); this.notes.push({ n, by: s.token, to: o.token, text, ...(pic ? { pic: 1 } : {}) })
-    const b = this.bells[o.token]; if (b && o.token && (!o.here || now - o.heard > DEAF) && (!b.told || now - b.told > AGAIN)) { b.told = now; this.ring(o.token, b.sub, { from: i, what: 'note', photo: !!pic }) }
+  /** put a note in a bottle, with a photo or a voice or without. Says no when there is nothing in it, or when it can't be one */
+  write(i, raw, pic, now, vox) {
+    const s = this.seats[i], o = this.seats[1 - i], text = tidyNote(raw), jpeg = pic && pic.length > 99 && pic.length <= PIC && pic[0] === 255 && pic[1] === 216 && pic[2] === 255, voice = peek(vox)
+    if (!text && !pic && !vox || pic && !jpeg || vox && !voice || (pic || vox) && this.photos() + !!pic + !!vox > PICS || now - s.wrote < 400 || this.notes.filter(q => q.by === s.token).length >= WAITING) return false
+    s.wrote = now; const n = ++this.count; if (pic) this.put(n, pic, 'pic'); if (vox) this.put(n, vox, 'vox'); this.notes.push({ n, by: s.token, to: o.token, text, ...(pic ? { pic: 1 } : {}), ...(voice ? { voice } : {}) })
+    const b = this.bells[o.token]; if (b && o.token && (!o.here || now - o.heard > DEAF) && (!b.told || now - b.told > AGAIN)) { b.told = now; this.ring(o.token, b.sub, { from: i, what: 'note', photo: !!pic, voice: !!vox }) }
     this.tellBox(i); this.tellSeats(); this.keep(now); return true
   }
   unbell(token, now) { delete this.bells[token]; this.tellBox(0); this.tellBox(1); this.tellSeats(); this.keep(now) }
   /** whose phone is this? -1: nobody's here */
   whose(token) { return token ? this.seats.findIndex(s => s.token === token) : -1 }
-  /** may this phone see the photo of note n? Your own, always. Your partner's, once a bottle with it was opened while you were here */
-  mayLook(token, n) { return !!token && (this.notes.some(q => q.n === n && q.pic && q.by === token) || this.book.some(q => q.n === n && q.pic && q.who.includes(token))) }
+  /** may this phone have the photo of note n, or the voice? Your own, always. Your partner's, once a bottle with it was opened while you were here */
+  mayLook(token, n, what = 'pic') { const k = PART[what]; return !!token && (this.notes.some(q => q.n === n && q[k] && q.by === token) || this.book.some(q => q.n === n && q[k] && q.who.includes(token))) }
 
   // ---- what a phone can say
   hear(i, m, now) {
@@ -138,8 +140,8 @@ export class Room {
       if ((at || home) && this.on(now) && this.M.S.p[i].dead && now - s[m.k] > (m.k === 'fly' ? 60 : 250)) { s[m.k] = now; this.send(1 - i, home ? { k: 'fly' } : { k: m.k, x: Math.round(m.x), y: Math.round(m.y) }) } return
     }
     if (m.k === 'write') return void this.write(i, m.text, null, now)
-    if (m.k === 'tear') { const q = this.notes.find(q => q.n === m.n && q.by === s.token); if (q?.pic) this.drop(q.n); this.notes = this.notes.filter(q => q.n !== m.n || q.by !== s.token); this.tellBox(i); this.tellSeats(); return this.keep(now) }
-    if (m.k === 'burn') { const q = this.book.find(q => q.n === m.n && q.pic && q.by === s.token); if (!q) return; this.drop(q.n); delete q.pic; if (!q.text) this.book = this.book.filter(o => o !== q); this.fat = true; this.all({ k: 'burnt', n: q.n }); this.tellBox(0); this.tellBox(1); return this.keep(now) } // you want your photo back: it goes, for both of you
+    if (m.k === 'tear') { const q = this.notes.find(q => q.n === m.n && q.by === s.token); if (q?.pic) this.drop(q.n, 'pic'); if (q?.voice) this.drop(q.n, 'vox'); this.notes = this.notes.filter(q => q.n !== m.n || q.by !== s.token); this.tellBox(i); this.tellSeats(); return this.keep(now) }
+    if (m.k === 'burn') { const what = m.what === 'vox' ? 'vox' : 'pic', k = PART[what], q = this.book.find(q => q.n === m.n && q[k] && q.by === s.token); if (!q) return; this.drop(q.n, what); delete q[k]; if (!q.text && !q.pic && !q.voice) this.book = this.book.filter(o => o !== q); this.fat = true; this.all({ k: 'burnt', n: q.n, what }); this.tellBox(0); this.tellBox(1); return this.keep(now) } // you want your photo or your voice back: it goes, for both of you
     if (m.k === 'older') { const all = this.read(s.token), end = Math.max(0, all.length - Math.max(0, m.have | 0)); return this.send(i, { k: 'older', book: all.slice(Math.max(0, end - PAGE), end), all: all.length }) }
     if (m.k === 'call') return this.call(i, now)
     if (m.k === 'door') return this.answer(i, m, now)
