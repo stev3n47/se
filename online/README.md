@@ -22,15 +22,18 @@ With a terminal instead: run `npx wrangler deploy` in the main folder of the rep
 |---|---|
 | `match.mjs` | One step of the whole game: the physics, campfires, water, both dying, the end, and the count of falls and rescues. The bottles too. The room and both phones run this same function |
 | `room.mjs` | The referee. Seats, pausing, and the clock. Knows nothing about Cloudflare |
+| `push.mjs` | Seals and signs an alert for a phone, the way browsers want it |
 | `link.mjs` | The phone's side: guesses ahead, and corrects itself when the room answers |
 | `worker.mjs` | Connects the room to Cloudflare: one Durable Object per room. It also hands out the page, and fills in the site's own address for the picture under a shared link |
-| `site` | That picture, the icons and the home screen settings. `node tools/share-pictures.mjs` makes the pictures from the game's art. `version.txt` is written by `build.py`, and tells an open page that there is a newer one |
+| `site` | That picture, the icons and the home screen settings. `node tools/share-pictures.mjs` makes the pictures from the game's art. `version.txt` is written by `build.py`, and tells an open page that there is a newer one. `sw.js` shows the alerts, and does nothing else |
 
 - **Your own buttons work at once.** Your phone runs the same step a little ahead of the room and assumes your partner keeps pressing what they pressed last. When the room answers, it starts again from there. Small mistakes glide away instead of jumping.
 - **Presses carry the step they belong to,** and your phone runs just far enough ahead for them to arrive in time. On a very slow line your buttons start to feel late instead.
 - **Gone for a second stops the game for both.** A phone that locks says so right away. If you were gone longer than a moment, you both get a 3, 2, 1 to press Hold again.
 - **The room remembers.** Your level, the last campfire and the exact spot stay in the room when both phones close. A room nobody opens for 60 days is deleted, or after 400 days if it holds notes.
 - **Notes in bottles** are kept in the room, not in this repo. At most 12 can wait, and the last 60 you opened can be read again. Your partner's phone hears how many are waiting, but not what they say until a bottle is open. They belong to your two phones: someone new in the room never sees them. They aren't encrypted, so whoever owns the Cloudflare account could read them.
+- **Photos in bottles** go in and out on a separate line, so they never hold up your buttons. The phone makes a photo small first (at most 300 kB) and leaves out what hides in it, like where it was taken. Your partner's phone can only fetch it after the bottle was opened. Take it back or delete it, and the room's copy is gone. Like notes, photos aren't encrypted in the room.
+- **Alerts** tell a phone that a note or photo is waiting, when its player isn't in the room. They say who and which room, not what the note says. One alert, then quiet until that player has been back or six hours have passed. The key that signs them is made by the site itself the first time, and stays in Cloudflare's storage: there is nothing to set up. On an iPhone they only work from the home screen icon, on iOS 16.4 or newer.
 - **Which bottles are open** is part of the climb, so both phones and the room work it out in the same step.
 - **Quick signals** go straight to the other phone, at most four a second. They never touch the climb.
 - **The ghost is only drawn.** A dead climber's phone sends where its ghost is, at most nine times a second and only while it moves. The room passes that on and never looks at it, so it can't change the climb.
@@ -40,7 +43,8 @@ With a terminal instead: run `npx wrangler deploy` in the main folder of the rep
 ## Test it
 
 ```
+node tools/test-physics.mjs           # the physics
 node tools/test-online.mjs            # the room and two pretend phones, over good and bad connections
-npx wrangler dev --port 8787          # the real room, on your own computer
+npx wrangler dev --port 8787 --var PUSH_TEST:127.0.0.1:8799     # the real room, on your own computer. The last part lets the alerts be tested
 node tools/play-online.mjs            # plays it in two phone-sized browsers. Needs Playwright
 ```

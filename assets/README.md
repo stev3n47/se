@@ -16,7 +16,7 @@ Each climber and prop is a small 3D model. Cut it into flat layers one pixel thi
 
 ## Climbers
 
-`otter`, `cat`, `fox`, `bunny`: 291 frames each. Load PNG and JSON with `this.load.atlas`.
+`otter`, `cat`, `fox`, `bunny`: 417 frames each. Load PNG and JSON with `this.load.atlas`.
 
 - Cell 92 x 96. Feet at (46, 76), which is also the frame pivot.
 - Frame names: `run_R_0`, `run_L_0`. Left and right are drawn separately so the light stays put. Don't flip them.
@@ -28,15 +28,17 @@ Each climber and prop is a small 3D model. Cut it into flat layers one pixel thi
 |---|---|
 | idle, run, turn | Moving. `turn` goes right to left; play it backward for left to right |
 | rise, apex, fall, land | Jumping |
-| brace | Hold on the ground: the anchor |
-| grip | Hold on a wall |
-| hang, swing | On the rope. `swing` is nine poses, far left to far right: pick one from the rope's angle |
-| haul | Reeling in a partner |
-| tumble | A long fall |
+| brace, steady | Hold on the ground: the anchor. `brace` strains under your partner's weight, eyes shut and teeth together. `steady` is ready, with nothing on the rope yet |
+| grip, tire, slip | Hold on a wall: calm, then hands getting tired, then slipping |
+| hang, swing, joy | On the rope. `swing` is nine poses, far left to far right: pick one from the rope's angle. `joy` is the same nine with a big grin, for a fast one |
+| haul | Reeling in a partner: teeth, then puffed cheeks |
+| tumble, dread | A long fall, and one that is going to kill |
 | ko | The moment a fall kills. Plays once and ends lying down |
 | limp, dragged | A body lying still, and sliding on the rope |
 | dangle | A body hanging from the rope. Nine poses by rope angle, like `swing` |
 | signal, cheer, sit | Countdown wave, summit, rest ledge |
+| glad, gasp | Standing close together, and watching your partner fall |
+| sad, trudge | Standing beside your partner's body, and dragging it. `trudge` has the same twelve steps as `run` |
 
 ## Light maps
 
@@ -84,7 +86,7 @@ The code that draws all of this is in [`../art-source`](../art-source). Edit it 
 ## Tools used
 
 - [Pixel Snapper](https://github.com/Hugo-Dz/spritefusion-pixel-snapper): reduced the hazy background layers to a small set of colours.
-- [sprite-gen](https://github.com/aldegad/sprite-gen): made the outfit colours and measured the animation (no repeated frames, nothing cut off, in the moves checked).
+- [sprite-gen](https://github.com/aldegad/sprite-gen): measured the animation (no repeated frames, nothing cut off, in the moves checked).
 - [pixelcore](https://github.com/xikhar/pixelcore): shading and motion guidance, and its image checker for a test scene.
 
 None of their art or code is included.

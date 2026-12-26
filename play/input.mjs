@@ -16,6 +16,7 @@ export class Input {
     this.on = [0, 1].map(() => Object.fromEntries(ACTIONS.map(a => [a, new Set()]))) // who is pressing what, by source
     this.tapped = [{}, {}] // pressed since the last step, even if already let go
     this.last = [false, false]
+    this.tap = [false, false] // on: tap Hold once and you keep holding, tap it again or jump to let go. For tired thumbs
     this.me = 0 // the climber the touch buttons play
     this.fingers = new Map(); this.pads = new Map(); this.padList = ''; this.padsBlocked = false
     this.buttons = [...pad.querySelectorAll('[data-act]')].map(el => ({ el, act: el.dataset.act }))
@@ -24,6 +25,7 @@ export class Input {
 
   press(i, act, from) {
     const set = this.on[i][act]
+    if (act === 'hold' && this.tap[i] && from !== 'stay') { const had = set.size; set.clear(); if (!had) set.add('keep'); return this.show() }
     if (from !== 'stay') this.on[i].hold.delete('stay')
     if (!set.size) this.tapped[i][act] = true
     set.add(from)
@@ -31,7 +33,11 @@ export class Input {
   release(i, act, from) { this.on[i][act].delete(from) }
   /** let go of everything from one source, or from all of them */
   drop(from) { for (const c of this.on) for (const a of ACTIONS) from ? c[a].delete(from) : c[a].clear() }
-  clear() { this.drop(); this.tapped = [{}, {}]; this.fingers.clear(); this.pads.clear(); this.show(); this.tell.giveUp(false) }
+  clear() { const kept = this.on.map(c => c.hold.has('keep')); this.drop(); kept.forEach((k, i) => { if (k) this.on[i].hold.add('keep') }); this.tapped = [{}, {}]; this.fingers.clear(); this.pads.clear(); this.show(); this.tell.giveUp(false) }
+
+  /** both let go of what a tap keeps holding: a new level, or back at the campfire */
+  free() { this.drop('keep'); this.show() }
+  tapping(i, on) { if (this.tap[i] === on) return; this.tap[i] = on; this.on[i].hold.delete('keep'); this.show() }
 
   /** both climbers' buttons for one step. A quick tap between two steps still counts */
   sample() {
@@ -41,6 +47,7 @@ export class Input {
       if (tap.jump && this.last[i]) jump = false // let go and pressed again within one step: show the physics the gap first
       else tap.jump = false
       const q = { x: (is('right') ? 1 : 0) - (is('left') ? 1 : 0), jump, hold: is('hold'), pull: is('pull') }
+      if (jump && !this.last[i] && on.hold.delete('keep')) this.show() // you jump off with Hold still down, as always. After that your hand is free
       this.last[i] = jump
       tap.left = tap.right = tap.hold = tap.pull = false
       return q
@@ -51,15 +58,17 @@ export class Input {
   swap(holding) {
     const old = this.me, stay = holding || this.on[old].hold.size > 0
     this.drop('touch'); this.fingers.clear(); this.show()
-    this.me = 1 - old
+    this.me = 1 - old; this.on[old].hold.delete('keep')
     if (stay) this.press(old, 'hold', 'stay')
+    if (this.tap[this.me] && this.on[this.me].hold.delete('stay')) this.on[this.me].hold.add('keep')
+    this.show()
   }
 
   listen(pad) {
     // ---- touch: every finger is followed on its own, and can slide from one button to the next
     const move = e => { if (this.fingers.has(e.pointerId)) this.finger(e.pointerId, this.under(e.clientX, e.clientY)) }
     const up = e => { if (this.fingers.has(e.pointerId)) { this.finger(e.pointerId, []); this.fingers.delete(e.pointerId) } }
-    pad.addEventListener('pointerdown', e => { if (e.button) return; this.fingers.set(e.pointerId, []); this.finger(e.pointerId, this.under(e.clientX, e.clientY)) })
+    pad.addEventListener('pointerdown', e => { if (e.button) return; this.fingers.set(e.pointerId, []); this.finger(e.pointerId, this.under(e.clientX, e.clientY), true) })
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up)
     pad.addEventListener('touchstart', e => e.preventDefault(), { passive: false }) // no zoom, no text selection
     pad.addEventListener('contextmenu', e => e.preventDefault())
@@ -84,17 +93,19 @@ export class Input {
 
   /** which buttons are under a finger, counting their margins. On the seam between Jump and Hold that is both, on purpose */
   under(x, y) {
-    const hit = this.buttons.map(({ el, act }) => { const r = el.getBoundingClientRect(); return { act, in: x > r.left - EDGE && x < r.right + EDGE && y > r.top - EDGE && y < r.bottom + EDGE, d: Math.abs(x - (r.left + r.right) / 2) } }).filter(h => h.in)
+    const hit = this.buttons.map(({ el, act }) => { const r = el.getBoundingClientRect(); return { act, r, in: x > r.left - EDGE && x < r.right + EDGE && y > r.top - EDGE && y < r.bottom + EDGE, d: Math.abs(x - (r.left + r.right) / 2) } }).filter(h => h.in)
     const l = hit.find(h => h.act === 'left'), r = hit.find(h => h.act === 'right')
-    return hit.filter(h => !(l && r && h === (l.d < r.d ? r : l))).map(h => h.act)
+    const near = this.tap[this.me] && hit.length > 1 // then a tap on the edge of Pull or Jump must never open your hand
+    return hit.filter(h => !(l && r && h === (l.d < r.d ? r : l)) && !(near && h.act === 'hold' && !(x > h.r.left && x < h.r.right && y > h.r.top && y < h.r.bottom)) && !(near && h.act !== 'hold' && hit.some(o => o.act === 'hold' && x > o.r.left && x < o.r.right && y > o.r.top && y < o.r.bottom))).map(h => h.act)
   }
-  finger(id, acts) {
+  finger(id, acts, fresh) {
+    const tap = this.tap[this.me]; if (tap && !fresh && !this.fingers.get(id)?.includes('hold')) acts = acts.filter(a => a !== 'hold') // sliding over Hold is not a tap
     this.fingers.set(id, acts)
-    const all = new Set([...this.fingers.values()].flat()), mine = this.on[this.me]
-    for (const a of ACTIONS) { if (all.has(a) && !mine[a].has('touch')) this.press(this.me, a, 'touch'); else if (!all.has(a)) this.release(this.me, a, 'touch') }
+    const all = new Set([...this.fingers.values()].flat()), mine = this.on[this.me]; if (tap && fresh && acts.includes('hold')) this.press(this.me, 'hold', 'touch')
+    for (const a of ACTIONS) { if (tap && a === 'hold') continue; if (all.has(a) && !mine[a].has('touch')) this.press(this.me, a, 'touch'); else if (!all.has(a)) this.release(this.me, a, 'touch') }
     this.show()
   }
-  show() { const all = new Set([...this.fingers.values()].flat()); for (const { el, act } of this.buttons) el.classList.toggle('down', all.has(act)) }
+  show() { const all = new Set([...this.fingers.values()].flat()); const kept = this.on[this.me].hold.has('keep'); for (const { el, act } of this.buttons) { el.classList.toggle('down', act === 'hold' && this.tap[this.me] ? kept : all.has(act)); if (act === 'hold') el.classList.toggle('kept', kept) } }
 
   /** controllers have to be asked, once a frame. One controller plays whoever touch doesn't. Two play one climber each */
   poll() {

@@ -19,7 +19,7 @@ The sizes and speeds were set from footage of Bread & Fred. [`bread-and-fred.md`
 
 ## The rope
 
-It is 4 tiles long, about two body heights, and never stretches. **That's shorter than a full jump,** so the biggest jumps only work if you both jump.
+It is 4 tiles long, about two body heights, and hardly stretches. **That's shorter than a full jump,** so the biggest jumps only work if you both jump.
 
 It passes straight behind rock instead of catching on it, which keeps every swing the same. If you'd rather it bent around corners, set `bend` to 1 in `FEEL`. The levels haven't been checked that way.
 
@@ -139,6 +139,13 @@ With a body instead of a partner, the timing is tighter. For a level launch you 
 - **One survivor with a body:** a way to the end was found in all 300 seeded levels tried, and in Tide Line and The Arch with either climber alive. Each recording was then played back and reached the end.
 - Two players mashing random buttons for about 730,000 steps never got stuck inside rock and never broke anything. 406 climbers fell to their deaths along the way. The rope stretched by more than 10 pixels in about 1 step in 3,000.
 - An independent audit found two bugs, both now fixed: anchoring in mid-air after being lifted, and hidden speed building up while hanging. Before the fixes, a random-play test hit the first one 210 times. After them, never.
+- A second audit found four more, all fixed. `node tools/test-physics.mjs` checks each of them:
+  - You could cling to empty sky at the left and right edge of a map.
+  - A swing rope beside rock could carry you into the rock, and sometimes trap you there.
+  - Pull your partner up, let them grab the wall for a moment, and the rope jumped back to full length: they dropped more than two tiles.
+  - A deadly fall didn't kill if it ended by sliding onto the edge of a ledge.
+- After those repairs, 11 million steps of random buttons: never inside rock, and more than 10 pixels of stretch in about 1 step in 7,000.
+- **Known, not fixed yet:** if one of you walks away while the other hangs stuck under a ledge, the rope keeps getting longer. Usually a little, but in the worst corner of our maps up to 6 tiles. One line in `sub()` would stop it (walk no further once the rope is 4 pixels too long). It is tested in a copy, and waits for a yes.
 - Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 14 kills one of you, and the same again kills you both. In The Arch none do, because the sea is below.
 - The same buttons gave the same result, to the last bit, in two different JavaScript engines (V8 and QuickJS), including four runs with a death and a body. It uses only add, subtract, multiply, divide and square root, because browsers can disagree on sine and cosine.
 

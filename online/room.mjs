@@ -9,6 +9,8 @@ const COUNT = 3200, SOON = 900               // how long that count lasts, and t
 const FULL = 30, SAVE = 600                  // steps between sending the whole state, and between saving it
 const MEET = 15000                           // both away this long: next time you meet in the room first, and carry on from there
 const WAITING = 12, BOOK = 60, TOPS = 60     // how many of your notes can wait in a bottle, and how many opened notes and finished climbs are kept
+const PIC = 320000                           // a photo is no bigger than this, in bytes. The phone makes it small first
+const DEAF = 25000, AGAIN = 6 * 3600e3        // a phone that said nothing for this long isn't looking. After one alert, stay quiet until its player has been back, or for this long
 const GONE = 60000                           // a seat can be taken by someone new once its player has been away this long
 
 /** is this a level the physics can run? It comes from a phone, so check it */
@@ -20,9 +22,9 @@ export function goodLevel(l) {
 }
 
 export class Room {
-  /** send(seat, message), save(data) and saved: what save() stored last time */
-  constructor({ send, save, now = 0 }, saved) {
-    this.send = send; this.save = save
+  /** send(seat, message), save(data) and saved: what save() stored last time. put(n, bytes) and drop(n) keep and forget the photo of note n. ring(token, address, message) sends an alert */
+  constructor({ send, save, put = () => {}, drop = () => {}, ring = () => {}, now = 0 }, saved) {
+    Object.assign(this, { send, save, put, drop, ring }); this.bells = saved?.bells ?? {} // who wants alerts, and where they go
     this.seats = [0, 1].map(i => ({ token: saved?.tokens?.[i] ?? '', here: false, away: false, ready: 0, heard: 0, left: saved?.at ?? 0, ms: 0, early: 99, q: [], b: 0, log: [], skip: false, said: 0, wrote: 0, fly: 0, point: 0 }))
     // Notes belong to the two phones that were here, not to the seats: whoever takes a seat later never gets to see them
     this.notes = saved?.notes ?? []; this.book = saved?.book ?? []; this.tops = saved?.tops ?? []; this.count = saved?.count ?? 0
@@ -45,6 +47,7 @@ export class Room {
   join(i, token, now) {
     const s = this.seats[i], o = this.seats[1 - i]
     if (this.climbing && !o.here && now - this.last > MEET) this.climbing = false // both were away for a while: meet in the room first
+    if (s.token && s.token !== token) delete this.bells[s.token]; if (this.bells[token]) this.bells[token].told = 0
     if (!s.token) for (const q of this.notes) if (!q.to) q.to = token // written while you were still alone in here
     Object.assign(s, { token, here: true, away: false, ready: 0, heard: now, q: [], b: 0, log: [], early: 99 })
     this.last = now
@@ -61,20 +64,33 @@ export class Room {
   tellSeats() { this.all({ k: 'seats', ...this.about(), ms: this.seats.map(s => s.ms) }) }
   all(m) { this.seats.forEach((s, i) => { if (s.here) this.send(i, m) }) }
   plain() { if (!this.M) return null; const { W, ...m } = this.M; return m }
-  keep(now) { this.kept = this.T; this.save({ tokens: this.seats.map(s => s.token), level: this.level, n: this.n, climbing: this.climbing, mark: this.plain(), at: now, notes: this.notes, book: this.book, tops: this.tops, count: this.count }) }
+  keep(now) { this.kept = this.T; this.save({ tokens: this.seats.map(s => s.token), level: this.level, n: this.n, climbing: this.climbing, mark: this.plain(), at: now, notes: this.notes, book: this.book, tops: this.tops, count: this.count, bells: this.bells }) }
 
   // ---- notes in bottles, and the climbs you finished
   /** what this phone may know: its own notes that still wait, and what was opened or finished while it was here. Never a waiting note of the other one, only how many there are */
   tellBox(i) {
     const me = this.seats[i].token, mine = q => q.who.includes(me); if (!this.seats[i].here) return
-    this.send(i, { k: 'box', mine: this.notes.filter(q => q.by === me).map(({ n, text }) => ({ n, text })), book: this.book.filter(mine).map(({ by, text, at, name }) => ({ me: by === me, text, at, name })), tops: this.tops.filter(mine).map(({ who, ...t }) => t) })
+    this.send(i, { k: 'box', mine: this.notes.filter(q => q.by === me).map(({ n, text, pic }) => ({ n, text, pic })), book: this.book.filter(mine).map(({ n, by, text, at, name, pic }) => ({ n, me: by === me, text, at, name, pic })), bell: !!this.bells[me], tops: this.tops.filter(mine).map(({ who, ...t }) => t) })
   }
   /** a bottle opened. The finder gets a note from the other one if there is any, or else one of their own. Both of you read it. One of the two it was meant for has to be here */
   uncorked(k, now) {
     const who = this.seats.map(s => s.token), f = this.M.got[k] - 1, near = this.notes.filter(q => who.includes(q.by) || who.includes(q.to)), q = near.find(q => q.by === who[1 - f]) ?? near.find(q => q.to === who[f]) ?? near[0]
-    if (q) { this.notes = this.notes.filter(o => o !== q); this.book = [...this.book, { by: q.by, who, text: q.text, at: now, name: this.level.name }].slice(-BOOK) }
-    this.all({ k: 'note', b: k, f, ...(q ? { text: q.text, by: who.indexOf(q.by) } : { dud: this.T + k }) }); if (q) { this.tellBox(0); this.tellBox(1); this.tellSeats() } this.keep(now)
+    if (q) { this.notes = this.notes.filter(o => o !== q); this.book.push({ n: q.n, by: q.by, who, text: q.text, at: now, name: this.level.name, pic: q.pic }); for (const old of this.book.splice(0, Math.max(0, this.book.length - BOOK))) if (old.pic) this.drop(old.n) }
+    this.all({ k: 'note', b: k, f, ...(q ? { text: q.text, by: who.indexOf(q.by), ...(q.pic ? { pic: q.n } : {}) } : { dud: this.T + k }) }); if (q) { this.tellBox(0); this.tellBox(1); this.tellSeats() } this.keep(now)
   }
+  /** put a note in a bottle, with a photo or without. Says no when there is nothing in it, or when it can't be one */
+  write(i, raw, pic, now) {
+    const s = this.seats[i], o = this.seats[1 - i], text = tidyNote(raw), jpeg = pic && pic.length > 99 && pic.length <= PIC && pic[0] === 255 && pic[1] === 216 && pic[2] === 255
+    if (!text && !pic || pic && !jpeg || now - s.wrote < 400 || this.notes.filter(q => q.by === s.token).length >= WAITING) return false
+    s.wrote = now; const n = ++this.count; if (pic) this.put(n, pic); this.notes.push({ n, by: s.token, to: o.token, text, ...(pic ? { pic: 1 } : {}) })
+    const b = this.bells[o.token]; if (b && o.token && (!o.here || now - o.heard > DEAF) && (!b.told || now - b.told > AGAIN)) { b.told = now; this.ring(o.token, b.sub, { from: i, photo: !!pic }) }
+    this.tellBox(i); this.tellSeats(); this.keep(now); return true
+  }
+  unbell(token, now) { delete this.bells[token]; this.tellBox(0); this.tellBox(1); this.keep(now) }
+  /** whose phone is this? -1: nobody's here */
+  whose(token) { return token ? this.seats.findIndex(s => s.token === token) : -1 }
+  /** may this phone see the photo of note n? Your own, always. Your partner's, once a bottle with it was opened while you were here */
+  mayLook(token, n) { return !!token && (this.notes.some(q => q.n === n && q.pic && q.by === token) || this.book.some(q => q.n === n && q.pic && q.who.includes(token))) }
 
   // ---- what a phone can say
   hear(i, m, now) {
@@ -86,8 +102,10 @@ export class Room {
       const at = [m.x, m.y].every(v => Number.isFinite(v) && Math.abs(v) < 2e4), home = m.k === 'fly' && m.x === undefined
       if ((at || home) && this.on(now) && this.M.S.p[i].dead && now - s[m.k] > (m.k === 'fly' ? 60 : 250)) { s[m.k] = now; this.send(1 - i, home ? { k: 'fly' } : { k: m.k, x: Math.round(m.x), y: Math.round(m.y) }) } return
     }
-    if (m.k === 'write') { const text = tidyNote(m.text); if (!text || now - s.wrote < 400 || this.notes.filter(q => q.by === s.token).length >= WAITING) return; s.wrote = now; this.notes.push({ n: ++this.count, by: s.token, to: this.seats[1 - i].token, text }); this.tellBox(i); this.tellSeats(); return this.keep(now) }
-    if (m.k === 'tear') { this.notes = this.notes.filter(q => q.n !== m.n || q.by !== s.token); this.tellBox(i); this.tellSeats(); return this.keep(now) }
+    if (m.k === 'write') return void this.write(i, m.text, null, now)
+    if (m.k === 'tear') { const q = this.notes.find(q => q.n === m.n && q.by === s.token); if (q?.pic) this.drop(q.n); this.notes = this.notes.filter(q => q.n !== m.n || q.by !== s.token); this.tellBox(i); this.tellSeats(); return this.keep(now) }
+    if (m.k === 'burn') { const q = this.book.find(q => q.n === m.n && q.pic && q.by === s.token); if (!q) return; this.drop(q.n); delete q.pic; if (!q.text) this.book = this.book.filter(o => o !== q); this.tellBox(0); this.tellBox(1); return this.keep(now) } // you want your photo back: it goes, for both of you
+    if (m.k === 'bell') { if (m.sub) this.bells[s.token] = { sub: m.sub, told: 0 }; else delete this.bells[s.token]; this.tellBox(i); return this.keep(now) } // worker.mjs has checked the address
     if (m.k === 'open' && goodLevel(m.level)) return this.open(m.level, now)
     if (m.k === 'go' && !this.climbing) { if (this.M && !this.M.done) { this.climbing = true; this.seats.forEach(q => { q.ready = 0 }); this.held = -1e9; this.all({ k: 'level', level: this.level, n: this.n, t: this.T, M: this.plain() }); this.hold(now); this.tellSeats() } return }
     if (m.k === 'ready') { s.ready = m.n; s.away = false; return this.tryGo(now) }

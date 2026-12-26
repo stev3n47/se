@@ -19,7 +19,7 @@ def strokes(u,v,w=2.6,h=3.4,seed=0):
     on=(np.abs(fu+.25*(fv-.5))<.27)&(fv>.12)&(fv<.86); return np.where(on&(q<.20),1.0,np.where(on&(q>.80),-1.0,0.0))
 SPEC={'otter':dict(fur='otter',belly='cream',vest='yellow',pack='roll',paw='otter'),'cat':dict(fur='cat',belly='white',vest='red',pack='canvas',paw='white'),
  'fox':dict(fur='fox',belly='white',vest='teal',pack='canvas',paw='dark'),'bunny':dict(fur='bunny',belly='white',vest='violet',pack='roll',paw='bunny')}
-P0=dict(x=0,z=0,lean=0.,sq=0.,hx=0,hz=0,hp=0.,hy=0.,hr=(1.2,-7.2,8.2),hl=(1.2,7.2,8.2),fr=(.4,-3.1,0),fl=(.4,3.1,0),frp=0.,flp=0.,tail=0.,tz=0.,ear=0.,eye='open',mouth='',pitch=0.,pz=12.,reach=9.4,
+P0=dict(x=0,z=0,lean=0.,sq=0.,hx=0,hz=0,hp=0.,hy=0.,hr=(1.2,-7.2,8.2),hl=(1.2,7.2,8.2),fr=(.4,-3.1,0),fl=(.4,3.1,0),frp=0.,flp=0.,tail=0.,tz=0.,ear=0.,eye='open',brow='',mouth='',puff=0.,fx='',pitch=0.,pz=12.,reach=9.4,
  dt=(0,0,0),de=(0,0,0),ds=(0,0,0),lie=0.)
 def pose(**k): d=dict(P0); d.update(k); return d
 def mirror(p):
@@ -71,6 +71,9 @@ def build(name,p):
     else:
         h.ell((5.9,0,-2.5),(2.7,3.4,2.2),be,g=G,k=1.5); h.ell((8.5,0,-1.5),(.95,1.25,.85),M['pink'],g=G,bias=.12)
         for sd in (-1,1): h.cap((1.4,sd*6.3,-2.6),(-.8,sd*8.3,-4.4),1.7,.4,f if name=='cat' else be,g=G,k=1.0)
+    if p['puff']:
+        near=-1 if p['hy']<=0 else 1
+        for sd in (-1,1): a=p['puff']*(1 if sd==near else .35); h.ell((hr[0]*.60,sd*hr[1]*.60,-2.5),(1.9+1.0*a,2.0+1.2*a,1.8+.8*a),be if name in('otter','fox') else f,g=G,k=1.6,paint=lambda q,m,t,r=1.3+.7*a:(np.where((q[:,1]**2+(q[:,2]-.2)**2<r*r),MID['pink'],m),t+.10))
     h.cap((1.8,-.8,5.6),(3.2,.4,8.0),1.2,.3,f,g=G,k=.9); h.cap((.4,.7,5.8),(.2,1.7,8.0),1.2,.3,f,g=G,k=.9)     # a little cowlick
     e=p['ear']; de=k_(p['de'])
     for sd in (-1,1):
@@ -87,6 +90,7 @@ def build(name,p):
         h.ell(c0+k_((.8,-.1,0)),(.7,.7,.7),M['gold'],g=10,bias=.2)
     for sd in (-1,1): d=k_((.80,sd*.50,.14)); d/=np.linalg.norm(d); h.eyes.append((d*k_(hr),d,sd))
     mx={'otter':(8.4,-3.7),'fox':(9.3,-3.7),'cat':(8.0,-3.1),'bunny':(8.0,-3.1)}[name]; h.pts['mouth']=k_((mx[0],0,mx[1]))
+    ms={'otter':(7.9,2.5,-3.0),'fox':(8.3,2.2,-2.9),'cat':(7.2,2.3,-3.0),'bunny':(7.2,2.3,-3.0)}[name]; h.pts['mouthR']=k_((ms[0],-ms[1],ms[2])); h.pts['mouthL']=k_(ms); h.pts['templeR']=k_((hr[0]*.45,-hr[1]*.86,hr[2]*.42)); h.pts['templeL']=k_((hr[0]*.45,hr[1]*.86,hr[2]*.42))
     h.xf(rotm(p['hy'],p['hp']),hc); h.pts['headn']=rotm(p['hy'],p['hp'])@k_((1,0,0)); u.join(h)
     # ---- scarf / bandana at the neck, with loose ends that follow
     ds=k_(p['ds']); sc={'fox':'gold','cat':'red','otter':None,'bunny':None}[name]

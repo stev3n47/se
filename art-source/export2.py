@@ -1,4 +1,4 @@
-import os,json,shutil,time,subprocess,cv2,numpy as np
+import os,sys,json,shutil,time,subprocess,cv2,numpy as np
 from PIL import Image
 from multiprocessing import Pool
 from bg2 import *; import world2 as wd; from moves2 import *
@@ -90,17 +90,22 @@ def lands():
     for n in [m for m in man if m.startswith('lands/')]: info[n]=man.pop(n)
     json.dump(info,open(f'{OUT}/lands/lands.json','w'),indent=1); print('lands',len(info))
 def outfits():
-    """vest colours, baked with sprite-gen recolor (exact palette swap)"""
-    SG=os.environ.get('SPRITE_GEN','sprite-gen'); hx=lambda c:'#%02x%02x%02x'%tuple(int(v) for v in c); allv={}
+    """vest colours: an exact swap of one set of colours for another"""
+    hx=lambda c:'#%02x%02x%02x'%tuple(int(v) for v in c); allv={}
     def cols(n): r=RAMPS[MID[n]]; return [hx(c) for c in r]+[hx((r[1]*.62+INK*.38).astype(np.uint8)),hx((r[0]*.55+INK*.45).astype(np.uint8))]
+    num=lambda a:(a[...,0].astype(np.uint32)<<16)|(a[...,1].astype(np.uint32)<<8)|a[...,2]
     for n in NAMES4:
-        own=SPEC[n]['vest']; V=[]
+        own=SPEC[n]['vest']; im=np.array(Image.open(f'{OUT}/climbers/{n}.png').convert('RGBA')); key=num(im)
         for o in ('yellow','red','teal','violet'):
-            if o!=own: V.append(dict(name=f'{n}_{o}',map={a:b for a,b in zip(cols(own),cols(o)) if a!=b}))
-        sp=dict(version=1,kind='sprite-gen-recolor',match='exact',tolerance=0,variants=V); f=f'/tmp/_{n}.json'; json.dump(sp,open(f,'w')); base=f'/tmp/_{n}.png'; Image.open(f'{OUT}/climbers/{n}.png').convert('RGBA').save(base); r=subprocess.run([SG,'recolor','--base',base,'--spec',f,'--out-dir',f'/tmp/_var_{n}'],capture_output=True,text=True); assert r.returncode==0,r.stderr
-        for v in V: save(f"climbers/outfits/{v['name']}.png",np.array(Image.open(f"/tmp/_var_{n}/{v['name']}.png").convert('RGBA'))); allv[v['name']]=v['map']
+            if o==own: continue
+            mp={a:b for a,b in zip(cols(own),cols(o)) if a!=b}; q=im.copy()
+            for a,b in mp.items(): q[(key==int(a[1:],16))&(im[...,3]>0),:3]=[int(b[k:k+2],16) for k in (1,3,5)]
+            save(f'climbers/outfits/{n}_{o}.png',q); allv[f'{n}_{o}']=mp
     json.dump(allv,open(f'{OUT}/climbers/outfits/outfits.json','w'),indent=1); print(len(allv),'outfits')
 if __name__=='__main__':
+    if sys.argv[1:]==['climbers']: # only the climbers and their outfits, about half a minute
+        with Pool() as p: climbers(p)
+        outfits(); sys.exit()
     for d in ('climbers','stacks','tiles','props','effects','buttons','background','lands'): shutil.rmtree(os.path.join(OUT,d),ignore_errors=True)
     t=time.time()
     with Pool(2) as p: climbers(p)

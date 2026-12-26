@@ -1,7 +1,7 @@
 // ---- the climb. The test pair pressed real buttons to get through this level. Here the same buttons go through the
 // game's own physics again, so every jump, swing and landing on screen is the real thing and nothing follows a drawn line
 const PX = LIB.physics, REST = { x: 0, jump: false, hold: false, pull: false }, STAY = { ...REST, hold: true }, WAIT = calm ? .2 : 1.1, OUTRO = 3.2
-const soul = () => ({ x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, d: 'R', f: 'idle_R_0', k: 'idle', t: 0, far: 0, down: 9, a: 0, v: 0, foot: 0, turn: 0, ko: 0, air: 0, vault: 0, next: '', wait: 0 }), duo = [soul(), soul()], [lead, tail] = duo, body = duo
+const soul = () => ({ x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, d: 'R', f: 'idle_R_0', k: 'idle', t: 0, far: 0, down: 9, a: 0, v: 0, foot: 0, turn: 0, ko: 0, air: 0, vault: 0, next: '', wait: 0, glee: 0, near: 0, heavy: 0, mood: '' }), duo = [soul(), soul()], [lead, tail] = duo, body = duo
 let S = null, was = null, tk = 0, pressed = [REST, REST], reel = 0, passed = 0, tugged = 0, calmFor = 99
 const press = (run, k) => k < run.n ? run.live ? run.live() : LIB.climber.buttons(run.keys, k) : run.lone ? [STAY, STAY] : [REST, REST]
 const mark = () => ({ p: S.p.map(p => [p.x, p.y]), k: S.knots.map(q => [q.x, q.y]) })
@@ -36,6 +36,21 @@ function climb(quiet) {
 }
 const gripAt = p => { const o = cur.G.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r; return [o.x + (q.x - o.x) * u, o.y + (q.y - o.y) * u] }
 const FPS = { idle: 8, land: 20, brace: 8, grip: 7, hang: 8, haul: 11, cheer: 15, cling: 7, tumble: 24, rise: 14, apex: 10, fall: 14 }, LONG = { idle: 16, land: 5, brace: 6, grip: 6, hang: 8, haul: 8, cheer: 10, cling: 6, tumble: 12, rise: 3, apex: 2, fall: 4 }, SNAP = { rise: 1, land: 1, cheer: 1 }, ONCE = { land: 1, rise: 1, apex: 1 }
+// the same move with another face, and a body to go with it: how fast each one plays, and how many pictures it has
+const FACES = { steady: [8, 6], tire: [8, 6], slip: [14, 6], joy: [0, 9], dread: [16, 4], glad: [8, 8], gasp: [9, 4], sad: [6, 8], trudge: [0, 12] }
+/** what goes on in their head: how heavy it is, how tired their hands are, and what is happening to the other one. k: what the body does */
+function mood(i, k, dt) {
+  const p = S.p[i], o = S.p[1 - i], m = duo[i], deep = q => !q.dead && !q.on && !q.hold && q.y - q.top > PX.FEEL.deadly * .7 && !PX.hangs(cur.G, S, S.p.indexOf(q)), quick = k === 'swing' && !o.dead && Math.hypot(p.vx, p.vy) > 240; if (p.dead) return ''
+  m.glee = quick ? .6 : Math.max(0, m.glee - dt); m.near = k === 'idle' && !o.dead && o.on && !o.hold && Math.abs(o.x - p.x) < 50 && Math.abs(o.y - p.y) < 12 ? m.near + dt : 0
+  m.heavy = k === 'haul' || k === 'brace' && (PX.hangs(cur.G, S, 1 - i) || S.tight) ? .4 : Math.max(0, m.heavy - dt); if (k === 'brace') return m.heavy > 0 ? '' : 'steady' // no weight on the rope yet: ready for it
+  if (k === 'cling') return p.arm < PX.FEEL.slip ? 'slip' : p.arm < PX.FEEL.strain ? 'tire' : ''
+  if (k === 'grip') return p.hold === 3 && p.grip < 1 ? 'tire' : ''
+  if (k === 'swing') return m.glee > 0 ? 'joy' : ''
+  if (k === 'fall' || k === 'tumble' || k === 'apex') return deep(p) ? 'dread' : ''
+  if (k === 'run') return o.dead && PX.gap(cur.G, S) > (S.lock || PX.FEEL.rope) - 8 ? 'trudge' : ''
+  if (k !== 'idle') return ''
+  return o.dead ? 'sad' : deep(o) || o.hold === 5 && o.arm < PX.FEEL.slip ? 'gasp' : m.near > 1.6 && m.near % 9 < 4.6 ? 'glad' : ''
+}
 /** choose the picture for climber i from what their body is really doing */
 function dress(i, dt) {
   const p = S.p[i], o = S.p[1 - i], m = duo[i], u = clamp((clock - WAIT) * 60 - tk, 0, 1), moved = playing || dt > .5, x = mix(was.p[i][0], p.x, u), y = mix(was.p[i][1], p.y, u), run = cur.run
@@ -50,7 +65,7 @@ function dress(i, dt) {
   else if (k === 'swing') { let r; if (p.hold === 4) { const q = cur.G.knots[p.ref]; r = (S.knots[p.ref].x - q.x) / q.r } else { const [ax, ay] = PX.pivot(S, i), an = Math.atan2(x - ax, y - 20 - ay); r = Math.sin(clamp(an, -1.2, 1.2)); lean = -(an - clamp(an, -1.05, 1.05)) } n = clamp(Math.round(4 + r * 6 * (m.d === 'R' ? 1 : -1)), 0, 8) }
   else if (loose) { n = loose.n; lean = loose.lean }
   else { n = m.t * FPS[k] | 0; n = ONCE[k] ? Math.min(n, LONG[k] - 1) : (n + i * 3) % LONG[k] }
-  if (k === 'cling') m.d = p.side > 0 ? 'R' : 'L'; m.turn = lean; m.f = `${k === 'cling' ? 'grip' : k}_${m.d}_${n}`; let tx = 0, ty = 0 // hands go exactly where the hold is
+  if (k === 'cling') m.d = p.side > 0 ? 'R' : 'L'; m.turn = lean; { const f = loose ? '' : mood(i, k, dt); if (f !== m.mood) { m.mood = f; m.felt = 0 } m.felt = (m.felt ?? 0) + dt; if (f) { const [fps, all] = FACES[f]; m.f = `${f}_${m.d}_${(fps ? (m.felt * fps | 0) + i * 3 : n) % all}` } else m.f = `${k === 'cling' ? 'grip' : k}_${m.d}_${n}` } let tx = 0, ty = 0 // hands go exactly where the hold is
   if (k === 'dangle') { const r = ANIM.rope[m.f]; tx = -r[0]; ty = -8 - r[1] } else if (p.hold === 2 || p.hold === 4) { const [hx, hy] = hand(m), [gx, gy] = p.hold === 2 ? [cur.G.rings[p.ref].x, cur.G.rings[p.ref].y + 3] : gripAt(p); tx = gx - x - hx; ty = gy - y - hy } else if (p.hold === 5) { tx = -p.side * 4; if (p.arm < PX.FEEL.strain) tx += Math.sin(now * 60) * (p.arm < PX.FEEL.slip ? 1.3 : .55) } const q = 1 - Math.exp(-dt * (m.vault > -.1 ? 13 : 26)); m.ox += (tx - m.ox) * q; m.oy += (ty - m.oy) * q
   m.v += (-m.a * 420 - m.v * 17) * dt; m.a = clamp(m.a + m.v * dt, -.26, .26)
 }

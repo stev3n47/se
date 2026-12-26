@@ -16,6 +16,10 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 
 <img src="docs/notes.png" width="760" alt="A letter from a bottle open over the climb, the page where you write one, the list of climbs with a stamp on a finished one, and the kept postcards">
 
+<img src="docs/faces.png" width="760" alt="Ten close-ups of the climbers: the fox looks determined before anchoring, grits its teeth under the otter's weight and while pulling, then sweats and slips on a wall. The otter grins on a fast swing">
+
+<img src="docs/photos.png" width="760" alt="A photo coming out of a bottle over the climb, the page where you add one, the switch for tap to keep holding, and Today's climb at the top of the list">
+
 ## What's here
 
 | Folder | Contents |
@@ -31,7 +35,7 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 | [`online`](online) | The online room: the shared rules, the referee, the phone's side of the connection, and the part that runs on Cloudflare. `wrangler.jsonc` tells Cloudflare how to run it |
 | [`index.html`](index.html) and [`play`](play) | The tuning page: two plain boxes and one rope on one screen, with touch buttons, keys for two, controllers, and a slider for every number in `FEEL` |
 | [`levels`](levels) | The level list, the parts list and the maps, with how to add a level |
-| [`tools`](tools) | Checks a level by having two test climbers play it, and by looking for a way one can finish with a body, starts a new one, and draws a map with the real art. `play-toy.mjs` plays the rope toy in a real browser. `test-online.mjs` and `play-online.mjs` test the online room over a bad connection. `share-pictures.mjs` makes the picture under a shared link and the icons from the game's own art |
+| [`tools`](tools) | Checks a level by having two test climbers play it, and by looking for a way one can finish with a body, starts a new one, and draws a map with the real art. `play-toy.mjs` plays the rope toy in a real browser. `test-physics.mjs` checks the physics. `test-online.mjs` and `play-online.mjs` test the online room over a bad connection. `share-pictures.mjs` makes the picture under a shared link and the icons from the game's own art |
 | [`assets`](assets) | All the sprites, with notes on how to load them |
 | [`art-source`](art-source) | The code that draws the sprites |
 | [`preview/seed.html`](preview/seed.html) | Type a word and watch two climbers play the world it makes, with the real physics. **One dies** shows a survivor dragging the body. Download it and open it in a browser |
@@ -56,10 +60,13 @@ Put the game online with the steps in [`online/README.md`](online/README.md), th
 - **Stuck is not the end.** After five falls or four minutes on one stretch, the game offers to skip to the next campfire. On two phones, you both have to press it.
 - **The end counts falls and rescues, for the two of you together.** No scores, no times, and no count per person.
 - **Quick signals:** the speech button says "I'll anchor", "You anchor", "Sorry" or a cheer over your climber's head. Holding down **3, 2, 1** opens the same choices, for when your other thumb is on Hold.
+- **Their faces show what the rope does to them.** They strain when they anchor your weight, puff their cheeks when they pull, sweat when their grip runs out, and grin on a fast swing.
+- **Tap to keep holding** is a switch under Pause, for tired thumbs. One tap on Hold keeps holding, the next tap or a jump lets go. The climb itself doesn't change.
+- **Today's climb** is one made-up level for each date, the same on every phone.
 - **A dead climber goes on as a ghost.** It flies, points at a spot and uses the quick signals, but it can't touch or change anything. Tap or drag on the picture, or use the same buttons. Try it before you keep it.
 - **Wooden signs teach the moves** the first time you need one: Hold, Pull, swing, jump together, grab, and how a ghost points. Once you've done it, that sign never comes back on that phone.
 - **The summit makes a postcard** with the level's name, the falls, the rescues and the date, to send or save. It's made on the phone and never sent to the room. The phone keeps a list of finished climbs: each gets a stamp in the menu, and its postcard can be opened again.
-- **Bottles hold notes for each other.** Write one on the Room screen or under Pause, Notes. The next bottle either of you reaches opens it on both phones. If nobody left one, the bottle has a line of the game's own. Notes live in your room, or on the phone if you play on one screen. They are never in this repo.
+- **Bottles hold notes for each other, and photos if you play on two phones.** Write one on the Room screen or under Pause, Notes. There you can also ask for an alert on your phone when the other one leaves something. The next bottle either of you reaches opens it on both phones. If nobody left one, the bottle has a line of the game's own. Notes live in your room, or on the phone if you play on one screen. They are never in this repo.
 - **A small rope at the side** shows how far you've climbed, with a knot for every campfire and both your heads.
 - **The phone remembers the sound setting** and starts the sound again after a call. An iPhone on silent plays nothing, so the game says so when you turn the sound on.
 - **A phone with an old page says so.** When there is a newer version, the Start and Room screens show **Update the game**. It never asks in the middle of a climb.

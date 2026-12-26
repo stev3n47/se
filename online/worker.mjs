@@ -3,16 +3,19 @@
 import { DurableObject } from 'cloudflare:workers'
 import { Room as Game } from './room.mjs'
 import { isCode } from './match.mjs'
+import { goodSub, makeKeys, sign, seal } from './push.mjs'
 
 const DAY = 86400e3, KEEP = 60 * DAY, LONG = 400 * DAY // a room nobody has opened for this long is deleted. A room with notes in it stays much longer
+
+const no = (t, status) => new Response(t, { status })
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
-    this.socks = [null, null]; this.loop = 0; this.alarmAt = 0; this.stay = KEEP
+    this.home = this.code = ''; this.socks = [null, null]; this.loop = 0; this.alarmAt = 0; this.stay = KEEP
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get('room')
-      this.game = new Game({ now: Date.now(), send: (i, m) => { try { this.socks[i]?.send(JSON.stringify(m)) } catch {} }, save: d => this.save(d) }, saved)
+      this.game = new Game({ now: Date.now(), send: (i, m) => { try { this.socks[i]?.send(JSON.stringify(m)) } catch {} }, save: d => this.save(d), put: (n, b) => ctx.storage.put(`pic:${n}`, b), drop: n => ctx.storage.delete(`pic:${n}`), ring: (token, sub, m) => ctx.waitUntil(this.ring(token, sub, m).catch(() => {})) }, saved)
     })
   }
   save(d) {
@@ -22,13 +25,34 @@ export class Room extends DurableObject {
   }
   async alarm() { if (this.socks.some(Boolean)) { this.alarmAt = 0; return this.ctx.storage.setAlarm(Date.now() + this.stay) } await this.ctx.storage.deleteAll() }
 
-  async fetch() {
+  // ---- alerts. One object, that no room code can ever name, keeps the site's signing key: made the first time, and it stays in there
+  async keys() { let k = await this.ctx.storage.get('keys'); if (!k) { const made = await makeKeys(); k = await this.ctx.storage.get('keys'); if (!k) await this.ctx.storage.put('keys', k = made) } return k }
+  async publicKey() { return (await this.keys()).pub }
+  /** the signed pass for a push service. The same one is used for half a day: they don't like a new one every time */
+  async pass(audience, contact) { const at = `pass:${audience}`, old = await this.ctx.storage.get(at), now = Date.now() / 1000 | 0; if (old && old.till > now + 600 && old.contact === contact) return old.pass; const till = now + 12 * 3600, pass = await sign(await this.keys(), audience, contact, till); await this.ctx.storage.put(at, { pass, till, contact }); return pass }
+  async ring(token, sub, { from, photo }) { // who, which room and whether it is a photo. Never what the note says
+    const Authorization = await this.env.ROOMS.get(this.env.ROOMS.idFromName('alerts')).pass(new URL(sub.endpoint).origin, this.home), body = await seal(sub, JSON.stringify({ from: from ? 'Otter' : 'Fox', photo, room: this.code }))
+    const r = await fetch(sub.endpoint, { method: 'POST', headers: { Authorization, TTL: '172800', Urgency: 'normal', Topic: 'note', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream' }, body, redirect: 'manual' })
+    if (r.status === 404 || r.status === 410) this.game.unbell(token, Date.now()) // that phone doesn't want them any more
+  }
+
+  /** a note with a photo comes in, or a photo goes out. Not over the line you climb on: a photo would hold up your buttons */
+  async mail(req, url) {
+    const token = req.headers.get('X-Climber') ?? '', n = +(url.pathname.match(/\/pic\/(\d{1,9})$/)?.[1] ?? 0)
+    if (n && req.method === 'GET') { const b = this.game.mayLook(token, n) && await this.ctx.storage.get(`pic:${n}`); return b ? new Response(b, { headers: { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } }) : no('No such photo', 404) }
+    const i = this.game.whose(token); if (i < 0 || req.method !== 'POST' || !url.pathname.endsWith('/note')) return no('Nothing here', 404)
+    if (!(+(req.headers.get('Content-Length') ?? 0) < 4e5)) return no('Too big', 413)
+    const f = await req.formData().catch(() => null), pic = f?.get('pic'); return this.game.write(i, f?.get('text') ?? '', pic?.arrayBuffer ? new Uint8Array(await pic.arrayBuffer()) : null, Date.now()) ? no('ok', 200) : no('It doesn’t fit', 400)
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url); this.home = url.origin; this.code = url.pathname.split('/')[2]; if (req.headers.get('Upgrade') !== 'websocket') return this.mail(req, url)
     const [theirs, ws] = Object.values(new WebSocketPair()); ws.accept(); let me = -1
     const bye = () => { if (me >= 0 && this.socks[me] === ws) { this.socks[me] = null; this.game.leave(me, Date.now()); this.pace() } me = -1 }
     ws.addEventListener('message', e => {
       if (typeof e.data !== 'string' || e.data.length > 4e5) return
       let m; try { m = JSON.parse(e.data) } catch { return } if (!m) return
-      const now = Date.now()
+      const now = Date.now(); if (m.k === 'bell' && m.sub && !(m.sub = goodSub(m.sub, this.env.PUSH_TEST))) return
       if (me >= 0) this.game.hear(me, m, now)
       else if (m.k === 'hi' && typeof m.who === 'string' && m.who.length > 15 && m.who.length < 80) {
         const i = this.game.seat(m.who, !!m.make, now)
@@ -64,9 +88,10 @@ async function page(req, env, home) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url); if (url.pathname === '/') return page(req, env, url.origin).catch(() => env.ASSETS.fetch(req)) // whatever happens, you get the game
-    const code = url.pathname.match(/^\/room\/(\w+)$/)?.[1] ?? '', from = req.headers.get('Origin')
-    if (!isCode(code) || req.headers.get('Upgrade') !== 'websocket') return new Response('Nothing here', { status: 404 })
-    if (from && URL.parse(from)?.host !== url.host) return new Response('Open the game from its own address', { status: 403 })
+    if (url.pathname === '/alerts') return new Response(await env.ROOMS.get(env.ROOMS.idFromName('alerts')).publicKey(), { headers: { 'Cache-Control': 'no-store' } }) // the public half of the key
+    const [, code = '', more] = url.pathname.match(/^\/room\/(\w+)(\/note|\/pic\/\d+)?$/) ?? [], from = req.headers.get('Origin')
+    if (!isCode(code) || !more && req.headers.get('Upgrade') !== 'websocket') return no('Nothing here', 404)
+    if (from && URL.parse(from)?.host !== url.host) return no('Open the game from its own address', 403)
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(req)
   }
 }

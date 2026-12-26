@@ -79,6 +79,13 @@ button{border:0;cursor:pointer;min-height:44px}
 /* the room's words, under the hanging letters */
 #room{position:absolute;left:18px;right:18px;top:142px;margin:0;text-align:center;display:none;z-index:2;pointer-events:none}
 [data-screen=room] #room,[data-screen=summit] #room{display:block}
+/* a switch: a carved slot with a brass knob */
+.switch{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--mid);border-radius:14px;padding:9px 14px;min-height:56px}.switch[hidden]{display:none}.switch span{flex:1;font-weight:600;font-size:16px;line-height:1.25}.switch small{display:block;font-weight:400;font-size:13.5px;color:var(--soft)}
+.switch i{flex:none;width:52px;height:28px;border-radius:6px;background:#0b1822;box-shadow:inset 0 3px 0 #0006,0 1px 0 #fff2;position:relative;transition:background .16s}.switch i::after{content:'';position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:4px;background:#b9d3dc;box-shadow:inset 0 -4px 0 #6d7ea6,0 2px 0 #0008;transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.switch[aria-checked=true] i{background:#2a8a76}.switch[aria-checked=true] i::after{transform:translateX(24px);background:#ffd870;box-shadow:inset 0 -4px 0 #c98a2c,0 2px 0 #0008}.switch:active i::after{width:23px}.switch:disabled{cursor:default}.switch.plain i{display:none}
+#p-tap{grid-column:1/3;margin:2px 0 6px}#n-bell{margin-top:10px}
+/* Hold, kept down by a tap */
+.key.kept{filter:brightness(1.1) drop-shadow(0 0 8px var(--hot))}
 /* the button a sign is about */
 .key.teach{animation:teach 1s ease-in-out infinite alternate}@keyframes teach{from{filter:none}to{filter:brightness(1.12) drop-shadow(0 0 9px var(--hot))}}
 @media (prefers-reduced-motion:reduce){.key.teach{animation:none;filter:drop-shadow(0 0 8px var(--hot))}}
@@ -98,6 +105,10 @@ button{border:0;cursor:pointer;min-height:44px}
 #note i{position:absolute;left:-6px;bottom:-9px;width:32px;height:38px;background:none no-repeat 0 100%;image-rendering:pixelated}#note.on{clip-path:inset(0 -12px -14px)}
 #ink{display:block;width:100%;height:132px;margin:0;border:0;border-radius:0;resize:none;outline-offset:3px;padding:18px 20px;font:600 19px/1.3 Gabarito,system-ui,sans-serif;user-select:text;-webkit-user-select:text}#ink::placeholder{color:#3b2a3a80}
 #notes form p{display:flex;gap:12px;color:var(--soft);font-size:15px;margin:8px 2px 10px;min-height:42px}#n-how{flex:1}#n-left{font-weight:600;color:var(--hot)}
+#n-row{display:grid;gap:8px;justify-items:center}#n-row.two{grid-template-columns:1fr 1.18fr}#n-row.two .wide{padding-inline:4px}#n-row.two .wide span{font-size:17px}#n-row [hidden]{display:none}
+#notes form{position:relative}#n-pic{position:absolute;right:10px;top:-8px;padding:0;background:none;transform:rotate(3deg)}#n-pic[hidden],#n-file[hidden]{display:none}#n-pic canvas,.pic canvas,#note canvas{display:block;image-rendering:auto;filter:drop-shadow(0 3px 3px #0006)}#n-pic b{position:absolute;left:0;right:0;bottom:7px;text-align:center;font:600 12px/1 Figtree,system-ui,sans-serif;color:#8a3b2c}#ink.pic{padding-right:124px;min-height:150px}
+#n-list .letter[data-pic]{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-content:center;min-height:134px}#n-list .letter .pic{grid-row:1/4;margin:0;padding:0;transform:rotate(-2deg)}#n-list [data-pic] p{align-self:end}#n-list [data-pic] p:empty{display:none}#n-list [data-pic] small{align-self:start}#n-list [data-pic]>button:last-child:not(.pic){justify-self:start}
+#note canvas{margin:8px auto 6px;transform:rotate(-1.5deg)}#note canvas[hidden]{display:none}#c-burn{grid-column:1/-1;background:none;color:#ff9a8a;font-weight:600;padding:0 16px}#c-burn[hidden]{display:none}#card p{white-space:pre-line;max-width:420px}
 #notes h2{font:800 21px/1 Gabarito,system-ui,sans-serif;margin:24px 0 10px}#n-list .letter{padding:15px 18px 14px;margin-bottom:8px}#n-list p{margin:0;font:600 17px/1.3 Gabarito,system-ui,sans-serif;overflow-wrap:anywhere}#n-list small{font-size:13px;color:#7a5a6a}
 #n-list button{display:block;margin:4px 0 -4px -10px;padding:0 10px;background:none;color:#8a3b2c;font-weight:600;font-size:15px}
 @media (max-width:380px){.page h1{font-size:28px;white-space:nowrap}#sheet .half span{font-size:16.5px}#menu header button{padding:0 13px}}
@@ -139,7 +150,7 @@ button{border:0;cursor:pointer;min-height:44px}
 <main id="stage"><div id="glass">
   <canvas id="view" role="img" aria-label="The game: a fox and an otter on one rope"></canvas>
   <div id="tools"><button id="level" type="button"><i aria-hidden="true"></i><span>Pause</span></button><button id="fresh" type="button" hidden>Update the game</button><button id="sound" type="button" aria-pressed="false">Sound</button><button id="quit" type="button">Hold to give up</button></div>
-  <div id="room" role="status"><h1>Room</h1><b></b><small></small></div><p id="held" role="status"><b></b><small></small></p><p id="say" role="status"></p><p id="tip" role="status"></p><div id="note" class="letter" role="status"><small></small><span></span><b></b><i></i></div><div id="count" aria-hidden="true"></div><button class="wide" id="offer" type="button" data-skin="left" inert><span>Skip ahead<small>to the next campfire</small></span></button>
+  <div id="room" role="status"><h1>Room</h1><b></b><small></small></div><p id="held" role="status"><b></b><small></small></p><p id="say" role="status"></p><p id="tip" role="status"></p><div id="note" class="letter" role="status"><small></small><canvas hidden></canvas><span></span><b></b><i></i></div><div id="count" aria-hidden="true"></div><button class="wide" id="offer" type="button" data-skin="left" inert><span>Skip ahead<small>to the next campfire</small></span></button>
   <div id="calls" role="group" aria-label="Say something quickly" inert><button class="wide" type="button" data-skin="pull"><span>I’ll anchor</span></button><button class="wide" type="button" data-skin="hold"><span>You anchor</span></button><button class="wide" type="button" data-skin="left"><span>Sorry</span></button><button class="wide" type="button" data-skin="left"><span>Cheer</span></button></div>
   <p id="wait">Setting up the box</p>
 </div></main>
@@ -155,8 +166,9 @@ button{border:0;cursor:pointer;min-height:44px}
 </div>
 <section id="sheet" tabindex="-1" role="dialog" aria-label="Pause" inert><div>
   <header><h2></h2><button id="p-notes" type="button">Notes</button><button id="p-help" type="button" aria-label="How to play">Help</button></header>
-  <p id="help2" hidden><b>Hold</b> anchors you on the ground and grabs rings, nets, ropes and walls. <b>Pull</b> takes in the rope to bring your partner up. Swing them, then let go together to launch: press Jump while holding. A long fall kills, and whoever is left drags the body. The other becomes a <b>ghost</b>: fly around, and tap the picture to point. The <b>speech button</b> says a quick word over your head. Reach a <b>bottle</b> and a note comes out: write each other some under Notes. The rope on the right shows how far you are, with a knot for every campfire. Stuck on one stretch for a while? Then you can skip it.</p>
+  <p id="help2" hidden><b>Hold</b> anchors you on the ground and grabs rings, nets, ropes and walls. <b>Pull</b> takes in the rope to bring your partner up. Swing them, then let go together to launch: press Jump while holding. A long fall kills, and whoever is left drags the body. The other becomes a <b>ghost</b>: fly around, and tap the picture to point. The <b>speech button</b> says a quick word over your head. Reach a <b>bottle</b> and a note comes out: write each other some under Notes, with a photo if you like. The rope on the right shows how far you are, with a knot for every campfire. Stuck on one stretch for a while? Then you can skip it.</p>
   <button class="wide" id="p-go" type="button" data-skin="hold"><span>Carry on</span></button>
+  <button class="switch" id="p-tap" type="button" role="switch" aria-checked="false"><span>Tap to keep holding<small>One tap holds, the next lets go</small></span><i></i></button>
   <button class="wide" id="p-fire" type="button" data-skin="pull"><span>Back to the campfire</span></button>
   <button class="wide" id="p-skip" type="button" data-skin="left" hidden><span>Skip ahead</span></button>
   <button class="wide half" id="p-other" type="button" data-skin="left"><span>Another climb</span></button><button class="wide half" id="p-leave" type="button" data-skin="left"><span>Leave</span></button>
@@ -168,11 +180,12 @@ button{border:0;cursor:pointer;min-height:44px}
 </section>
 <section id="card" class="page" role="dialog" aria-label="Postcard">
   <img alt=""><p>You can also press and hold the picture.</p>
-  <div><button class="wide" id="c-save" type="button" data-skin="hold"><span>Save it</span></button><button class="wide" id="c-close" type="button" data-skin="left"><span>Back</span></button></div>
+  <div><button class="wide" id="c-save" type="button" data-skin="hold"><span>Save it</span></button><button class="wide" id="c-close" type="button" data-skin="left"><span>Back</span></button><button id="c-burn" type="button" hidden>Delete this photo</button></div>
 </section>
 <section id="notes" class="page" aria-label="Notes in bottles">
   <header><h1>Notes</h1><button type="button">Back</button></header>
-  <form><textarea id="ink" class="letter" maxlength="140" autocomplete="off" enterkeyhint="send" aria-label="Your note"></textarea><p><span id="n-how" role="status"></span><span id="n-left"></span></p><button class="wide" id="n-put" type="submit" data-skin="hold"><span>Put it in a bottle</span></button></form>
+  <form><textarea id="ink" class="letter" maxlength="140" autocomplete="off" enterkeyhint="send" aria-label="Your note"></textarea><button id="n-pic" type="button" aria-label="Take the photo off" hidden><canvas></canvas><b aria-hidden="true">Take it off</b></button><p><span id="n-how" role="status"></span><span id="n-left"></span></p><div id="n-row"><button class="wide" id="n-photo" type="button" data-skin="left" hidden><span>Add a photo</span></button><button class="wide" id="n-put" type="submit" data-skin="hold"><span>Put it in a bottle</span></button></div><input id="n-file" type="file" accept="image/*" hidden></form>
+  <button class="switch" id="n-bell" type="button" role="switch" aria-checked="false" hidden><span>Tell me<small></small></span><i></i></button>
   <div id="n-list"></div>
 </section>
 <section id="album" class="page" aria-label="Your postcards">

@@ -1,10 +1,20 @@
 from cast2 import *
 W,H,AX,AY=92,96,46,76
-EY={ # near eye / far eye, top-left offset from the anchor pixel; K ink, W glint, I iris, w white, P brow
-'open':(('.KK.','KWWK','KWKK','KKKK','KIIK','.II.'),('KK','WK','WK','KK','KI','.I')),'blink':(('....','....','....','K..K','.KK.','....'),('..','..','..','K.','.K','..')),'happy':(('....','....','.KK.','K..K','....','....'),('..','..','.K','K.','..','..')),
-'wide':(('.KKK.','KwwwK','wwKKw','wwKKw','wwwww','.www.'),('.KK','wwK','wKw','wKw','www','.w.')),'effort':(('....','K...','.KK.','...K','.KK.','K...'),('..','.K','K.','.K','..','..')),'dead':(('.....','K...K','.K.K.','..K..','.K.K.','K...K'),('...','...','K.K','.K.','K.K','...')),'look':(('.KK.','KWWK','KWKK','KKKK','KIIK','.II.'),('KK','WK','WK','KK','KI','.I'))}
+EY={ # near eye / far eye, top-left offset from the anchor pixel; K ink, W glint, I iris, w white
+'open':(('.KK.','KWWK','KWKK','KKKK','KIIK','.II.'),('KK','WK','WK','KK','KI','.I')),'blink':(('....','....','....','K..K','.KK.','....'),('..','..','..','K.','.K','..')),
+'happy':(('.....','.KKK.','KK.KK','K...K','.....','.....'),('...','.KK','KK.','K..','...','...')),
+'wide':(('.KKK.','KwwwK','wwKKw','wwKKw','wwwww','.www.'),('.KK','wwK','wKw','wKw','www','.w.')),'fear':(('.KKK.','KwwwK','wwwww','wwKww','wwwww','.www.'),('.KK','wwK','wwk','wKw','www','.w.')),
+'strain':(('.....','KK...','..KK.','...KK','..KK.','KK...'),('...','..K','.K.','K..','.K.','..K')),'squint':(('.....','.....','.....','KKKKK','.WKK.','.....'),('...','...','...','KKK','WK.','...')),
+'firm':(('.....','.KKK.','KWWKK','KWKKK','KKKKK','.III.'),('..','KK','WK','KK','KI','.I')),'up':(('.KK.','KWIK','KKIK','KWWK','KwwK','.KK.'),('KK','WK','KI','WK','wK','KK')),
+'teary':(('.KKK.','KWWKK','KWWKK','KKKWK','KIIIK','TTTTT'),('.KK','KWW','KWK','KKK','KII','TTT')),'dead':(('.....','K...K','.K.K.','..K..','.K.K.','K...K'),('...','...','K.K','.K.','K.K','...')),'look':(('.KK.','KWWK','KWKK','KKKK','KIIK','.II.'),('KK','WK','WK','KK','KI','.I'))}
+FLIP=('strain','happy','blink') # these turn with the head. The others keep their glint on the light's side
+BR={ # eyebrows, from the row above the eye: near / far
+'angry':(('KK....','.KKK..','...KKK'),('..KK','.KK.','KK..')),'worry':(('....K','..KK.','KK...'),('K..','.KK','...')),'high':(('.KKK..','K...K.'),('KKK.','...K')),'':((),())}
 IRIS={'otter':(122,72,44),'cat':(120,176,96),'fox':(196,120,44),'bunny':(150,84,120)}
-MO={'smile':('K..K','.KK.'),'open':('KKK','KRK','.K.'),'grit':('KKK',),'limp':('KKKK','.KRK','..KK'),'':()}
+MO={ # L teeth, R inside, P tongue
+'smile':('K...K','.KKK.'),'grin':('KKKKKK','KLLLLK','.KRPK.','..KK..'),'open':('.KKK.','KRRRK','KRPPK','.KKK.'),'yell':('.KKKK.','KRRRRK','KRRRRK','KRPPRK','.KKKK.'),'grit':('KKKKKKK','KLKLKLK','KLKLKLK','.KKKKK.'),'firm':('KKKK',),
+'wavy':('.KK..K','K..KK.'),'puff':('.KK.','KRRK','.KK.'),'frown':('.KKK.','K...K'),'limp':('KKKKK','..KPP','...PP'),'':()}
+SWEAT=('.T','TW','TT') # a bead that rolls down the temple; the frame says how far
 def shade(o,order,V,body,fur=True):
     hit=o[...,0]>=0; tone=np.zeros(o.shape[:2]); mat=np.full(o.shape[:2],-1); grp=np.full(o.shape[:2],-1); ids=o[...,0].astype(int); n=o[...,4:7]; ao=o[...,7]; sh=o[...,8]
     lam=np.clip(n@LIGHT,0,1); hemi=.5+.5*n[...,2]; base=.10+.52*lam*(.25+.75*sh)+.36*hemi*ao+.06*ao; fres=np.clip(1-n@VIEW,0,1)**3
@@ -55,26 +65,31 @@ def finish(vis,mat,t,nn,ramps=RAMPS,outline=True,W=W,H=H):
     return im,nm
 def sprite(name,p,yaw,ss=3,facefx=True):
     b=build(name,p); o,order,V,_=cast(b,yaw,W,H,AX,AY,ss); hit,tone,mat,grp=shade(o,order,V,b); vis,m,t,gg,d,nn=compose(o,hit,tone,mat,grp,ss); im,nm=finish(vis,m,t,nn)
-    pr=lambda q:(AX+SC*q[0],AY+SC*(-q[2]+TILT*q[1])); K=dict(K=INK,W=(255,255,255),w=(244,246,248),I=IRIS[name],R=(196,72,84))
-    def put(rows,x,y,flip=False,need=1):
+    pr=lambda q:(AX+SC*q[0],AY+SC*(-q[2]+TILT*q[1])); K=dict(K=INK,W=(255,255,255),w=(244,246,248),I=IRIS[name],R=(122,30,52),P=(240,120,128),L=(255,252,242),T=(150,214,244),t=(96,164,212))
+    def put(rows,x,y,flip=False):
         for j,r in enumerate(rows):
             r=r[::-1] if flip else r
             for i,c in enumerate(r):
-                if c!='.' and 0<=y+j<H and 0<=x+i<W and vis[y+j,x+i] and gg[y+j,x+i]==1: im[y+j,x+i,:3]=K[c]
+                if c in K and 0<=y+j<H and 0<=x+i<W and vis[y+j,x+i] and gg[y+j,x+i]==1: im[y+j,x+i,:3]=K[c]
     E=[(V@q,V@nq,sd) for q,nq,sd in b.eyes]; hn=V@b.pts['headn']; right=hn[0]>=0
     if facefx:
+        if p['mouth'] and hn@VIEW>-.25: # the mouth sits on the side of the snout that faces you
+            x,y=pr(V@b.pts['mouthR' if right else 'mouthL']); r=MO[p['mouth']]; put(r,int(round(x-len(r[0])/2)),int(round(y-(len(r)-1)/2)),flip=not right)
         for q,nq,sd in E:
             f=nq@VIEW
             if f<.10: continue
-            x,y=pr(q); edge=abs(nq[0])>.80; rows=EY[p['eye']][1 if edge else 0]; w=len(rows[0]); hid=vis[int(np.clip(y,0,H-1)),int(np.clip(x,0,W-1))]
-            x0=int(round(x-w/2)); y0=int(round(y-3))
+            x,y=pr(q); edge=abs(nq[0])>.80; rows=EY[p['eye']][1 if edge else 0]; w=len(rows[0]); x0=int(round(x-w/2)); y0=int(round(y-3))
             if edge: # keep the far eye on the face
                 row=np.nonzero(vis[np.clip(y0+2,0,H-1)]&(gg[np.clip(y0+2,0,H-1)]==1))[0]
                 if len(row): x0=min(x0,row[-1]-w+1) if nq[0]>0 else max(x0,row[0])
-            # glint stays on the light's side whichever way it faces
-            put(rows,x0,y0,flip=(p['eye'] in('effort','happy','blink') and not right))
-        if p['mouth'] and hn@VIEW>.05:
-            x,y=pr(V@b.pts['mouth']); r=MO[p['mouth']]; put(r,int(round(x-len(r[0])/2-(1 if right else -1)*1.0)),int(round(y))-0)
+            put(rows,x0,y0,flip=p['eye'] in FLIP and not right)
+            br=BR[p['brow']][1 if edge else 0]
+            if br: put(br,x0+(0 if right or edge else w-len(br[0])),y0-(3 if p['brow']=='worry' and p['eye']!='squint' else 2 if p['eye'] in('wide','fear') else 0 if p['eye']=='squint' else 1),flip=not right)
+        if p['fx']: # sweat or a tear: how far it has run, 0 to 1
+            k,u=p['fx'].split(':'); u=float(u); x,y=pr(V@b.pts['templeR' if right else 'templeL'])
+            if k=='sweat': put(SWEAT,int(round(x-1)),int(round(y-2+9*u)),flip=not right)
+            else:
+                q=max((e for e in E if abs(e[1][0])<=.80 or True),key=lambda e:e[1]@VIEW)[0]; x,y=pr(q); put(('T',)*int(1+3*u)+('W',),int(round(x-(1 if right else 0))),int(round(y+3)))
     pts={k:[int(round(v-c)) for v,c in zip(pr(V@q),(AX,AY))] for k,q in b.pts.items() if k in('rope','handR','handL')}
     return im,nm,pts
 def show(rows,path,s=4,bg=(150,184,196)):

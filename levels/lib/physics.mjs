@@ -35,11 +35,11 @@ export function world(rows) {
     else if (c === 'A') A = [X, Y]; else if (c === 'B') B = [X, Y]; else if (c === 'C' || c === 'F') { fires.push([X, Y]); if (c === 'F') F = [X, Y] } }
   const at = (x, y) => { const c = Math.floor(x / T), r = Math.floor(y / T); return c < 0 || c >= w ? 1 : r < 0 ? 0 : r >= h ? 1 : solid[r * w + c] }
   const is = (map, x, y) => { const c = Math.floor(x / T), r = Math.floor(y / T); return c < 0 || c >= w || r < 0 || r >= h ? 0 : map[r * w + c] }
-  return { rows, w, h, PW: w * T, PH, at, net: (x, y) => is(net, x, y), water: (x, y) => is(water, x, y), rings, knots, fires, A, B, F }
+  return { rows, w, h, PW: w * T, PH, at, rock: (x, y) => is(solid, x, y), net: (x, y) => is(net, x, y), water: (x, y) => is(water, x, y), rings, knots, fires, A, B, F }
 }
 const person = ([x, y], face = 1) => ({ x, y, vx: 0, vy: 0, on: 1, face, hold: 0, ref: -1, hx: 0, hy: 0, slot: 0, coyote: 0, want: 0, was: 0, let: 0, letRef: 0, grip: 0, arm: FEEL.wall, side: 0, pulled: 0, dug: 0, dead: 0, top: y, died: 0, cutting: 0, land: 0 })
-export const begin = W => ({ t: 0, p: [person(W.A), person(W.B)], lock: 0, over: 0, hit: -999, wrap: [], knots: W.knots.map(k => ({ x: k.x, y: k.y + k.r, vx: 0, vy: 0 })), wet: 0, tight: 0 })
-export const copy = S => ({ t: S.t, p: [{ ...S.p[0] }, { ...S.p[1] }], lock: S.lock, over: S.over, hit: S.hit, wrap: S.wrap.slice(), knots: S.knots.map(k => ({ ...k })), wet: S.wet, tight: S.tight })
+export const begin = W => ({ t: 0, p: [person(W.A), person(W.B)], lock: 0, over: 0, hit: -999, wrap: [], knots: W.knots.map(k => ({ x: k.x, y: k.y + k.r, vx: 0, vy: 0 })), wet: 0, tight: 0, own: 0 })
+export const copy = S => ({ t: S.t, p: [{ ...S.p[0] }, { ...S.p[1] }], lock: S.lock, over: S.over, hit: S.hit, wrap: S.wrap.slice(), knots: S.knots.map(k => ({ ...k })), wet: S.wet, tight: S.tight, own: S.own })
 export const HELD = { ground: 1, ring: 2, net: 3, knot: 4, wall: 5 }
 
 // a body lies low, so it slides under things you can't walk under, and its rope pulls from near the ground
@@ -49,7 +49,7 @@ const hits = (W, x, y, p) => p.dead ? W.at(x - 7.9, y - .1) || W.at(x + 7.9, y -
 const allowed = (S, p, x, y, L) => { if (!S) return 1; const o = S.p[S.p[0] === p ? 1 : 0], oy = o.y - mid(o) + mid(p), d = len(o.x - x, oy - y); return S.wrap.length || d <= L + 1 || d <= len(o.x - p.x, oy - p.y) }
 function slide(W, p, dx, dy, roped, S, L) { // move, stopping at rock. A foot just below an edge still finds it
   if (dx) { const x = p.x + dx; if (!hits(W, x, p.y, p)) p.x = x; else { const s = dx > 0 ? 1 : -1, edge = x + s * 7.9, top = Math.floor((p.y - .1) / T) * T; let ok = 0
-      for (const Y of [top, top - T]) { const low = p.y - Y; if (low > 0 && low <= (roped ? FEEL.mantleRope : FEEL.mantle) && W.at(edge, Y + 2) && !hits(W, x + s * 3, Y, p) && allowed(S, p, x + s * 3, Y, L)) { p.x = x + s * 3; p.y = Y; p.vy = 0; p.on = 1; ok = 1; break } }
+      for (const Y of [top, top - T]) { const low = p.y - Y; if (low > 0 && low <= (roped ? FEEL.mantleRope : FEEL.mantle) && W.at(edge, Y + 2) && !hits(W, x + s * 3, Y, p) && allowed(S, p, x + s * 3, Y, L)) { if (!p.on && p.y - p.top > FEEL.deadly) p.land = p.vy; p.x = x + s * 3; p.y = Y; p.vy = 0; p.on = 1; ok = 1; break } }
       if (!ok) { p.x = s > 0 ? Math.floor(edge / T) * T - 7.95 : (Math.floor(edge / T) + 1) * T + 7.95; if (hits(W, p.x, p.y, p)) p.x = x - dx; if (p.vx * s > 0) p.vx = roped && abs(p.vx) > 50 ? -p.vx * FEEL.bounce : 0 } } }
   if (dy) { const y = p.y + dy; if (!hits(W, p.x, dy > 0 ? y + .12 : y, p)) { p.y = y; if (dy > 0) p.on = 0 } else if (dy > 0) { p.y = Math.floor((y + .02) / T) * T; if (hits(W, p.x, p.y, p)) p.y = y - dy; if (!p.on) p.land = p.vy; p.on = 1; if (p.vy > 0) p.vy = 0 } else { let ok = 0; for (const k of [3, -3, 6, -6]) if (!hits(W, p.x + k, y, p)) { p.x += k; p.y = y; ok = 1; break } if (!ok && p.vy < 0) p.vy = 0 } }
 }
@@ -108,7 +108,7 @@ export function tick(W, S, inp) {
   for (const p of S.p) if (!p.dead && W.water(p.x, p.y - 12) || p.y > W.PH + 60) S.wet = 1 // a body can trail through the water
   return S
 }
-const rocky = (W, p, s) => W.at(p.x + s * 13, p.y - 34) && W.at(p.x + s * 13, p.y - 26) // enough rock beside your hands and chest
+const rocky = (W, p, s) => W.rock(p.x + s * 13, p.y - 34) && W.rock(p.x + s * 13, p.y - 26) // enough rock beside your hands and chest
 const beside = (p, s) => s > 0 ? Math.floor((p.x + 13) / T) * T - 8.05 : (Math.floor((p.x - 13) / T) + 1) * T + 8.05
 function grab(W, S, i) {
   const p = S.p[i], hx = p.x, hy = p.y - FEEL.hand, R = FEEL.reach
@@ -133,8 +133,8 @@ function sub(W, S, inp) {
       p.want = 0; const k = p.hold; p.letRef = REF(p); p.let = k === 3 ? .16 : .3; p.hold = 0; if (k === 5) { p.arm -= F.wallJump; p.vx = q.x * p.side < 0 ? q.x * F.run : 0; p.vy = -F.jump * F.wallLeap } else if (k === 4) { p.vy = min(p.vy, 0) * .9 - F.jump * .52; p.vx += q.x * 30 } else { p.vx = q.x * F.run; p.vy = -F.jump * F.leap } p.cutting = 1; if (q.x) p.face = q.x > 0 ? 1 : -1 } }
   // the rope is full length unless an anchor has taken some in
   const [a, b] = P, one = (a.hold ? 1 : 0) + (b.hold ? 1 : 0) === 1, k = a.hold ? 0 : 1, an = P[k]
-  if (!one) S.lock = 0
-  if (one && an.hold !== 4 && inp[k].pull) { an.pulled = .14; const g = gap(W, S); if (g > F.shortest) S.lock = max(F.shortest, min(S.lock || F.rope, g) - F.haul * H) }
+  if (!one && !(a.hold && b.hold && a.hold !== 4 && b.hold !== 4) || one && S.own !== k) S.lock = 0; else if (!one && S.lock) S.lock = min(F.rope, max(S.lock, gap(W, S))) // both holding: the rope stays as short as it was pulled, unless tired hands slide apart
+  if (one && an.hold !== 4 && inp[k].pull) { an.pulled = .14; const g = gap(W, S); if (g > F.shortest) { S.own = k; S.lock = min(S.lock || F.rope, max(F.shortest, g - 6, min(S.lock || F.rope, g) - F.haul * H)) } }
   const L = S.lock || F.rope, taut = gap(W, S) > L - 1.5
   for (let i = 0; i < 2; i++) { const p = P[i], q = inp[i]; if (p.hold && p.hold !== 4) { p.vx = p.vy = 0; p.x += clamp(p.hx - p.x, -2, 2); p.y += clamp(p.hy - p.y, -2.5, 2.5); if (p.hold > 1) p.on = 0; continue } if (p.hold === 4) continue
     const o = P[1 - i], hanging = !p.on && taut && o.hold; if (hanging) p.arm = min(F.wall, p.arm + F.rest * H)
@@ -148,13 +148,15 @@ function sub(W, S, inp) {
   // swing ropes: a weight on a string, heavier when someone holds on
   for (let j = 0; j < S.knots.length; j++) { const o = W.knots[j], q = S.knots[j]; let push = 0, on = 0; for (let i = 0; i < 2; i++) if (P[i].hold === 4 && P[i].ref === j) { push += inp[i].x; on++ }
     const dx = q.x - o.x, dy = q.y - o.y, d = len(dx, dy) || 1, ux = dx / d, uy = dy / d; q.vy += F.up * H; if (on) { const f = F.pump * push / on * H; q.vx += f * uy; q.vy -= f * ux } const drag = 1 - (on ? F.swingDrag : .9) * H; q.vx *= drag; q.vy *= drag
-    const v = q.vx * ux + q.vy * uy; q.vx -= v * ux; q.vy -= v * uy; q.x += q.vx * H; q.y += q.vy * H; const ex = q.x - o.x, ey = q.y - o.y, e = len(ex, ey) || 1; q.x = o.x + ex / e * o.r; q.y = o.y + ey / e * o.r }
+    const v = q.vx * ux + q.vy * uy; q.vx -= v * ux; q.vy -= v * uy; q.x += q.vx * H; q.y += q.vy * H; const ex = q.x - o.x, ey = q.y - o.y, e = len(ex, ey) || 1; const qx = q.x - q.vx * H, qy = q.y - q.vy * H; q.x = o.x + ex / e * o.r; q.y = o.y + ey / e * o.r
+    for (const p of P) if (p.hold === 4 && p.ref === j && hits(W, ...seat(W, S, p), p)) { q.x = qx; q.y = qy; q.vx *= -.3; q.vy *= -.3; break } }
   rope(W, S, L); if (one && taut) stiff(W, S, 1 - k, inp[1 - k].x, L)
   for (let i = 0; i < 2; i++) { const p = P[i]; if (p.hold && p.hold !== 4) continue; if (p.hold === 4) { ride(W, S, p); continue } slide(W, p, p.vx * H, 0, taut && (P[1 - i].hold || p.dead), S, L); slide(W, p, 0, p.vy * H, 0) }
   stretch(W, S, L)
   for (const p of P) if (p.on && !p.hold && !hits(W, p.x, p.y + 1.5, p)) p.on = 0 // the rope can lift you off your feet
 }
-function ride(W, S, p) { const o = W.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r, x = o.x + (q.x - o.x) * u, y = o.y + (q.y - o.y) * u + FEEL.hand; if (hits(W, x, y, p)) { q.vx *= -.3; q.vy *= -.3 } p.x += clamp(x - p.x, -5, 5); p.y += clamp(y - p.y, -5, 5); p.vx = q.vx * u; p.vy = q.vy * u; p.on = 0 }
+const seat = (W, S, p) => { const o = W.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r; return [o.x + (q.x - o.x) * u, o.y + (q.y - o.y) * u + FEEL.hand] } // where the feet of someone on a swing rope are
+function ride(W, S, p) { const o = W.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r, [x, y] = seat(W, S, p), nx = p.x + clamp(x - p.x, -5, 5), ny = p.y + clamp(y - p.y, -5, 5), in_ = hits(W, p.x, p.y, p); if (in_ || !hits(W, nx, p.y, p)) p.x = nx; if (in_ || !hits(W, p.x, ny, p)) p.y = ny; p.vx = q.vx * u; p.vy = q.vy * u; p.on = 0 }
 // how easily someone moves along the rope: not at all when anchored, only along the arc when on a swing rope
 function ease(W, S, p, nx, ny) { if (p.hold === 4) { const o = W.knots[p.ref], q = S.knots[p.ref], t = ((q.y - o.y) * nx - (q.x - o.x) * ny) / o.r; return t * t * .6 } return p.hold || p.dug ? 0 : p.dead ? FEEL.light : 1 }
 function pushAlong(W, S, p, nx, ny, v) { if (p.hold === 4) { const o = W.knots[p.ref], q = S.knots[p.ref], tx = (q.y - o.y) / o.r, ty = -(q.x - o.x) / o.r, k = (tx * nx + ty * ny) * v; q.vx += tx * k; q.vy += ty * k } else { p.vx += nx * v; p.vy += ny * v } }

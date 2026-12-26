@@ -205,7 +205,7 @@ Spelunky's creator advises getting a game playable from start to finish before p
 **Phase 4: Dress it up.** Swap the plain blocks for the sea stack art and add sounds and music. Apply the rest of the design section, then play it back in slow motion and look again the next day, which is when flaws show.
 *Go* if it plays as well as the plain version. *Stop* adding detail if it hides ledges or the rope.
 
-**Phase 5: Personal layer.** Add notes, photos, jokes, and a summit scene with a tally of falls and rescues. *The summit, its tally, postcards and notes in bottles are built. Photos are still to come. Jokes can go in the notes.*
+**Phase 5: Personal layer.** Add notes, photos, jokes, and a summit scene with a tally of falls and rescues. *The summit, its tally, postcards, and notes and photos in bottles are built. Jokes can go in the notes.*
 *Go* if nothing private opens without the room password. *Stop* and move it if anything does.
 
 **Phase 6: Polish and grow.** Add effects, then the next level from [`levels.md`](levels.md), one at a time. Seeded worlds, jobs and runs are in [`more-worlds.md`](more-worlds.md), and [`premium.md`](premium.md) is the standard every level has to meet.
