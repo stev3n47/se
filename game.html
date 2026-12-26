@@ -1697,11 +1697,36 @@ const buzz = (ms, always) => { if (soundOn || always) try { navigator.vibrate?.(
 const SCALE = { sea: [0, 2, 4, 7, 9], wreck: [0, 3, 5, 7, 10], town: [0, 2, 4, 6, 9], glass: [0, 4, 5, 7, 11] }
 const note = k => 196 * 2 ** (((tune?.root ?? 0) + k) / 12)
 function pluck(k, when = 0, v = .11) { const f = note(k); tone(f, 1.3, v, { wet: .55, when }); tone(f * 2.76, .10, v * .25, { when }); tone(f * 2, .5, v * .22, { when, wet: .4 }) }
-function writeTune(word, land, i) { const d = dice(`tune:${word}/${i}`), s = SCALE[land], at = k => s[(k % 5 + 5) % 5] + 12 * Math.floor(k / 5); let k = d.int(3, 6); const bar = () => Array.from({ length: 8 }, (_, j) => { if (!d.chance(j % 2 ? 34 : 68)) return null; k = clamp(k + d.int(-2, 2), 0, 10); return at(k) }), a = bar(), b = bar(), c = bar(); tune = { root: d.pick([-5, -3, 0, 2, 4]), bars: [a, b, a, c], bass: [0, d.pick([3, 4]), d.pick([1, 2]), 4].map(at), beat: .30 + d.int(0, 5) * .012, n: 0, next: 0 } }
-function music() { if (!live() || !tune) return; if (tune.next < AC.currentTime - 1) tune.next = AC.currentTime + .1; while (tune.next < AC.currentTime + .25) { const w = tune.next - AC.currentTime, b = tune.bars[(tune.n >> 3) % 4], k = b[tune.n % 8]; if (k !== null) pluck(k, w, .07 + (tune.n % 4 ? 0 : .02)); if (tune.n % 8 === 0) tone(note(tune.bass[(tune.n >> 3) % 4] - 24), 2.2, .12, { type: 'deep', when: w, hit: .05, wet: .5 }); tune.n++; tune.next += tune.beat } }
+// It has a few parts, so a long climb never hears the same bars for minutes, and it listens to what you do
+/** what the tune hears: how high you are (0 to 1), and whether someone hangs on the rope (1) or is gone (2). The game fills this in */
+let ear = () => [0, 0]
+function writeTune(word, land, i) {
+  const d = dice(`tune:${word}/${i}`), s = SCALE[land], at = k => s[(k % 5 + 5) % 5] + 12 * Math.floor(k / 5); let k = d.int(3, 6)
+  const bar = () => Array.from({ length: 8 }, (_, j) => { if (!d.chance(j % 2 ? 34 : 68)) return null; k = clamp(k + d.int(-2, 2), 0, 10); return at(k) }), a = bar(), b = bar(), c = bar()
+  tune = { root: d.pick([-5, -3, 0, 2, 4]), bars: [a, b, a, c], bass: [0, d.pick([3, 4]), d.pick([1, 2]), 4], beat: .30 + d.int(0, 5) * .012, n: 0, next: 0, at }
+  k = d.int(6, 8); const e = bar(), f = bar(), few = () => { const r = Array(8).fill(null), q = d.int(2, 6); r[d.pick([0, 2])] = at(q); r[d.pick([4, 5, 6])] = at(q + d.pick([-2, -1, 1, 2])); return r }, none = Array(8).fill(null)
+  const sweet = v => [3, 4, 5, 7, 8, 9].includes(v % 12); tune.chord = q => { const l = [2, 3, 1, 4, 5].map(n => at(q + n) - at(q)).filter(sweet); for (const x of l) for (const y of l) if (y > x && sweet(y - x)) return [0, x, y].map(v => v + at(q)); return [at(q)] } // only notes that go together
+  tune.parts = { A: [a, b, a, c], B: [e, f, e, c], C: [few(), none, few(), none] }; tune.low = [d.pick([3, 4]), 0, d.pick([1, 2, 3]), 4]; tune.form = d.pick(['AABCAB', 'ABACBA', 'AABACB']) // four bars each, then from the start, never quite the same
+}
+function music() {
+  if (!live() || !tune) return; if (tune.next < AC.currentTime - 1) tune.next = AC.currentTime + .1
+  while (tune.next < AC.currentTime + .25) {
+    const w = tune.next - AC.currentTime, s = tune.n % 8, bar = tune.n >> 3, part = tune.form[(bar >> 2) % tune.form.length], low = (part === 'B' ? tune.low : tune.bass)[bar % 4], [high, held] = ear(), v = .07 + (tune.n % 4 ? 0 : .02), up = clamp((high - .25) / .4, 0, 1), top = clamp((high - .6) / .3, 0, 1)
+    let k = tune.parts[part][bar % 4][s]; if (held === 2 && s % 4 || held === 1 && s % 2) k = null // someone hangs: it holds its breath. Someone is gone: hardly anything is left
+    if (k !== null) {
+      if (!held && bar > 15 && Math.random() < .12) k += k > 14 ? -12 : 12
+      pluck(held === 2 ? k - 12 : k, w, held ? v * .7 : v); if (up && !held && s % 2 === 0) pluck(k + 12, w + tune.beat * .5, .032 * up) // higher up, a second one answers
+    }
+    if (s === 0) { tone(note(tune.at(low) - 24), 2.2, .12, { type: 'deep', when: w, hit: .05, wet: .5 }); if (top && !held) for (const q of tune.chord(low)) tone(note(q - 12), tune.beat * 7.6, .028 * top, { type: 'triangle', when: w, hit: .7, wet: .6 }) } // and near the top there are warm chords under it
+    if (held === 1 && s === 4) tone(note(tune.at(low) - 24), .7, .09, { type: 'deep', when: w, hit: .03, wet: .3 })
+    tune.n++; tune.next += tune.beat
+  }
+}
 let airTime = 0
 function air(dt) { if (!live() || !cur) return; music(); airTime -= dt; if (airTime > 0) return; airTime = rnd(.05, .2)
   const near = cur.fires.reduce((m, f) => f.lit ? Math.min(m, Math.hypot(f.x - lead.x, f.y - lead.y)) : m, 999); if (near < 260 && Math.random() < .7) hiss(rnd(1800, 5200), .018, .12 * (1 - near / 260), { q: 3 })
+  const wet = cur.sea ? 999 : (cur.pools ?? []).reduce((m, [x0, x1, h]) => Math.min(m, Math.hypot(lead.x - clamp(lead.x, x0 * T, (x1 + 1) * T), lead.y - cur.Y(h + 1))), 999); if (wet < 190 && Math.random() < .28) hiss(rnd(320, 620), .24, .07 * (1 - wet / 190), { q: 2.2, to: rnd(520, 1000), hit: .09, wet: .35 }) // water close by laps at the stone
+  if (/night|dusk/.test(cur.set.look) && !cur.cave && cur.land !== 'wreck' && Math.random() < .07) { const f = rnd(4100, 4500), n = Math.random() < .5 ? 3 : 4; for (let i = 0; i < n; i++) tone(f, .035, .011, { hit: .008, when: i * .06, wet: .4 }) } // crickets
   if (Math.random() < .10) cur.sea ? hiss(320, 2.6, .05, { hit: 1.1, q: .5, to: 520, wet: .3 }) : cur.land === 'glass' ? SFX.chirp() : cur.land === 'wreck' ? tone(rnd(60, 90), .5, .03, { type: 'sawtooth', to: 55, wet: .6 }) : hiss(500, 2.4, .025, { hit: 1, q: .6, wet: .3 }) }
 
 // ---- life: springs, wind, dust and sparks, creatures
@@ -2456,6 +2481,7 @@ async function sendCard() {
 $('#c-save').onclick = sendCard; $('#c-close').onclick = () => { $('#card').classList.remove('on') }
 
 // ---- how far you've come: a rope at the edge of the glass, with a knot for every campfire and both your heads beside it
+ear = () => { const [a, z] = tall.ends; return [cur.scene || !tall.at ? 0 : clamp(((tall.at[0] + tall.at[1]) / 2 - a) / (z - a || 1), 0, 1), cur.scene ? 0 : S.p.some(p => p.dead) ? 2 : S.p.some((_, i) => PX.hangs(cur.G, S, i)) ? 1 : 0] }
 const tall = { at: null, to: [0, 0], knots: [], ends: [0, 1], pad: 0 }, HEAD = [[28, 19, 32, 38], [29, 31, 32, 28]], heads = {}
 /** a climber's head, cut out of the drawn one, looking left. small: every second pixel, with a dark edge around it. pale: for a ghost */
 function headOf(i, small, pale) {
@@ -2648,7 +2674,7 @@ const album = {}
 $('#b-album').onclick = () => openAlbum(true); $('#album header button').onclick = () => openAlbum(false)
 
 // ---- is there a newer version? The page knows its own number and asks the site now and then. At the Start and in the Room it then starts afresh by itself, as soon as nobody is in the middle of something. At the top it only offers a button, because your postcard is there. Never during a climb
-const VERSION = '77391f91'; let newer = '', looked = -1e9
+const VERSION = 'e33cc533'; let newer = '', looked = -1e9
 async function look(gap = 6e5) { if (newer || !location.protocol.startsWith('http') || performance.now() - looked < gap) return; looked = performance.now(); try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{8}$/.test(v) && v !== VERSION && sessionStorage.getItem('climb-tried') !== v) { newer = v; freshen() } } catch {} }
 /** a page is open, or something is half written: a new start would throw it away */
 const opened_ = () => !!document.querySelector('.page.on,#sheet.on,#door.on'), amid = () => opened_() || onPage() || mailing || [...desk.values()].some(q => performance.now() - q.at < 18e5)
@@ -2821,7 +2847,7 @@ function fitPads() { const d = Math.min(3, devicePixelRatio || 1), room = Math.m
 for (const el of document.querySelectorAll('.key')) el.style.backgroundImage = `url(${PADS[el.dataset.act ?? el.id]})`
 addEventListener('resize', fitPads); new ResizeObserver(() => { size(); placeWords(); fitPaper(); padTop(); if (cur) { if (cur.scene) [cam.x, cam.y] = sceneAt(); bound(); draw(now); show() } }).observe($('#glass'))
 Promise.all([ready, skins, fonts]).then(() => { Object.assign(FACE, SKIN, { down: mixed('hold', stamp('jump'), true), point: mixed('pull', stamp('hold')) }); size(); who(); fitPads(); world_(store('climb-word') ?? ''); const code = location.hash.slice(1).toUpperCase(); if (isCode(code)) two.enter(code); else goStart(); $('#wait').remove(); requestAnimationFrame(loop); setTimeout(keepCopy, 3000); try { if (sessionStorage.getItem('climb-tried') === VERSION) { sessionStorage.removeItem('climb-tried'); tip('Updated to the newest version') } } catch {} })
-self.game = { drawn: () => drawn, rest: () => { touched = -1e9 }, sfx, music, sky: l => { skyAt.test = l; if (cur?.scene) { cur.set.look = skyAt(); pale() } }, vox: () => ({ mic, spoken, talk }), hug, onThisDay, want, cozy, haul, landOf, duo, view: () => [VW, VH], camp: goCamp, tape, detail, fine: () => good, paused: () => paused, world: world_, level: () => level, polaroid, pick, shrink, showPhoto, bell, daily, today, later, VERSION, maps: MAPS, jar, tops, tall, read, unread, note: () => note_, openNotes, showCard, album: openAlbum, sound: () => [soundOn, AC?.state ?? ''], audio: () => AC, newer: v => { newer = v; freshen() }, S: () => S, need: () => need(), feel, ghosts, pings, sign, knows, postcard, teachNow: (id, i) => { delete knows[id]; Object.assign(sign, { id, i, t: 0, out: 0, gone: -9, pic: signPic(id, i) }) }, awake: () => !!lamp_, cur: () => cur, input, open: i => { open_(MAPS[i]); screen('climb') }, back, two, call, tale: () => taleNow(), summit: goSummit, voice, run: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt) }, time: n => { const t = performance.now(); for (let i = 0; i < n; i++) frame(1 / 60); return (performance.now() - t) / n }, pose: () => duo.map(m => [m.k, m.x, m.y, m.mood]), cam } // for tests
+self.game = { drawn: () => drawn, rest: () => { touched = -1e9 }, sfx, music, tune: () => tune, hear: f => { ear = f }, ear: () => ear(),  sky: l => { skyAt.test = l; if (cur?.scene) { cur.set.look = skyAt(); pale() } }, vox: () => ({ mic, spoken, talk }), hug, onThisDay, want, cozy, haul, landOf, duo, view: () => [VW, VH], camp: goCamp, tape, detail, fine: () => good, paused: () => paused, world: world_, level: () => level, polaroid, pick, shrink, showPhoto, bell, daily, today, later, VERSION, maps: MAPS, jar, tops, tall, read, unread, note: () => note_, openNotes, showCard, album: openAlbum, sound: () => [soundOn, AC?.state ?? ''], audio: () => AC, newer: v => { newer = v; freshen() }, S: () => S, need: () => need(), feel, ghosts, pings, sign, knows, postcard, teachNow: (id, i) => { delete knows[id]; Object.assign(sign, { id, i, t: 0, out: 0, gone: -9, pic: signPic(id, i) }) }, awake: () => !!lamp_, cur: () => cur, input, open: i => { open_(MAPS[i]); screen('climb') }, back, two, call, tale: () => taleNow(), summit: goSummit, voice, run: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt) }, time: n => { const t = performance.now(); for (let i = 0; i < n; i++) frame(1 / 60); return (performance.now() - t) / n }, pose: () => duo.map(m => [m.k, m.x, m.y, m.mood]), cam } // for tests
 
 
 }

@@ -76,6 +76,7 @@ Put the game online with the steps in [`online/README.md`](online/README.md), th
 - **A new phone keeps your memories.** Open the room on it and say who you were. Once your partner says yes on their phone, your notes, photos, voices and postcards are back.
 - **A play report** under Pause, Help: one tap copies how the last climbs went (pictures a second, the line, falls). No names, no notes. Paste it to whoever works on the game.
 - **A small rope at the side** shows how far you've climbed, with a knot for every campfire and both your heads.
+- **Every climb has its own tune,** and it listens. It takes about a minute before its parts come back, a second voice joins as you get higher, it holds its breath while one of you hangs on the rope, and hardly anything is left when one of you is a ghost. By night there are crickets, and water laps when you stand near it.
 - **The phone remembers the sound setting** and starts the sound again after a call. An iPhone on silent plays nothing, so the game says so when you turn the sound on.
 - **The game updates itself** on the Start and Room screens, and never in the middle of a climb.
 - **A link opened inside another app,** like Instagram, runs in that app's own small browser, which forgets who you are. The Room then says to open it in Safari or Chrome.
