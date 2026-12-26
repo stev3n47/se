@@ -49,7 +49,7 @@ function writeTune(word, land, i) {
   tune.parts = { A: [a, b, a, c], B: [e, f, e, c], C: [few(), none, few(), none] }; tune.low = [d.pick([3, 4]), 0, d.pick([1, 2, 3]), 4]; tune.form = d.pick(['AABCAB', 'ABACBA', 'AABACB']) // four bars each, then from the start, never quite the same
 }
 function music() {
-  if (!live() || !tune) return; if (tune.next < AC.currentTime - 1) tune.next = AC.currentTime + .1
+  if (!live() || !tune) return; if (tune.next < AC.currentTime - .05) tune.next = AC.currentTime + .1 // late? Then leave notes out, not all of them at once
   while (tune.next < AC.currentTime + .25) {
     const w = tune.next - AC.currentTime, s = tune.n % 8, bar = tune.n >> 3, part = tune.form[(bar >> 2) % tune.form.length], low = (part === 'B' ? tune.low : tune.bass)[bar % 4], [high, held] = ear(), v = .07 + (tune.n % 4 ? 0 : .02), up = clamp((high - .25) / .4, 0, 1), top = clamp((high - .6) / .3, 0, 1)
     let k = tune.parts[part][bar % 4][s]; if (held === 2 && s % 4 || held === 1 && s % 2) k = null // someone hangs: it holds its breath. Someone is gone: hardly anything is left

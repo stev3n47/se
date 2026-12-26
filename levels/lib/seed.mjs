@@ -243,7 +243,10 @@ function attempt(plan, D, d) {
   else if (water) for (let i = 0; i < 3; i++) { const x = d.int(8, W - 8); if (open(x - 1, x + 1, water, water + 2) && !G[at(x, water - 1)]) props.push(['props/buoy', x, water - .25, i * 4]) }
 
   const pools = new Uint8Array(W * H)
-  const rows = () => Array.from({ length: H }, (_, r) => { let s = ''; for (let x = 0, y = H - 1 - r; x < W; x++) { const g = G[at(x, y)]; s += letters.get(`${x},${y}`) ?? (g === 1 ? '#' : g === 2 ? 'P' : y < water || pools[at(x, y)] ? '~' : '.') } return s })
+  // rock laid later can come between a beam and its ring, which then hangs from that rock. A beam with nothing on it is left out
+  const Z = (x, y) => letters.get(`${x},${y}`) === 'Z', holds = (x, y) => { for (let q = y - 1; q >= 0 && !G[at(x, q)]; q--) if ('IO12'.includes(letters.get(`${x},${q}`) ?? '-')) return true; return false }
+  const bare = (x, y) => { let l = x, r = x; while (Z(l - 1, y)) l--; while (Z(r + 1, y)) r++; for (let q = l; q <= r; q++) if (holds(q, y)) return false; return true }
+  const rows = () => Array.from({ length: H }, (_, r) => { let s = ''; for (let x = 0, y = H - 1 - r; x < W; x++) { const g = G[at(x, y)]; s += (Z(x, y) && bare(x, y) ? 0 : letters.get(`${x},${y}`)) || (g === 1 ? '#' : g === 2 ? 'P' : y < water || pools[at(x, y)] ? '~' : '.') } return s })
   const flood = nodes => { let any = false; for (const n of nodes) { if (n.type !== 'ledge') continue; const shut = x => x < 0 || x >= W || G[at(x, n.h)] || pools[at(x, n.h)]; if (shut(n.x0 - 1) && shut(n.x1 + 1)) { for (let x = n.x0; x <= n.x1; x++) pools[at(x, n.h)] = 1; any = true } else if (fill) { for (let x = n.x0; x <= n.x1; x++) if (!AIR[at(x, n.h)]) { G[at(x, n.h)] = 1; any = true } } } return any }
   return { rows, flood, swings: gaps.length, set: { land: plan.land, look: plan.light, screens: [], route, props, hang, hung: hangers, lifts: [] } }
 }

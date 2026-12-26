@@ -990,7 +990,10 @@ function attempt(plan, D, d) {
   else if (water) for (let i = 0; i < 3; i++) { const x = d.int(8, W - 8); if (open(x - 1, x + 1, water, water + 2) && !G[at(x, water - 1)]) props.push(['props/buoy', x, water - .25, i * 4]) }
 
   const pools = new Uint8Array(W * H)
-  const rows = () => Array.from({ length: H }, (_, r) => { let s = ''; for (let x = 0, y = H - 1 - r; x < W; x++) { const g = G[at(x, y)]; s += letters.get(`${x},${y}`) ?? (g === 1 ? '#' : g === 2 ? 'P' : y < water || pools[at(x, y)] ? '~' : '.') } return s })
+  // rock laid later can come between a beam and its ring, which then hangs from that rock. A beam with nothing on it is left out
+  const Z = (x, y) => letters.get(`${x},${y}`) === 'Z', holds = (x, y) => { for (let q = y - 1; q >= 0 && !G[at(x, q)]; q--) if ('IO12'.includes(letters.get(`${x},${q}`) ?? '-')) return true; return false }
+  const bare = (x, y) => { let l = x, r = x; while (Z(l - 1, y)) l--; while (Z(r + 1, y)) r++; for (let q = l; q <= r; q++) if (holds(q, y)) return false; return true }
+  const rows = () => Array.from({ length: H }, (_, r) => { let s = ''; for (let x = 0, y = H - 1 - r; x < W; x++) { const g = G[at(x, y)]; s += (Z(x, y) && bare(x, y) ? 0 : letters.get(`${x},${y}`)) || (g === 1 ? '#' : g === 2 ? 'P' : y < water || pools[at(x, y)] ? '~' : '.') } return s })
   const flood = nodes => { let any = false; for (const n of nodes) { if (n.type !== 'ledge') continue; const shut = x => x < 0 || x >= W || G[at(x, n.h)] || pools[at(x, n.h)]; if (shut(n.x0 - 1) && shut(n.x1 + 1)) { for (let x = n.x0; x <= n.x1; x++) pools[at(x, n.h)] = 1; any = true } else if (fill) { for (let x = n.x0; x <= n.x1; x++) if (!AIR[at(x, n.h)]) { G[at(x, n.h)] = 1; any = true } } } return any }
   return { rows, flood, swings: gaps.length, set: { land: plan.land, look: plan.light, screens: [], route, props, hang, hung: hangers, lifts: [] } }
 }
@@ -1711,7 +1714,7 @@ function writeTune(word, land, i) {
   tune.parts = { A: [a, b, a, c], B: [e, f, e, c], C: [few(), none, few(), none] }; tune.low = [d.pick([3, 4]), 0, d.pick([1, 2, 3]), 4]; tune.form = d.pick(['AABCAB', 'ABACBA', 'AABACB']) // four bars each, then from the start, never quite the same
 }
 function music() {
-  if (!live() || !tune) return; if (tune.next < AC.currentTime - 1) tune.next = AC.currentTime + .1
+  if (!live() || !tune) return; if (tune.next < AC.currentTime - .05) tune.next = AC.currentTime + .1 // late? Then leave notes out, not all of them at once
   while (tune.next < AC.currentTime + .25) {
     const w = tune.next - AC.currentTime, s = tune.n % 8, bar = tune.n >> 3, part = tune.form[(bar >> 2) % tune.form.length], low = (part === 'B' ? tune.low : tune.bass)[bar % 4], [high, held] = ear(), v = .07 + (tune.n % 4 ? 0 : .02), up = clamp((high - .25) / .4, 0, 1), top = clamp((high - .6) / .3, 0, 1)
     let k = tune.parts[part][bar % 4][s]; if (held === 2 && s % 4 || held === 1 && s % 2) k = null // someone hangs: it holds its breath. Someone is gone: hardly anything is left
@@ -2057,8 +2060,8 @@ const clockOf = s => `0:${String(Math.max(0, Math.round(s))).padStart(2, '0')}`
 
 /** play it, or stop it when it is the one that plays. tapped: a finger asked for it, so it may also sound with the game's own sound off, and on a phone set to silent */
 async function listen(key, load, tapped) {
-  const same = talk?.key === key; hush(); if (same || mic) return; const t = talk = { key, s: 1, src: null }; if (tapped) route('playback'); openSound(); drawVoices()
-  try { const b = await load(); await AC.resume(); if (talk !== t) return; const x = unpack(b), a = AC.createBuffer(1, x.length, PER_S), src = AC.createBufferSource(); a.copyToChannel(x, 0); src.buffer = a; src.connect(AC.destination); OUT.gain.setTargetAtTime(.16, AC.currentTime, .08); src.onended = () => { if (talk === t) hush() }; src.start(); Object.assign(t, { src, at: AC.currentTime, s: x.length / PER_S }); voiceLoop() } catch { if (talk !== t) return; hush(); if ($('#notes').classList.contains('on')) { said = 'That voice didn’t load. Try again in a moment.'; notes() } }
+  const same = talk?.key === key; hush(); if (same || mic) return; const t = talk = { key, s: 1, src: null }; if (tapped) route('playback'); drawVoices()
+  try { openSound(); const b = await load(); await AC.resume(); if (talk !== t) return; const x = unpack(b), a = AC.createBuffer(1, x.length, PER_S), src = AC.createBufferSource(); a.copyToChannel(x, 0); src.buffer = a; src.connect(AC.destination); OUT.gain.setTargetAtTime(.16, AC.currentTime, .08); src.onended = () => { if (talk === t) hush() }; src.start(); Object.assign(t, { src, at: AC.currentTime, s: x.length / PER_S }); voiceLoop() } catch { if (talk !== t) return; hush(); if ($('#notes').classList.contains('on')) { said = 'That voice didn’t load. Try again in a moment.'; notes() } }
 }
 function hush() { const t = talk; if (!t) return; talk = null; if (t.src) { t.src.onended = null; try { t.src.stop() } catch {} } if (OUT) { OUT.gain.cancelScheduledValues(AC.currentTime); OUT.gain.setTargetAtTime(.8, AC.currentTime, .3) } route('auto'); if (!soundOn) AC?.suspend(); drawVoices() }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); mic?.stop() } })
@@ -2066,9 +2069,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { hus
 /** say it. Press again to stop, and after ten seconds it stops by itself */
 async function hearMe() {
   if (mic) return mic.stop(); hush(); said = ''; const m = mic = { raw: [], n: 0, rate: 48000, loud: new Array(BARS).fill(0), stop() { this.end(true) }, end(keep_) { if (mic === this) mic = null; notes() } }; notes(); const fail = t => { if (mic === m) m.end(false); said = t; notes() }
-  if (!navigator.mediaDevices?.getUserMedia) return fail('This browser can’t record. Try Safari or Chrome.'); let C = null, flow = null, dead = 0; route('play-and-record'); try { C = new (self.AudioContext || self.webkitAudioContext)() } catch {} // before the microphone opens, and right at the tap: some iPhones crackle otherwise
+  if (!navigator.mediaDevices?.getUserMedia) return fail('This browser can’t record. Try Safari or Chrome.'); let C = null, flow = null, dead = 0, had = 0; route('play-and-record'); try { C = new (self.AudioContext || self.webkitAudioContext)() } catch {} // before the microphone opens, and right at the tap: some iPhones crackle otherwise
   // afterwards an iPhone keeps playing everything softly, out of the speaker you hold to your ear, until it is told that the talking is over
-  const close = () => { clearTimeout(dead); flow?.getTracks().forEach(t => { t.onended = null; t.stop() }); C?.close().catch(() => {}); if (mic === m) mic = null; route('playback'); route('auto'); wakeSound() }
+  const close = () => { clearInterval(dead); flow?.getTracks().forEach(t => { t.onended = null; t.stop() }); C?.close().catch(() => {}); if (mic === m) mic = null; if (mic) return; route('playback'); route('auto'); wakeSound() } // you're already saying it again? Then leave the phone listening
   await Promise.race([AC?.suspend()?.catch(() => {}), new Promise(ok => setTimeout(ok, 300))]) // the game's own music stays out of it. A phone in a call may never answer that
   try { flow = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }) } catch (e) { close(); return fail(e.name === 'NotAllowedError' ? 'The game may not use the microphone. You can allow it in the browser’s settings for this page.' : e.name === 'NotFoundError' ? 'No microphone found.' : 'The microphone is busy. Are you in a call? Try again after it.') }
   if (mic !== m) return close() // you were gone before the phone said yes
@@ -2076,7 +2079,7 @@ async function hearMe() {
   try {
     m.rate = C.sampleRate; const from = C.createMediaStreamSource(flow), take = x => { if (m.over) return; m.raw.push(x); let s = 0; for (const v of x) s += v * v; const i = Math.min(BARS - 1, m.n / (m.rate * SAY) * BARS | 0); m.loud[i] = Math.max(m.loud[i], Math.sqrt(s / x.length)); m.n += x.length; if (m.n >= m.rate * SAY) m.stop() }; let ear
     try { const at = URL.createObjectURL(new Blob(['registerProcessor("ear",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process([i]){const x=i[0];if(x){this.b.set(x,this.n);if((this.n+=x.length)>=2048){this.port.postMessage(this.b.slice());this.n=0}}return true}})'], { type: 'text/javascript' })); await C.audioWorklet.addModule(at); URL.revokeObjectURL(at); ear = new AudioWorkletNode(C, 'ear'); ear.port.onmessage = e => take(e.data) } catch { ear = C.createScriptProcessor(4096, 1, 1); ear.onaudioprocess = e => take(e.inputBuffer.getChannelData(0).slice()) }
-    if (m.over || mic !== m) return close(); from.connect(ear); ear.connect(C.destination); await C.resume(); flow.getTracks()[0].onended = () => m.stop(); dead = setTimeout(() => { if (!m.n) { m.end(false); fail('No sound came from the microphone. Try again in a moment.') } }, 3000); buzz(20); voiceLoop()
+    if (m.over || mic !== m) return close(); from.connect(ear); ear.connect(C.destination); await C.resume(); flow.getTracks()[0].onended = () => m.stop(); dead = setInterval(() => { if (!m.n) { m.end(false); fail('No sound came from the microphone. Try again in a moment.') } else if (m.n === had) m.stop(); had = m.n }, 3000); buzz(20); voiceLoop()
   } catch { m.end(false); fail('The microphone didn’t start. Try again in a moment.') }
 }
 
@@ -2459,7 +2462,7 @@ let paused = false, pausedAt = 0
 function sheet(on, title) { if (on && !paused) pausedAt = performance.now(); paused = on; $('#sheet').classList.toggle('on', on); $('#sheet').inert = !on; openCalls(false); if (!on) return; $('#help2').hidden = $('#p-report').hidden = true; $('#sheet>div').scrollTop = 0; $('#sheet h2').textContent = title; label($('#p-fire'), (two.on ? two.V.fire >= 0 : campfire) ? 'Back to the campfire' : 'Back to the start'); fitWide(); $('#sheet').focus({ preventScroll: true }) }
 function pause() { if (cur.scene || paused) return; if (two.on) { two.mine = true; two.send({ k: 'pause' }) } else stop = true; input.settle(); sheet(true, level.name) }
 function resume() { if (!paused) return; if (two.on) { two.mine = false; return two.send({ k: 'resume' }) } stop = false; input.settle(); sheet(false) } // online, the sheet leaves when the room says go
-$('#p-go').onclick = resume; $('#p-fire').onclick = () => { if (two.on) two.send({ k: 'give' }); else { stop = false; back(campfire ? 'Back to the campfire' : 'Back to the start') } resume() }
+$('#p-go').onclick = resume; $('#p-fire').onclick = () => { if (two.on) two.send({ k: 'give' }); else { stop = false; if (!done) back(campfire ? 'Back to the campfire' : 'Back to the start') } resume() } // you’ve just made it? Then the summit is where you’re going
 $('#p-skip').onclick = skipOn; $('#p-other').onclick = () => { sheet(false); menu(true) }; $('#p-leave').onclick = () => { sheet(false); stop = false; goStart() }; /** the small pictures in Help: the marks from the buttons, and things from the climb */
 function helpPics() {
   if (helpPics.done) return; helpPics.done = true; const box = (w, h, put_) => { const c = mk(w, h); put_(c.getContext('2d')); return c }, pics = { hold: stamp('hold'), pull: stamp('pull'), jump: stamp('jump'), ghost: headOf(0, false, true), say: stamp('signal'), keys: stamp('left'), hug: box(26, 22, x => { x.imageSmoothingEnabled = false; x.drawImage(HEARTS[1], 0, 0, 26, 22) }), note: box(22, 32, x => x.drawImage(IMG['props/bottle_spin'], 7, 2, 22, 36, 0, 0, 22, 32)), far: box(44, 36, x => x.drawImage(IMG['props/rope_coil'], 0, 0)) }
@@ -2706,7 +2709,7 @@ const album = {}
 $('#b-album').onclick = () => openAlbum(true); $('#album header button').onclick = () => openAlbum(false)
 
 // ---- is there a newer version? The page knows its own number and asks the site now and then. At the Start and in the Room it then starts afresh by itself, as soon as nobody is in the middle of something. At the top it only offers a button, because your postcard is there. Never during a climb
-const VERSION = 'aa724220'; let newer = '', looked = -1e9
+const VERSION = '0f5ae38a'; let newer = '', looked = -1e9
 async function look(gap = 6e5) { if (newer || !location.protocol.startsWith('http') || performance.now() - looked < gap) return; looked = performance.now(); try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{8}$/.test(v) && v !== VERSION && sessionStorage.getItem('climb-tried') !== v) { newer = v; freshen() } } catch {} }
 /** a page is open, or something is half written: a new start would throw it away */
 const opened_ = () => !!document.querySelector('.page.on,#sheet.on,#door.on'), amid = () => opened_() || onPage() || mailing || [...desk.values()].some(q => performance.now() - q.at < 18e5)
