@@ -759,7 +759,7 @@ function dice(word) {
   const int = (lo, hi) => lo + next() % (hi - lo + 1)
   return { int, chance: pct => next() % 100 < pct, pick: a => a[next() % a.length], shuffle: list => { const o = [...list]; for (let i = o.length - 1; i > 0; i--) { const k = next() % (i + 1); [o[i], o[k]] = [o[k], o[i]] } return o } }
 }
-const tidyWord = w => w.normalize('NFKC').trim().toLowerCase().replace(/[\s-]+/g, ' ')
+const tidyWord = w => w.normalize('NFKC').toLowerCase().replace(/[\s-]+/g, ' ').trim()
 
 // ---- what each land looks and feels like
 const LANDS = {
@@ -1393,7 +1393,7 @@ class Link {
     for (const [n, a, b] of m.r) for (let k = 0; k < n; k++) { this.M = stepMatch(copyMatch(this.M), a, b); this.C++; this.H[this.C % KEEP] = this.M; this.theirs = this.me ? a : b }
     if (m.M) { if (this.C === m.t && m.M.life === this.M.life && JSON.stringify(m.M.S) !== JSON.stringify(this.M.S)) this.stats.wrong++; this.M = { ...m.M, W: this.M.W }; this.C = m.t; this.H[this.C % KEEP] = this.M }
     this.next = m.q; if (this.C > this.n) this.n = this.C
-    const z = now - this.C * MS; this.zero = z < this.zero ? z : this.zero + (z - this.zero) * .002
+    if (m.r.length) { const z = now - this.C * MS; this.zero = z < this.zero ? z : this.zero + (z - this.zero) * .002 } // word that comes during 3, 2, 1, like a skip, says nothing about the time
     if (m.e !== undefined) { // are my presses getting there in time?
       if (m.e < 1) { this.stats.late++; this.lead = Math.min(AHEAD, this.lead + Math.min(3, 1 - m.e)); this.low = 99; this.lowAt = now }
       this.low = Math.min(this.low, m.e); if (now - this.lowAt > 4000) { if (this.low > SPARE + 1.5 && this.low < 99) this.lead = Math.max(1, this.lead - .5); this.low = 99; this.lowAt = now }
@@ -2706,7 +2706,7 @@ const album = {}
 $('#b-album').onclick = () => openAlbum(true); $('#album header button').onclick = () => openAlbum(false)
 
 // ---- is there a newer version? The page knows its own number and asks the site now and then. At the Start and in the Room it then starts afresh by itself, as soon as nobody is in the middle of something. At the top it only offers a button, because your postcard is there. Never during a climb
-const VERSION = '2e0246bf'; let newer = '', looked = -1e9
+const VERSION = 'aa724220'; let newer = '', looked = -1e9
 async function look(gap = 6e5) { if (newer || !location.protocol.startsWith('http') || performance.now() - looked < gap) return; looked = performance.now(); try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{8}$/.test(v) && v !== VERSION && sessionStorage.getItem('climb-tried') !== v) { newer = v; freshen() } } catch {} }
 /** a page is open, or something is half written: a new start would throw it away */
 const opened_ = () => !!document.querySelector('.page.on,#sheet.on,#door.on'), amid = () => opened_() || onPage() || mailing || [...desk.values()].some(q => performance.now() - q.at < 18e5)

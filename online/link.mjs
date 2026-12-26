@@ -41,7 +41,7 @@ export class Link {
     for (const [n, a, b] of m.r) for (let k = 0; k < n; k++) { this.M = stepMatch(copyMatch(this.M), a, b); this.C++; this.H[this.C % KEEP] = this.M; this.theirs = this.me ? a : b }
     if (m.M) { if (this.C === m.t && m.M.life === this.M.life && JSON.stringify(m.M.S) !== JSON.stringify(this.M.S)) this.stats.wrong++; this.M = { ...m.M, W: this.M.W }; this.C = m.t; this.H[this.C % KEEP] = this.M }
     this.next = m.q; if (this.C > this.n) this.n = this.C
-    const z = now - this.C * MS; this.zero = z < this.zero ? z : this.zero + (z - this.zero) * .002
+    if (m.r.length) { const z = now - this.C * MS; this.zero = z < this.zero ? z : this.zero + (z - this.zero) * .002 } // word that comes during 3, 2, 1, like a skip, says nothing about the time
     if (m.e !== undefined) { // are my presses getting there in time?
       if (m.e < 1) { this.stats.late++; this.lead = Math.min(AHEAD, this.lead + Math.min(3, 1 - m.e)); this.low = 99; this.lowAt = now }
       this.low = Math.min(this.low, m.e); if (now - this.lowAt > 4000) { if (this.low > SPARE + 1.5 && this.low < 99) this.lead = Math.max(1, this.lead - .5); this.low = 99; this.lowAt = now }

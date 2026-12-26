@@ -149,7 +149,7 @@ export class Room {
     if (m.k === 'door') return this.answer(i, m, now)
     if (m.k === 'bell') { if (m.sub) this.bells[s.token] = { sub: m.sub, told: 0 }; else delete this.bells[s.token]; this.tellBox(i); this.tellSeats(); return this.keep(now) } // worker.mjs has checked the address
     if (m.k === 'open' && goodLevel(m.level)) return this.open(m.level, now)
-    if (m.k === 'go' && !this.climbing) { if (this.M && !this.M.done) { this.climbing = true; this.seats.forEach(q => { q.ready = 0 }); this.held = -1e9; this.all({ k: 'level', level: this.level, n: this.n, t: this.T, M: this.plain() }); this.hold(now); this.tellSeats() } return }
+    if (m.k === 'go' && !this.climbing) { if (this.M && !this.M.done) { this.climbing = true; this.paused = -1; this.seats.forEach(q => { q.ready = 0 }); this.held = -1e9; this.all({ k: 'level', level: this.level, n: this.n, t: this.T, M: this.plain() }); this.hold(now); this.tellSeats() } return }
     if (m.k === 'ready' || m.k === 'back') { if (s.away && this.bells[s.token]) this.bells[s.token].told = 0; if (m.k === 'ready') s.ready = m.n; s.away = false; return this.tryGo(now) }
     if (m.k === 'away') { s.away = true; return this.hold(now) } // also in the room: a climb that starts now waits for them
     if (!this.climbing) return

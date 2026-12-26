@@ -12,7 +12,7 @@ export function dice(word) {
   const int = (lo, hi) => lo + next() % (hi - lo + 1)
   return { int, chance: pct => next() % 100 < pct, pick: a => a[next() % a.length], shuffle: list => { const o = [...list]; for (let i = o.length - 1; i > 0; i--) { const k = next() % (i + 1); [o[i], o[k]] = [o[k], o[i]] } return o } }
 }
-export const tidyWord = w => w.normalize('NFKC').trim().toLowerCase().replace(/[\s-]+/g, ' ')
+export const tidyWord = w => w.normalize('NFKC').toLowerCase().replace(/[\s-]+/g, ' ').trim()
 
 // ---- what each land looks and feels like
 export const LANDS = {
