@@ -7,6 +7,9 @@ import { goodSub, makeKeys, sign, seal } from './push.mjs'
 
 const DAY = 86400e3, KEEP = 60 * DAY, LONG = 400 * DAY // a room nobody has opened for this long is deleted. A room with notes or finished climbs in it stays much longer
 
+const MOST = 5.2e5, SILENT = 1e4 // the biggest note that may come in, and how long a line may stay open without a word
+/** what is sent, but never more than this. A phone can leave out how much it is */
+async function upTo(body, most) { const r = body?.getReader(), parts = []; let n = 0; while (r) { const { done, value } = await r.read(); if (done) break; if ((n += value.length) > most) { r.cancel().catch(() => {}); return null } parts.push(value) } return new Blob(parts) }
 const no = (t, status) => new Response(t, { status })
 
 export class Room extends DurableObject {
@@ -43,13 +46,14 @@ export class Room extends DurableObject {
     const token = req.headers.get('X-Climber') ?? '', [, what, no_] = url.pathname.match(/\/(pic|vox)\/(\d{1,9})$/) ?? [], n = +(no_ ?? 0)
     if (n && req.method === 'GET') { const b = this.game.mayLook(token, n, what) && await this.ctx.storage.get(`${what}:${n}`); return b ? new Response(b, { headers: { 'Content-Type': what === 'pic' ? 'image/jpeg' : 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store' } }) : no('Not here', 404) }
     const i = this.game.whose(token); if (i < 0 || req.method !== 'POST' || !url.pathname.endsWith('/note')) return no('Nothing here', 404)
-    if (!(+(req.headers.get('Content-Length') ?? 0) < 5.2e5)) return no('Too big', 413)
-    const f = await req.formData().catch(() => null), file = async k => { const v = f?.get(k); return v?.arrayBuffer ? new Uint8Array(await v.arrayBuffer()) : null }, pic = await file('pic'), vox = await file('vox'); if ((pic || vox) && this.game.photos() + !!pic + !!vox > PICS) return no('Full', 409); return this.game.write(i, f?.get('text') ?? '', pic, Date.now(), vox) ? no(vox ? 'ok vox' : 'ok', 200) : no('It doesn’t fit', 400)
+    const body = +(req.headers.get('Content-Length') ?? 0) < MOST && await upTo(req.body, MOST); if (!body) return no('Too big', 413)
+    const f = await new Response(body, { headers: { 'Content-Type': req.headers.get('Content-Type') ?? '' } }).formData().catch(() => null), file = async k => { const v = f?.get(k); return v?.arrayBuffer ? new Uint8Array(await v.arrayBuffer()) : null }, pic = await file('pic'), vox = await file('vox'); if ((pic || vox) && this.game.photos() + !!pic + !!vox > PICS) return no('Full', 409); return this.game.write(i, f?.get('text') ?? '', pic, Date.now(), vox) ? no(vox ? 'ok vox' : 'ok', 200) : no('It doesn’t fit', 400)
   }
 
   async fetch(req) {
     const url = new URL(req.url); this.home = url.origin; this.code = url.pathname.split('/')[2]; if (req.headers.get('Upgrade') !== 'websocket') return this.mail(req, url)
     const [theirs, ws] = Object.values(new WebSocketPair()); ws.accept(); let me = -1
+    setTimeout(() => { if (me < 0 && this.socks[2] !== ws) try { ws.close(1000, 'silent') } catch {} }, SILENT) // a line that never says who it is
     const bye = () => { if (me >= 0 && this.socks[me] === ws) { this.socks[me] = null; this.game.leave(me, Date.now()); this.pace() } me = -1; if (this.socks[2] === ws) this.socks[2] = null }
     ws.addEventListener('message', e => {
       if (typeof e.data !== 'string' || e.data.length > 4e5) return

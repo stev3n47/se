@@ -1261,7 +1261,7 @@ function live2(dt) { // one step of everything that isn't a climber
   if (cur.land === 'town' && Math.random() < dt * 5) { const c = cur.things.filter(o => o.n.endsWith('chimney') && seen(o.x, o.y)); if (c.length) { const o = c[Math.random() * c.length | 0]; bit(o.x + rnd(-4, 4), o.y - 40, rnd(2, 9), -rnd(14, 24), rnd(1.6, 2.8), '#fff0e0', 3, -4, 'smoke') } }
   if (cur.sea && (fishT -= dt) < 0) { fishT = rnd(3, 7); const x = cam.x + rnd(40, VW - 40), y = cur.Y(3) + 6; if (seen(x, y) && !cur.rock(Math.floor(x / T), 3)) { bits.push({ x, y, vx: rnd(-1, 1) > 0 ? 50 : -50, vy: -190, t: 0, life: .95, c: '', s: 0, g: 400, kind: 'fish' }); drops(x, y, 7) } }
   if (!cur.cave) { if (!passer && Math.random() < dt * .12) passer = { x: -40, y: rnd(30, VH * .4), v: rnd(26, 44) }; if (passer) { passer.x += passer.v * dt; if (passer.x > VW + 60) passer = null } }
-  kick.vx += (-kick.x * 300 - kick.vx * 18) * dt; kick.vy += (-kick.y * 300 - kick.vy * 18) * dt; kick.x += kick.vx * dt; kick.y += kick.vy * dt; punch = Math.max(0, punch - dt * 5); flash = Math.max(0, flash - dt * 7); creatures(dt)
+  kick.vx += (-kick.x * 300 - kick.vx * 18) * dt; kick.vy += (-kick.y * 300 - kick.vy * 18) * dt; kick.x += kick.vx * dt; kick.y += kick.vy * dt; if (calm) punch = kick.x = kick.y = kick.vx = kick.vy = 0 /* less motion was asked for */; punch = Math.max(0, punch - dt * 5); flash = Math.max(0, flash - dt * 7); creatures(dt)
 }
 
 // ---- drawing one frame of the box

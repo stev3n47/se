@@ -48,7 +48,7 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 Put the game online with the steps in [`online/README.md`](online/README.md), then play it on an iPhone and an Android: first on the same Wi-Fi, then with one of you on mobile data. Go on to Phase 3 if a missed swing feels like your own fault, not the connection's. Until then, leave jump timing, grip, the rope and new levels alone.
 
 - To change the feel, open `index.html` and press **Tune**. **Copy values** gives you a block to paste over `FEEL` in `levels/lib/physics.mjs`. Then run `python3 preview/seed/build.py`, which rebuilds the game.
-- To try it alone, press Hold and then **You**. The climber you leave keeps holding.
+- To try it alone on a phone, press Hold and then **You**. The climber you leave keeps holding. On a computer the keyboard plays both of you.
 - `node tools/play-toy.mjs` plays the tuning page with real key presses and touches. It needs Playwright.
 
 ## Decisions so far

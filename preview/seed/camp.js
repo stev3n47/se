@@ -25,7 +25,7 @@ function hearth(k) {
 const sawCamp = () => { try { return JSON.parse(store('climb-camp')) ?? {} } catch { return {} } } // how much of each camp this phone has shown you: your own, and the room's
 /** put things by the fire. The ones you haven't seen yet drop in one after the other */
 function furnish(list, whose) {
-  if (!cur?.camp) return; const all = haul(list), saw = sawCamp(), had = saw[whose] ?? 0, from = cur.camp.length; if (all.length <= from) return
+  if (!cur?.camp) return; const all = haul(list).filter(q => !(q.light > LIGHTS)), saw = sawCamp(), had = saw[whose] ?? 0, from = cur.camp.length; if (all.length <= from) return
   all.slice(from).forEach((q, i) => { cur.camp.push(q); if (from + i < had) put(q); else cur.due.push(q) }); if (cur.due.length) cur.dueAt = Math.max(cur.dueAt ?? 0, now + (calm ? .2 : 1.1)); keep('climb-camp', JSON.stringify({ mine: saw.mine, [whose]: all.length }))
 }
 function put(q, fresh) {
@@ -64,7 +64,7 @@ function campLife(dt) {
 /** your own camp, for the climbs on one screen. It is behind the button at the top left of the Start */
 function goCamp() {
   menu(false); hearth('camp'); two.party = 0; screen('camp'); furnish(tops, 'mine'); const n = cur.camp.filter(q => q.what).length, does = (q, t, sub, skin, go) => { const el = $(q); el.disabled = false; label(el, t, sub, skin); el.onclick = go }
-  $('#room h1').textContent = $('#room b').textContent = 'Your camp'; $('#room small').textContent = n >= THINGS.length ? 'Every climb adds a light now.' : `${n} of ${THINGS.length} things so far. Every land has its own.`; if (onThisDay(tops)) $('#room small').textContent += `\n${onThisDay(tops)}`
+  $('#room h1').textContent = $('#room b').textContent = 'Your camp'; $('#room small').textContent = n >= THINGS.length ? cur.camp.length < THINGS.length + LIGHTS ? 'Every climb adds a light now.' : 'Every thing and every light is here.' : `${n} of ${THINGS.length} things so far. Every land has its own.`; if (onThisDay(tops)) $('#room small').textContent += `\n${onThisDay(tops)}`
   does('#r-main', 'Another climb', '', 'pull', () => menu(true)); does('#r-card', 'Postcards', '', 'hold', () => openAlbum(true)); does('#r-a', 'Notes', '', 'left', () => openNotes(true)); does('#r-b', 'Start', '', 'left', () => goStart()); fitWide()
 }
 

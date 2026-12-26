@@ -18,10 +18,12 @@ const PART = { pic: 'pic', vox: 'voice' }     // what a note has with it, by the
 const HUG = 8000                             // this long your partner has to say yes to a hug
 const CALL = 45000, RING = 10 * 60e3         // the shortest time between two calls, and between two alerts about a new phone
 
+const LANDS = ['sea', 'wreck', 'town', 'glass'], LOOKS = ['dawn', 'day', 'gold', 'dusk', 'night']
 /** is this a level the physics can run? It comes from a phone, so check it */
 export function goodLevel(l) {
   if (!l || typeof l !== 'object' || typeof l.name !== 'string' || l.name.length > 60 || !Array.isArray(l.rows) || !l.set || typeof l.set !== 'object') return false
-  const w = l.rows[0]?.length ?? 0, all = l.rows.join('')
+  const w = l.rows[0]?.length ?? 0, all = l.rows.join(''), { land, look, props, hang, hung } = l.set
+  if (land !== undefined && !LANDS.includes(land) || look !== undefined && !LOOKS.includes(look) || [props, hang, hung].some(q => q !== undefined && !(Array.isArray(q) && q.length < 2000 && q.every(Array.isArray)))) return false // the other phone has to be able to draw it, too
   return l.rows.length > 7 && l.rows.length <= 400 && w > 7 && w <= 400 && l.rows.every(r => typeof r === 'string' && r.length === w)
     && /^[.#PN~O12IZCFABM+]+$/.test(all) && all.split('A').length === 2 && all.split('B').length === 2
 }

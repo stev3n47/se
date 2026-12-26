@@ -81,7 +81,7 @@ export class Input {
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey || typing()) return
       const k = KEYS[e.code]
-      if (k) { e.preventDefault(); if (!e.repeat) this.press(...k, 'keys') }
+      if (k) { if (!document.querySelector('.page.on,#sheet.on')) e.preventDefault(); if (!e.repeat) this.press(...k, 'keys') } // under an open page the arrows scroll, as anywhere
       else if (COUNT.includes(e.code)) { e.preventDefault(); if (!e.repeat) this.tell.count() }
       else if (e.code === GIVE_UP && !e.repeat) this.tell.giveUp(true)
     })
