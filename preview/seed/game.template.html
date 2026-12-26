@@ -131,7 +131,7 @@ button{border:0;cursor:pointer;min-height:44px}
 #room b,#held b{display:block;font:800 25px/1.1 Gabarito,system-ui,sans-serif;text-shadow:0 2px 0 #0009,0 0 18px #000a;text-wrap:balance}
 #room small,#held small{display:block;max-width:310px;margin:6px auto 0;font-size:15px;font-weight:600;line-height:1.35;text-shadow:0 1px 1px #000d,0 0 4px #000a,0 0 12px #000c;text-wrap:balance;white-space:pre-line}
 @media (max-width:365px){#room b{font-size:21px}#room small{font-size:14px;margin-top:3px}}
-[data-screen=summit] #room[data-pale]{color:#2a1b2c}[data-screen=summit] #room[data-pale] :is(b,small){text-shadow:0 1px 0 #fffb,0 0 6px #fff9,0 0 14px #fff8}
+#room[data-pale]{color:#2a1b2c}#room[data-pale] :is(b,small){text-shadow:0 1px 0 #fffb,0 0 6px #fff9,0 0 14px #fff8}
 #held{position:absolute;inset:0;display:grid;align-content:center;padding:0 24px;margin:0;text-align:center;background:#0c1a2699;opacity:0;visibility:hidden;transition:opacity 0s,visibility 0s;z-index:2;pointer-events:none}
 #h-call{pointer-events:auto;width:min(250px,100%);margin:16px auto 0;text-align:center}#h-call small{display:block;max-width:none;margin:0;font-size:14px;line-height:1.25;white-space:normal;text-shadow:none}#h-call[hidden]{display:none}
 #held.on{opacity:1;visibility:visible;transition-duration:.25s}

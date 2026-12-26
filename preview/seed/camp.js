@@ -49,6 +49,12 @@ function whence(x, y) {
   const a = q.what?.[1] ?? 'a light'; told(`${a[0].toUpperCase()}${a.slice(1)}, from ${q.top.name}, ${dayOf(q.top.at)}.`)
 }
 /** a word under the heading, and after a moment what was there before */
+/** a year ago today, or a month: a climb from your list with today's date on it. The longest ago comes first */
+const AGO = { 1: 'A month', 3: 'Three months', 6: 'Half a year', 12: 'A year' }
+function onThisDay(list, d = new Date()) {
+  let best = null, far = 0; for (const t of list) { const q = new Date(t.at), m = (d.getFullYear() - q.getFullYear()) * 12 + d.getMonth() - q.getMonth(); if (q.getDate() === d.getDate() && m > far && (AGO[m] || m % 12 === 0)) { best = t; far = m } }
+  return best ? `${AGO[far] ?? `${far / 12} years`} ago today: ${best.name}.` : ''
+}
 function told(t, s = 4) { const el = $('#room small'); if (el.textContent !== told.t) told.was = el.textContent; el.textContent = told.t = t; clearTimeout(told.id); told.id = setTimeout(() => { if (el.textContent === t) el.textContent = told.was }, s * 1000) }
 function campLife(dt) {
   if (!cur.camp) return; for (const [o, u] of cur.moving) follow_(o, u); for (const q of cur.camp) if (q.lamp) { q.lamp[0] = q.at.x; q.lamp[1] = q.at.y + 26 } // the lanterns swing with the flags
@@ -58,7 +64,7 @@ function campLife(dt) {
 /** your own camp, for the climbs on one screen. It is behind the button at the top left of the Start */
 function goCamp() {
   menu(false); hearth('camp'); two.party = 0; screen('camp'); furnish(tops, 'mine'); const n = cur.camp.filter(q => q.what).length, does = (q, t, sub, skin, go) => { const el = $(q); el.disabled = false; label(el, t, sub, skin); el.onclick = go }
-  $('#room h1').textContent = $('#room b').textContent = 'Your camp'; $('#room small').textContent = n >= THINGS.length ? 'Every climb adds a light now.' : `${n} of ${THINGS.length} things so far. Every land has its own.`
+  $('#room h1').textContent = $('#room b').textContent = 'Your camp'; $('#room small').textContent = n >= THINGS.length ? 'Every climb adds a light now.' : `${n} of ${THINGS.length} things so far. Every land has its own.`; if (onThisDay(tops)) $('#room small').textContent += `\n${onThisDay(tops)}`
   does('#r-main', 'Another climb', '', 'pull', () => menu(true)); does('#r-card', 'Postcards', '', 'hold', () => openAlbum(true)); does('#r-a', 'Notes', '', 'left', () => openNotes(true)); does('#r-b', 'Start', '', 'left', () => goStart()); fitWide()
 }
 
