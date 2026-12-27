@@ -77,12 +77,12 @@ export class Room {
     const s = this.seats[i], o = this.seats[1 - i], b = this.bells[o.token]; if (!b || !this.absent(o, now) || now - s.called < CALL) return
     s.called = now; this.ring(o.token, b.sub, { from: i, what: 'call' }, ok => this.send(i, { k: 'called', ok: !!ok }))
   }
-  join(i, token, now, tz) {
+  join(i, token, now, tz, v) {
     const s = this.seats[i], o = this.seats[1 - i]
     if (this.climbing && !o.here && now - this.last > MEET) this.climbing = false // both were away for a while: meet in the room first
     if (s.token && s.token !== token) this.move(s.token, token); if (this.bells[token]) this.bells[token].told = 0
     if (!s.token) for (const q of this.notes) if (!q.to) q.to = token // written while you were still alone in here
-    Object.assign(s, { token, here: true, away: false, ready: 0, heard: now, q: [], b: 0, log: [], early: 99 }); this.seats[1 - i].called = -1e9; if (Number.isInteger(tz) && Math.abs(tz) < 900) s.tz = tz
+    Object.assign(s, { token, here: true, away: false, ready: 0, heard: now, q: [], b: 0, log: [], early: 99 }); this.seats[1 - i].called = -1e9; s.v = /^[0-9a-f]{8}$/.test(v) ? v : ''; if (Number.isInteger(tz) && Math.abs(tz) < 900) s.tz = tz
     this.last = now; if (this.door?.i === i) { this.door = null; this.send(2, { k: 'no', why: 'full', lost: this.lost(now) }) } // the old phone is still in use after all
     this.send(i, { k: 'room', me: i, ...this.about(), level: this.level, n: this.n, t: this.T, M: this.plain() })
     this.tellBox(i); this.tellSeats(); this.keep(now)
@@ -93,7 +93,7 @@ export class Room {
     s.here = s.skip = false; s.left = this.last = now; s.ready = 0
     this.hold(now); this.tellSeats(); this.keep(now)
   }
-  about() { return { here: this.seats.map(s => s.here), used: this.seats.map(s => !!s.token), climbing: this.climbing, saved: !!this.M && !this.M.done, name: this.level?.name ?? '', asks: this.seats.map(s => s.skip), clocks: this.seats.map(s => s.token ? s.tz : null), notes: this.seats.map(s => s.token ? this.notes.filter(q => q.by === s.token).length : 0), rings: this.seats.map(s => !!this.bells[s.token]), door: this.door && [this.door.i, this.door.n], tz: this.zone() } }
+  about() { return { here: this.seats.map(s => s.here), used: this.seats.map(s => !!s.token), vs: this.seats.map(s => s.here ? s.v ?? '' : null), climbing: this.climbing, saved: !!this.M && !this.M.done, name: this.level?.name ?? '', asks: this.seats.map(s => s.skip), clocks: this.seats.map(s => s.token ? s.tz : null), notes: this.seats.map(s => s.token ? this.notes.filter(q => q.by === s.token).length : 0), rings: this.seats.map(s => !!this.bells[s.token]), door: this.door && [this.door.i, this.door.n], tz: this.zone() } }
   /** one clock for both of you, in minutes from UTC: the later one. So a new day only begins once it is midnight for both */
   zone() { const z = this.seats.filter(s => s.token && s.tz !== null).map(s => s.tz); return z.length ? Math.min(...z) : null }
   tellSeats() { this.all({ k: 'seats', ...this.about(), ms: this.seats.map(s => s.ms) }) }

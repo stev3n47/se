@@ -14,7 +14,7 @@ You need two accounts, both free: GitHub, where this repo already is, and [Cloud
 
 With a terminal instead: run `npx wrangler deploy` in the main folder of the repo.
 
-**What it can take for free:** 100,000 requests a day. Two phones send about 10 small messages a second, so if every message counts as a request that is close to 3 hours of play a day. Cloudflare's price list counts 20 messages as one request, but doesn't say if that is also true for the free plan. Opening the page counts as one request too. Over the limit, the game stops until midnight UTC. It doesn't send a bill.
+**What it can take for free:** 100,000 requests a day. Two phones send about 10 small messages a second, so if every message counts as a request that is close to 3 hours of play a day. Cloudflare's price list counts 20 messages as one request, but doesn't say if that is also true for the free plan. Opening the page counts as one request too. Over the limit, the game stops until midnight UTC. It doesn't send a bill. There is also a limit on how long rooms are awake. A page that nobody looks at is therefore let go after ten minutes without a word, so its room can sleep, and it connects again as soon as somebody looks.
 
 ## How it works
 

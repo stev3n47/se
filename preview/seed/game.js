@@ -82,6 +82,8 @@ const choose = lv => { menu(false); if (two.code) return two.open(lv); open_(lv)
 /** the date where you are, and the one climb that goes with it. Every phone grows the same one from the same date, and there is another tomorrow. In a room you share one clock: the later one of your two, so you both see the same climb */
 const today = (d = new Date()) => { if (two.code && Number.isInteger(two.tz)) d = new Date(+d + (two.tz + d.getTimezoneOffset()) * 6e4); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(v => String(v).padStart(2, '0')).join('-') }; let listed = ''
 const daily = day => { const w = makeWorld(`day ${day}`), p = w.levels[LIB.seed.dice(`pick ${day}`).int(0, 4)]; return { ...p, id: `day/${day}` } } // never the hardest of the six
+/** today's climb by name, for who hasn't done it yet */
+const canSay = !!navigator.mediaDevices?.getUserMedia; let todays = ['', '']; function freshToday(done) { const d = today(); if (todays[0] !== d) todays = [d, daily(d).name]; return (done ?? []).some(t => t.id === `day/${d}`) ? '' : `New today: ${todays[1]}` }
 /** a button for a level that still has to grow */
 const grown = (label, sub, p, id, skin) => { const b = button(label, sub, async () => { b.disabled = true; const s = b.querySelector('small'), old = s.textContent; s.textContent = 'Building it'; const lv = await make(p); b.disabled = false; s.textContent = old; if ($('#menu').classList.contains('on')) choose({ ...lv, name: p.name, id }) }, skin, id); return b }
 function world_(word) { word = tidyWord(word); listed = today(); const d = daily(listed), now_ = grown('Today’s climb', `${d.name}, ${LANDNAME[d.land].toLowerCase()}`, d, d.id, 'hold'), own = MAPS.map((m, i) => button(m.name, ['Every move on one screen', 'Climb to the top', 'Cross the sea'][i], () => choose(m), 'left', m.id)); tops.length ? own.unshift(now_) : own.push(now_) // new here? Then Practice comes first
@@ -352,13 +354,13 @@ $('#offer').addEventListener('pointerup', e => { if ($('#offer').contains(docume
 let paused = false, pausedAt = 0
 { const w = 2 * Math.PI / .3, o = []; for (let i = 0; i <= 24; i++) { const t = i / 24 * .42; o.push((1 - (1 + w * t) * Math.exp(-w * t)).toFixed(3)) } o[24] = 1; document.documentElement.style.setProperty('--spring', `linear(${o})`) } // damping 1, response .3
 function sheet(on, title) { if (on && !paused) pausedAt = performance.now(); paused = on; $('#sheet').classList.toggle('on', on); $('#sheet').inert = !on; openCalls(false); if (!on) return; $('#help2').hidden = $('#p-report').hidden = true; $('#sheet>div').scrollTop = 0; $('#sheet h2').textContent = title; label($('#p-fire'), (two.on ? two.V.fire >= 0 : campfire) ? 'Back to the campfire' : 'Back to the start'); fitWide(); $('#sheet').focus({ preventScroll: true }) }
-function pause() { if (cur.scene || paused) return; if (two.on) { two.mine = true; two.send({ k: 'pause' }) } else stop = true; input.settle(); sheet(true, level.name) }
+function pause() { if (cur.scene || paused) return; if (two.on) { two.mine = true; two.send({ k: 'pause' }) } else stop = true; input.settle(); sheet(true, level.name); look(6e4) }
 function resume() { if (!paused) return; if (two.on) { two.mine = false; return two.send({ k: 'resume' }) } stop = false; input.settle(); sheet(false) } // online, the sheet leaves when the room says go
 $('#p-go').onclick = resume; $('#p-fire').onclick = () => { if (two.on) two.send({ k: 'give' }); else { stop = false; if (!done) back(campfire ? 'Back to the campfire' : 'Back to the start') } resume() } // you’ve just made it? Then the summit is where you’re going
 $('#p-skip').onclick = skipOn; $('#p-other').onclick = () => { sheet(false); menu(true) }; $('#p-leave').onclick = () => { sheet(false); stop = false; goStart() }; /** the small pictures in Help: the marks from the buttons, and things from the climb */
 function helpPics() {
   if (helpPics.done) return; helpPics.done = true; const box = (w, h, put_) => { const c = mk(w, h); put_(c.getContext('2d')); return c }, pics = { hold: stamp('hold'), pull: stamp('pull'), jump: stamp('jump'), ghost: headOf(0, false, true), say: stamp('signal'), keys: stamp('left'), hug: box(26, 22, x => { x.imageSmoothingEnabled = false; x.drawImage(HEARTS[1], 0, 0, 26, 22) }), note: box(22, 32, x => x.drawImage(IMG['props/bottle_spin'], 7, 2, 22, 36, 0, 0, 22, 32)), far: box(44, 36, x => x.drawImage(IMG['props/rope_coil'], 0, 0)) }
-  for (const li of $('#help2').children) { const k = li.dataset.pic; li.firstElementChild.style.backgroundImage = k === 'camp' ? flame() : `url(${pics[k].toDataURL()})` }
+  for (const li of document.querySelectorAll('#help2>li,#news li')) { const k = li.dataset.pic; li.firstElementChild.style.backgroundImage = k === 'camp' ? flame() : `url(${pics[k].toDataURL()})` }
 }
 $('#p-help').onclick = () => { helpPics(); const on = $('#help2').hidden; $('#help2').hidden = !on; $('#p-report').hidden = !on || !tape.has(); $('#sheet>div').scrollTop = 0 }
 for (const b of [$('#p-report'), $('#m-report')]) b.onclick = () => tape.copy(b)
@@ -366,11 +368,11 @@ $('#p-notes').onclick = () => openNotes(true)
 let tapOn = store('climb-tap') === '1'; const flip = (el, on) => { el.setAttribute('aria-checked', on) }; flip($('#p-tap'), tapOn); $('#p-tap').onclick = () => { tapOn = !tapOn; keep('climb-tap', tapOn ? '1' : ''); flip($('#p-tap'), tapOn); sfx('boop'); buzz(8) }
 addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat && cur && (!cur.scene || opened_())) stepBack() }) // the same as Back
 /** what lies under an open page can't be reached with Tab, or by a screen reader. A page takes the focus when it opens, and gives it back to the button that opened it. The top one comes first */
-const LAYERS = ['#door', '#card', '#notes', '#album', '#type', '#menu', '#sheet']; let beneath = []
+const LAYERS = ['#door', '#news', '#card', '#notes', '#album', '#type', '#menu', '#sheet']; let beneath = []
 function cover() {
   const open = LAYERS.filter(q => $(q).classList.contains('on')), top = open[0], page = top && top !== '#sheet', from = document.activeElement
   for (const q of open) if (!beneath.some(u => u[0] === q)) beneath.push([q, from?.matches(':focus-visible') && !$(q).contains(from) ? from : null])
-  for (const q of ['#stage', '#dock', '#pad', ...LAYERS.slice(1, 6)]) $(q).inert = !!page && q !== top; $('#sheet').inert = top !== '#sheet'
+  for (const q of ['#stage', '#dock', '#pad', ...LAYERS.slice(1, 7)]) $(q).inert = !!page && q !== top; $('#sheet').inert = top !== '#sheet'
   const gone = beneath.filter(u => !open.includes(u[0])); beneath = beneath.filter(u => open.includes(u[0])); const to = gone.map(u => u[1]).find(el => el?.isConnected && !el.closest('[inert]') && el.offsetWidth)
   if (to) to.focus({ preventScroll: true }); else if (page && !$(top).contains(document.activeElement)) $(top).focus({ preventScroll: true })
 }
@@ -601,13 +603,26 @@ const album = {}
 $('#b-album').onclick = () => openAlbum(true); $('#album header button').onclick = () => openAlbum(false)
 
 // ---- is there a newer version? The page knows its own number and asks the site now and then. At the Start and in the Room it then starts afresh by itself, as soon as nobody is in the middle of something. At the top it only offers a button, because your postcard is there. Never during a climb
-const VERSION = '/*VERSION*/'; let newer = '', looked = -1e9
-async function look(gap = 6e5) { if (newer || !location.protocol.startsWith('http') || performance.now() - looked < gap) return; looked = performance.now(); try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{8}$/.test(v) && v !== VERSION && sessionStorage.getItem('climb-tried') !== v) { newer = v; freshen() } } catch {} }
+const VERSION = '/*VERSION*/'; let newer = '', newest = '', looked = -1e9
+async function look(gap = 6e5) { if (newer || VERSION.length !== 8 || !location.protocol.startsWith('http') || performance.now() - looked < gap) return; looked = performance.now(); try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; newest = v; if (/^[0-9a-f]{8}$/.test(v) && v !== VERSION && sessionStorage.getItem('climb-tried') !== v) { newer = v; freshen() } } catch {} }
 /** a page is open, or something is half written: a new start would throw it away */
 const opened_ = () => !!document.querySelector('.page.on,#sheet.on,#door.on'), amid = () => opened_() || onPage() || mailing || [...desk.values()].some(q => performance.now() - q.at < 18e5)
-function freshen() { const at = cur?.scene?.k; $('#fresh').hidden = !newer || !at; if (newer && (at === 'start' || at === 'room') && !document.hidden && !amid() && performance.now() - touched > 1500) renew() }
+function freshen() { const at = cur?.scene?.k; $('#fresh').hidden = !newer || !at; $('#p-new').hidden = !newer || !two.on; /* in a room the climb is kept, so there it can be done from Pause too */ if (newer && (at === 'start' || at === 'room') && !document.hidden && !amid() && performance.now() - touched > 1500) renew() }
 function renew() { try { sessionStorage.setItem('climb-tried', newer) } catch { return } newer = ''; location.reload() } // it tries a version once: if the old page comes back, it stays
-$('#fresh').onclick = renew; setInterval(() => { if (newer) freshen() }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden && cur?.scene) look(6e4) })
+$('#fresh').onclick = $('#p-new').onclick = renew; setInterval(() => { if (newer) freshen(); news() }, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden && cur?.scene) look(6e4) })
+/** two phones, two versions? Then one of them can't hug, for one. The older one says how to get the new one, and the other says it for a phone that is too old to know */
+async function sameGame(vs) {
+  const v = vs?.[1 - two.me]; if (typeof v !== 'string' || v === VERSION) { two.older = false; return } if (two.vs === v) return; two.vs = v; await look(0); if (!two.joined || two.vs !== v) return
+  if (newer) { if (two.on) tip('There’s a newer game. Press Pause, then Update the game.') } else if (newest === VERSION) { two.older = true; two.show(); if (two.on) tip(OLDER()) }
+}
+const OLDER = () => `${NAME[1 - two.me]}’s phone still has the older game. Close it there, and open it again.`
+/** what's new, once, for who has been here before. A newcomer finds everything for the first time anyway */
+const NEWS = '1', been_ = tops.length > 0 || Object.keys(knows).length > 0 || !!store('climb-room'); let heardNews = store('climb-news') === NEWS
+function news() {
+  if (heardNews || newer || document.hidden || !['start', 'room'].includes(cur?.scene?.k) || cur.scene.k === 'room' && !two.joined || amid()) return; heardNews = true; keep('climb-news', NEWS); if (!been_) return
+  helpPics(); $('#news').classList.add('on'); $('#news').scrollTop = 0; fitWide()
+}
+const newsAway = () => $('#news').classList.remove('on'); $('#w-ok').onclick = newsAway
 // and a copy of the page stays on the phone, so two on one screen can also play without internet. online/site/sw.js keeps it
 function keepCopy() { if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return; navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => r.active?.postMessage({ keep: performance.getEntriesByType('resource').map(e => e.name).filter(n => n.startsWith('https://fonts.')) })).catch(() => {}) }
 
@@ -620,7 +635,7 @@ if (!history.state?.climb) history.replaceState(stepIs(0), '')
 function arm() { if (canBack && !leaving && cur && (cur.scene?.k !== 'start' || opened_())) while (deep < STEPS) history.pushState(stepIs(++deep), '', here()) }
 /** says no when there is nothing left to close */
 function stepBack() {
-  const on = q => $(q).classList.contains('on'); if (on('#door')) return true; if (on('#card')) return $('#c-close').onclick(), true; if (on('#notes')) return openNotes(false), true; if (on('#album')) return openAlbum(false), true; if (on('#type')) return typeCode(false), true; if (on('#menu')) return $('#close').click(), true
+  const on = q => $(q).classList.contains('on'); if (on('#door')) return true; if (on('#news')) return newsAway(), true; if (on('#card')) return $('#c-close').onclick(), true; if (on('#notes')) return openNotes(false), true; if (on('#album')) return openAlbum(false), true; if (on('#type')) return typeCode(false), true; if (on('#menu')) return $('#close').click(), true
   if (paused) { if ($('#help2').hidden) resume(); else $('#p-help').onclick(); return true } if (on('#calls')) return openCalls(false), true; if (!cur?.scene) return pause(), true; if (cur.scene.k === 'start') return false; if (cur.scene.k === 'summit') $('#r-b').onclick(); else goStart(); return true
 }
 addEventListener('popstate', () => {
@@ -650,7 +665,7 @@ const ME = (() => { let t = store('climb-me'); if (!t) { t = Array.from(crypto.g
 // the rooms you two have been in, so that a new one never costs you the notes and climbs of an old one
 const rooms = () => { try { return JSON.parse(store('climb-rooms') ?? '[]').filter(r => isCode(r.c)) } catch { return [] } }, been = (c, gone) => { const l = rooms(), day = Math.floor(Date.now() / 864e5); if (!gone && l[0]?.c === c && Math.floor(l[0].at / 864e5) === day) return; keep('climb-rooms', JSON.stringify([...(gone ? [] : [{ c, at: Date.now() }]), ...l.filter(r => r.c !== c)].slice(0, 6))) }
 const two = {
-  code: '', ws: null, link: new Link(m => two.send(m)), me: 0, on: false, here: [false, false], away: '', n: -1, ms: 60, theirMs: 0, V: null, turn: null, lag: 0, fire: -1, goAt: 0, goT: 0, tries: 0, joined: false, stopped: '', saved: false, name: '', party: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, clocks: [null, null], door: null, was: -1, lost_: [], called: 0, reached: true, sureAt: -1e9,
+  code: '', ws: null, link: new Link(m => two.send(m)), me: 0, on: false, here: [false, false], away: '', n: -1, ms: 60, theirMs: 0, V: null, turn: null, lag: 0, fire: -1, goAt: 0, goT: 0, tries: 0, joined: false, stopped: '', saved: false, name: '', party: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, clocks: [null, null], door: null, was: -1, lost_: [], called: 0, reached: true, sureAt: -1e9, vs: null, older: false,
   /** what time it is for your partner, when you two don't share a clock */
   there() { const z = this.clocks[1 - this.me], d = new Date(), off = z + d.getTimezoneOffset(); return z === null || !off ? '' : `It’s ${new Date(+d + off * 6e4).toLocaleTimeString(TONGUE, { hour: 'numeric', minute: '2-digit', hour12: new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 })} for ${NAME[1 - this.me]}.` },
   send(m) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)) },
@@ -662,11 +677,11 @@ const two = {
   connect(make) {
     clearTimeout(this.timer); this.drop(); if (document.hidden && (this.joined || this.was >= 0)) return; this.wait = performance.now(); // a locked phone comes back when you look at it again
     let ws; try { ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/room/${this.code}`) } catch { return this.fail('far') }
-    ws.onopen = () => { this.said = 0; this.send({ k: 'hi', who: ME, make, tz: -new Date().getTimezoneOffset(), ...(this.was >= 0 ? { was: this.was } : {}) }) }; ws.onclose = () => { if (ws === this.ws) this.lost() }
+    ws.onopen = () => { this.said = 0; this.send({ k: 'hi', who: ME, make, tz: -new Date().getTimezoneOffset(), v: VERSION, ...(this.was >= 0 ? { was: this.was } : {}) }) }; ws.onclose = () => { if (ws === this.ws) this.lost() }
     ws.onmessage = e => { if (ws !== this.ws) return; this.wait = 0; const m = JSON.parse(e.data); if (this.does[m.k]) this.does[m.k].call(this, m) }
   },
   drop() { const w = this.ws; this.ws = null; try { w?.close() } catch {} },
-  lost() { this.drop(); this.wait = 0; this.link.live = false; if (!this.joined && this.was < 0) return this.fail('far'); if (this.joined) { this.stopped = 'lost'; this.show() } this.timer = setTimeout(() => this.connect(), [200, 600, 1500, 3000][Math.min(3, this.tries++)]) },
+  lost() { this.drop(); this.wait = 0; this.link.live = false; if (!this.joined && this.was < 0) return this.fail('far'); if (this.joined) { this.stopped = 'lost'; this.show(); if (document.hidden) return } /* nobody is looking: it connects again as soon as you are back, and until then the room can sleep */ this.timer = setTimeout(() => this.connect(), [200, 600, 1500, 3000][Math.min(3, this.tries++)]) },
   /** a new room, but not by a slip of the thumb when this one holds something */
   anew() {
     const t = performance.now(), k = rooms().some(r => r.c === this.code); if (k && t - this.sureAt < 400) return; if (!k || t - this.sureAt < 6000) { this.sureAt = -1e9; return this.enter('') }
@@ -675,7 +690,7 @@ const two = {
   /** "that was me, on my old phone": wait at the door until your partner says yes */
   knock(i) { this.was = i; this.stopped = 'door'; this.show(); this.connect(false) },
   fail(why) { this.drop(); clearTimeout(this.timer); this.stopped = why; if (this.on) { this.on = false; sheet(false); goRoom() } this.show() },
-  leave() { const from = this.code; clearTimeout(this.timer); this.drop(); this.link.live = false; Object.assign(this, { code: '', on: false, here: [false, false], n: -1, joined: false, stopped: '', saved: false, turn: null, tries: 0, goAt: 0, goT: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, clocks: [null, null], door: null, was: -1, lost_: [], called: 0, reached: true, sureAt: -1e9 }); who(); deskTo(from, ''); atDoor(); if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); held() },
+  leave() { const from = this.code; clearTimeout(this.timer); this.drop(); this.link.live = false; Object.assign(this, { code: '', on: false, here: [false, false], n: -1, joined: false, stopped: '', saved: false, turn: null, tries: 0, goAt: 0, goT: 0, asks: [false, false], box: { mine: [], book: [], all: 0 }, waits: [0, 0], used: [false, false], rings: [false, false], tz: null, clocks: [null, null], door: null, was: -1, lost_: [], called: 0, reached: true, sureAt: -1e9, vs: null, older: false }); who(); deskTo(from, ''); atDoor(); if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); held() },
   ping() { this.send({ k: 'ping', x: performance.now(), ms: Math.round(this.ms) }); this.wait ||= performance.now() },
   open(lv) { const { id, name, rows, set, shape } = lv; this.send({ k: 'open', level: { id, name, rows, set, shape } }); say('Getting it ready') },
 
@@ -703,7 +718,7 @@ const two = {
       if (this.stopped !== m.why) this.since = performance.now(); this.stopped = m.why; this.who = m.who; if (m.why === 'pause') { if (!$('#menu').classList.contains('on')) sheet(true, this.title()) } else if (m.why === 'gone' && m.who !== this.me && !this.mine) sheet(false); this.show() // a page you opened yourself stays, or you could never leave
     },
     soon(m) { if (this.on) this.link.soon(m, performance.now()) },
-    go(m) { if (!this.on) return; const t = performance.now(); this.link.ms = this.ms; this.link.go(m, t); this.stopped = ''; this.goAt = m.count ? t + m.in : 0; this.mine = false; this.eager = true; sheet(false); menu(false); openNotes(false); $('#album').classList.remove('on'); $('#card').classList.remove('on'); this.show() },
+    go(m) { if (!this.on) return; const t = performance.now(); this.link.ms = this.ms; this.link.go(m, t); this.stopped = ''; this.goAt = m.count ? t + m.in : 0; this.mine = false; this.eager = true; sheet(false); menu(false); openNotes(false); newsAway(); $('#album').classList.remove('on'); $('#card').classList.remove('on'); this.show() },
     t(m) { if (this.on) this.link.news(m, performance.now()) },
     count(m) { this.goT = m.t },
     hug(m) { hugged(m) },
@@ -717,7 +732,7 @@ const two = {
     burnt({ n, what }) { const q = this.box.book.find(q => q.n === n); if (q) { delete q[what === 'vox' ? 'voice' : 'pic']; if (!q.text && !q.pic && !q.voice) this.box.book = this.box.book.filter(o => o !== q) } },
     end(m) { if (!this.on) return; this.on = false; this.link.live = false; { const { k, ...top } = m; (this.box.tops ??= []).push(top) } goSummit(level, m) }
   },
-  seats(m) { const old = this.here; this.here = m.here; if (m.used?.[1 - this.me] || m.tops?.length || m.book?.length || m.notes?.some(Boolean)) been(this.code); this.used = m.used ?? [true, true]; this.rings = m.rings ?? [false, false]; this.tz = m.tz ?? null; this.clocks = m.clocks ?? [null, null]; this.door = m.door ?? null; if (m.here[1 - this.me]) { this.called = 0; this.reached = true } setTimeout(atDoor); this.waits = m.notes ?? [0, 0]; this.saved = m.saved; this.name = m.name; this.climbing = m.climbing; { const a = m.asks ?? [false, false]; if (a.join() !== this.asks.join()) { this.asks = a; offerT = a[0] || a[1] ? 15 : 0; if (a[1 - this.me]) { sfx('boop'); buzz([20, 50, 20]) } } } if (cur.scene?.k === 'room' && this.joined) { if (!this.seatsWere) { if (m.here[1 - this.me]) dropIn(1 - this.me) } else m.here.forEach((h, i) => { if (h && !old[i] && i !== this.me) dropIn(i) }); this.seatsWere = 1 } },
+  seats(m) { const old = this.here; this.here = m.here; if (m.used?.[1 - this.me] || m.tops?.length || m.book?.length || m.notes?.some(Boolean)) been(this.code); this.used = m.used ?? [true, true]; this.rings = m.rings ?? [false, false]; this.tz = m.tz ?? null; this.clocks = m.clocks ?? [null, null]; sameGame(m.vs); this.door = m.door ?? null; if (m.here[1 - this.me]) { this.called = 0; this.reached = true } setTimeout(atDoor); this.waits = m.notes ?? [0, 0]; this.saved = m.saved; this.name = m.name; this.climbing = m.climbing; { const a = m.asks ?? [false, false]; if (a.join() !== this.asks.join()) { this.asks = a; offerT = a[0] || a[1] ? 15 : 0; if (a[1 - this.me]) { sfx('boop'); buzz([20, 50, 20]) } } } if (cur.scene?.k === 'room' && this.joined) { if (!this.seatsWere) { if (m.here[1 - this.me]) dropIn(1 - this.me) } else m.here.forEach((h, i) => { if (h && !old[i] && i !== this.me) dropIn(i) }); this.seatsWere = 1 } },
 
   // ---- time and picture, while you climb
   clock(real) {
@@ -746,15 +761,15 @@ const two = {
     const you = NAME[this.me], o = NAME[1 - this.me], st = this.stopped; if (this.on) { this.line(); return st === 'lost' ? held('Connecting again', 'Your line dropped. The climb is safe in the room.') : st === 'gone' && this.who !== this.me ? held('Waiting for your partner', this.reached ? `The game stands still for both of you until ${o} is back.` : `The call didn’t reach ${o}’s phone. The game stands still until ${o} is back.`, this.rings[1 - this.me]) : st === 'load' && performance.now() - this.since > 2500 ? held('Waiting for your partner', `${o}’s phone isn’t ready yet. The climb starts for both of you at once.`, this.rings[1 - this.me]) : held() }
     if (cur?.scene?.k !== 'room') return; const both = this.here[0] && this.here[1], main = $('#r-main'), a = $('#r-a'), b = $('#r-b'), set = (h, p) => { $('#room b').textContent = h; $('#room small').textContent = p }, bad = { far: ['Can’t reach the room', 'Check your connection. Two phones only works from the game’s own web address.'], none: ['No room has that code', 'Check the letters with your partner.'], full: ['That room is full', this.lost_.some(Boolean) ? 'Were you in it before, on another phone or in another browser? Then say who you were.' : 'Two climbers are in it right now.'], door: [`Waiting for ${o}`, `${o} has to open this room on their own phone and say yes. Then your notes, photos and postcards come back. You can also look again later.`], shut: [`${o} said no`, 'If that was a mistake, you can ask again.'], moved: ['You’re in on another page', 'This room is open somewhere else on this phone.'] }[st]
     $('#room h1').textContent = `Room ${[...this.code].join(' ')}`; main.disabled = false; $('#d-room').classList.toggle('four', !bad && this.joined && st !== 'lost'); $('#r-card').disabled = false; bottlesIn()
-    const does = (el, t, sub, skin, go) => { label(el, t, sub, skin); el.onclick = go }, type = () => typeCode(true), sure = performance.now() - this.sureAt < 6000, anew = () => does(b, sure ? 'Really leave?' : 'New room', sure ? 'Tap once more' : '', 'left', () => this.anew()), n = this.waits[1 - this.me]; does($('#r-card'), 'Notes', n ? `${n} from ${o}` : `Leave ${o} one`, both ? 'hold' : 'pull', () => openNotes(true))
+    const does = (el, t, sub, skin, go) => { label(el, t, sub, skin); el.onclick = go }, type = () => typeCode(true), sure = performance.now() - this.sureAt < 6000, anew = () => does(b, sure ? 'Really leave?' : 'New room', sure ? 'Tap once more' : '', 'left', () => this.anew()), n = this.waits[1 - this.me]; does($('#r-card'), 'Notes', n ? `${n} from ${o}` : canSay ? 'Write it or say it' : `Leave ${o} one`, both ? 'hold' : 'pull', () => openNotes(true))
     const was = i => [`I was ${NAME[i]}`, '', i ? 'hold' : 'pull', () => this.knock(i)], l = this.lost_, share = navigator.share ? 'Share the link' : 'Copy the link'
     if (st === 'full' && l.some(Boolean)) { set(...bad); if (l[0] && l[1]) { $('#d-room').classList.add('four'); does(main, ...was(0)); does($('#r-card'), ...was(1)) } else does(main, ...was(l[0] ? 0 : 1)); does(a, 'I have a code', '', 'left', type); anew() }
     else if (st === 'door') { set(...bad); does(main, `Send ${o} the link`, '', 'hold', () => this.share()); does(a, 'Never mind', '', 'left', () => goStart()); anew() }
     else if (st === 'shut') { set(...bad); does(main, 'Ask again', '', 'hold', () => this.knock(this.asked)); does(a, 'I have a code', '', 'left', type); anew() }
     else if (bad) { set(...bad); does(main, st === 'moved' ? 'Play here' : 'Try again', '', 'hold', () => { this.stopped = ''; this.show(); this.connect(false) }); does(a, 'I have a code', '', 'left', type); anew() }
     else if (!this.joined || st === 'lost') { set(st ? 'Connecting again' : 'Opening the room', ''); does(main, 'Share the link', '', 'hold', () => {}); main.disabled = true; does(a, 'I have a code', '', 'left', type); anew() }
-    else if (!both) { set('Waiting for your partner', `You’re ${you}. ${INSIDE || `${o} joins with your link or these letters.`}${this.saved ? ` Your climb on ${this.name} is saved.` : ''}`); if (this.used[1 - this.me] && this.rings[1 - this.me]) { set('Waiting for your partner', `You’re ${you}. ${this.reached ? this.called ? `The call is on its way to ${o}’s phone.` : `${o} isn’t here yet. ${this.there()}` : `The call didn’t reach ${o}’s phone. Send the link instead.`}${this.saved ? ` Your climb on ${this.name} is saved.` : ''}`); this.callButton(main); does(a, share, '', 'left', () => this.share()) } else { does(main, share, '', 'hold', () => this.share()); does(a, 'I have a code', '', 'left', type) } anew() }
-    else { set('You’re both here', `You’re ${you}. ${INSIDE || 'Either of you can start.'}${INSIDE || !this.there() ? '' : `\n${this.there()}`}${INSIDE || short() || !onThisDay(this.box.tops ?? []) ? '' : `\n${onThisDay(this.box.tops)}`}`); if (this.saved) { does(main, 'Keep climbing', this.name, 'pull', () => this.send({ k: 'go' })); does(a, 'Another climb', '', 'left', () => menu(true)) } else { does(main, 'Choose a climb', '', 'pull', () => menu(true)); does(a, share, '', 'left', () => this.share()) } anew() }
+    else if (!both) { set('Waiting for your partner', `You’re ${you}. ${INSIDE || `${o} joins with your link or these letters.`}${this.saved ? ` Your climb on ${this.name} is saved.` : ''}`); if (this.used[1 - this.me] && this.rings[1 - this.me]) { set('Waiting for your partner', `You’re ${you}. ${this.reached ? this.called ? `The call is on its way to ${o}’s phone.` : `${o} isn’t here yet. ${this.there()}` : `The call didn’t reach ${o}’s phone. Send the link instead.`}${this.saved ? ` Your climb on ${this.name} is saved.` : ''}`); this.callButton(main); does(a, share, '', 'left', () => this.share()) } else { does(main, share, '', 'hold', () => this.share()); does(a, 'I have a code', '', this.used[1 - this.me] ? 'left' : 'pull', type) } anew() } // nobody has been here with you yet? Then perhaps your partner has a room already
+    else { set('You’re both here', this.older ? OLDER() : `You’re ${you}. ${INSIDE || 'Either of you can start.'}${INSIDE || !this.there() ? '' : `\n${this.there()}`}${INSIDE || short() || !onThisDay(this.box.tops ?? []) ? '' : `\n${onThisDay(this.box.tops)}`}`); if (this.saved) { does(main, 'Keep climbing', this.name, 'pull', () => this.send({ k: 'go' })); does(a, 'Another climb', '', 'left', () => menu(true)) } else { does(main, 'Choose a climb', freshToday(this.box.tops), 'pull', () => menu(true)); does(a, share, '', 'left', () => this.share()) } anew() }
     fitWide()
   },
   /** rings your partner's phone, when they asked for alerts. Once in a while, not all the time */

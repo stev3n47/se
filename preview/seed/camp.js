@@ -92,7 +92,8 @@ function puppets() {
 }
 function cuddle(dt) {
   const ok = cozy(), both = duo.every(m => m.k === 'idle'); hug.wish = hug.wish.map(w => ok ? Math.max(0, w - dt) : 0); hug.rest = Math.max(0, hug.rest - dt); hug.near = ok && (cur.scene || both) ? hug.near + dt : 0; const [a, b] = duo, left = a.x <= b.x ? 0 : 1
-  const asks = hug.wish.some(w => w > 0), from = cur.scene ? 2.4 : knows.hug ? 3.2 : 1.6, on = hug.t < 0 && ok && !paused && !sign.id && (asks || !hug.rest && hug.near > from && hug.near < from + (cur.scene && !knows.hug ? 20 : 6)); if (!cur.scene && !asks && hug.near > from + 6) hug.rest = Math.max(hug.rest, 40) // no answer is an answer: it doesn't come up again for a while
+  const asks = hug.wish.some(w => w > 0), from = cur.scene ? 2.4 : knows.hug ? 3.2 : 1.6, stay = knows.hug ? 6 : cur.scene ? 20 : 12, on = hug.t < 0 && ok && !paused && !sign.id && (asks || !hug.rest && hug.near > from && hug.near < from + stay); if (!cur.scene && !asks && hug.near > from + stay) hug.rest = Math.max(hug.rest, knows.hug ? 40 : 15) // no answer is an answer: it doesn't come up again for a while
+  if (on && !asks && !hug.show && !knows.hug) say(two.code ? 'Tap the heart, both of you' : 'Tap both halves of the heart', 3.4) // until your first hug it says what it is for
   hug.show = clamp(hug.show + (on ? dt * 6 : -dt * 6), 0, 1); hug.x = (a.x + b.x) / 2; hug.y = Math.min(a.y, b.y) - (cur.scene ? 92 : 86)
   if (hug.t < 0) return; if (!ok) { hug.t = -1; return } if (cur.scene) { const p = S.p[hug.by], d = S.p[1 - hug.by].x + (hug.by ? APART : -APART) - p.x; if (!hug.t && (hug.late += dt) < 3 && (Math.abs(d) > 7 || Math.abs(p.vx) > 40)) return } else if (!both) { hug.t = -1; hug.rest = 5; return } // somebody has to go
   const was = hug.t; hug.t += dt; const t = hug.t, end = HUGS - .5, n = calm ? 5 : t < .5 ? t * 8 | 0 : t < end ? 4 + ((t - .5) * 8 | 0) % 8 : Math.max(0, 3 - ((t - end) * 8 | 0)), k = clamp(t / .3, 0, 1) * clamp((HUGS - t) / .3, 0, 1)
@@ -103,6 +104,6 @@ function cuddle(dt) {
 }
 const love = (x, y) => bit(x, y, rnd(-9, 9), rnd(-46, -26), rnd(1.1, 1.9), '', Math.random() < .5 ? 1 : 2, -6, 'heart')
 function drawHeart() {
-  if (hug.show <= 0) return; const bob = calm ? 0 : Math.round(Math.sin(now * 3.4) * 2), X = Math.round(hug.x - cam.x) - 13, Y = Math.round(Math.max(66, hug.y - cam.y) - 12 + bob + (1 - hug.show) * 8), left = duo[0].x <= duo[1].x ? 0 : 1; g.globalAlpha = hug.show
-  for (const [side, i] of [[0, left], [1, 1 - left]]) g.drawImage(HEARTS[hug.wish[i] > 0 ? 1 : 0], side ? 6 : 0, 0, side ? 7 : 6, 11, X + (side ? 12 : 0), Y, side ? 14 : 12, 22); g.globalAlpha = 1
+  if (hug.show <= 0 || paused) return; const bob = calm ? 0 : Math.round(Math.sin(now * 3.4) * 2), X = Math.round(hug.x - cam.x) - 13, Y = Math.round(Math.max(66, hug.y - cam.y) - 12 + bob + (1 - hug.show) * 8), left = duo[0].x <= duo[1].x ? 0 : 1, beat = (!knows.hug || hug.wish.some(w => w > 0)) && (calm || now * 2.2 % 1 < .5), yours = i => beat && (!two.code || i === two.me); g.globalAlpha = hug.show // the half that is yours to tap beats
+  for (const [side, i] of [[0, left], [1, 1 - left]]) g.drawImage(HEARTS[hug.wish[i] > 0 ? 1 : yours(i) ? 2 : 0], side ? 6 : 0, 0, side ? 7 : 6, 11, X + (side ? 12 : 0), Y, side ? 14 : 12, 22); g.globalAlpha = 1
 }

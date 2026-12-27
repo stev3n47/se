@@ -7,7 +7,7 @@ import { goodSub, makeKeys, sign, seal } from './push.mjs'
 
 const DAY = 86400e3, KEEP = 60 * DAY, LONG = 400 * DAY // a room nobody has opened for this long is deleted. A room with notes or finished climbs in it stays much longer
 
-const MOST = 5.2e5, SILENT = 1e4 // the biggest note that may come in, and how long a line may stay open without a word
+const MOST = 5.2e5, SILENT = 1e4, IDLE = 6e5 // the biggest note that may come in, and how long a line may stay open without a word
 /** what is sent, but never more than this. A phone can leave out how much it is */
 async function upTo(body, most) { const r = body?.getReader(), parts = []; let n = 0; while (r) { const { done, value } = await r.read(); if (done) break; if ((n += value.length) > most) { r.cancel().catch(() => {}); return null } parts.push(value) } return new Blob(parts) }
 const no = (t, status) => new Response(t, { status })
@@ -52,11 +52,13 @@ export class Room extends DurableObject {
 
   async fetch(req) {
     const url = new URL(req.url); this.home = url.origin; this.code = url.pathname.split('/')[2]; if (req.headers.get('Upgrade') !== 'websocket') return this.mail(req, url)
-    const [theirs, ws] = Object.values(new WebSocketPair()); ws.accept(); let me = -1
+    const [theirs, ws] = Object.values(new WebSocketPair()); ws.accept(); let me = -1, idle = 0
+    // a page that is open says something every few seconds. One that nobody looks at doesn't, and would keep the room awake all day. It connects again when somebody looks
+    const awake = () => { clearTimeout(idle); idle = setTimeout(() => { bye(); try { ws.close(1000, 'idle') } catch {} }, IDLE) }; awake()
     setTimeout(() => { if (me < 0 && this.socks[2] !== ws) try { ws.close(1000, 'silent') } catch {} }, SILENT) // a line that never says who it is
-    const bye = () => { if (me >= 0 && this.socks[me] === ws) { this.socks[me] = null; this.game.leave(me, Date.now()); this.pace() } me = -1; if (this.socks[2] === ws) this.socks[2] = null }
+    const bye = () => { clearTimeout(idle); if (me >= 0 && this.socks[me] === ws) { this.socks[me] = null; this.game.leave(me, Date.now()); this.pace() } me = -1; if (this.socks[2] === ws) this.socks[2] = null }
     ws.addEventListener('message', e => {
-      if (typeof e.data !== 'string' || e.data.length > 4e5) return
+      if (typeof e.data !== 'string' || e.data.length > 4e5) return; awake()
       let m; try { m = JSON.parse(e.data) } catch { return } if (!m) return
       const now = Date.now(); if (m.k === 'bell' && m.sub && !(m.sub = goodSub(m.sub, this.env.PUSH_TEST))) return
       if (me >= 0) { if (this.socks[me] === ws) this.game.hear(me, m, now) } // a line that somebody else took over has nothing to say any more
@@ -69,7 +71,7 @@ export class Room extends DurableObject {
           ws.send(JSON.stringify({ k: 'no', why: i, lost: this.game.lost(now) })); return ws.close(1000, i)
         }
         const old = this.socks[i]; if (old) { this.socks[i] = null; try { old.send(JSON.stringify({ k: 'no', why: 'moved' })); old.close(1000, 'moved') } catch {} }
-        me = i; this.socks[i] = ws; this.game.join(i, m.who, now, m.tz)
+        me = i; this.socks[i] = ws; this.game.join(i, m.who, now, m.tz, m.v)
       }
       this.pace()
     })
