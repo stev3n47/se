@@ -840,7 +840,7 @@ function attempt(plan, D, d) {
     const x = d.int(1, W - 2), y = d.int(8, H - 4); if (G[at(x, y)] !== 1 || !open(x - 1, x + 1, y - 3, y - 1) || !every(x - 1, x + 1, y - 4, y - 1, (q, r) => !letters.has(`${q},${r}`)) || hang.some(h => Math.abs(h[1] - x) + Math.abs(h[2] - y) < 9)) continue
     hang.push([d.pick(land.hangs), x, y, d.int(0, 23)]); i++
   }
-  else if (water) for (let i = 0; i < 3; i++) { const x = d.int(8, W - 8); if (open(x - 1, x + 1, water, water + 2) && !G[at(x, water - 1)]) props.push(['props/buoy', x, water - .25, i * 4]) }
+  else if (water) for (let i = 0; i < 3; i++) { const x = d.int(8, W - 8); if (open(x - 1, x + 1, water, water + 2) && !G[at(x, water - 1)] && !props.some(p => p[0] === 'props/buoy' && Math.abs(p[1] - x) < 2)) props.push(['props/buoy', x, water - .25, i * 4]) }
 
   const pools = new Uint8Array(W * H)
   // rock laid later can come between a beam and its ring, which then hangs from that rock. A beam with nothing on it is left out

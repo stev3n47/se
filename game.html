@@ -987,7 +987,7 @@ function attempt(plan, D, d) {
     const x = d.int(1, W - 2), y = d.int(8, H - 4); if (G[at(x, y)] !== 1 || !open(x - 1, x + 1, y - 3, y - 1) || !every(x - 1, x + 1, y - 4, y - 1, (q, r) => !letters.has(`${q},${r}`)) || hang.some(h => Math.abs(h[1] - x) + Math.abs(h[2] - y) < 9)) continue
     hang.push([d.pick(land.hangs), x, y, d.int(0, 23)]); i++
   }
-  else if (water) for (let i = 0; i < 3; i++) { const x = d.int(8, W - 8); if (open(x - 1, x + 1, water, water + 2) && !G[at(x, water - 1)]) props.push(['props/buoy', x, water - .25, i * 4]) }
+  else if (water) for (let i = 0; i < 3; i++) { const x = d.int(8, W - 8); if (open(x - 1, x + 1, water, water + 2) && !G[at(x, water - 1)] && !props.some(p => p[0] === 'props/buoy' && Math.abs(p[1] - x) < 2)) props.push(['props/buoy', x, water - .25, i * 4]) }
 
   const pools = new Uint8Array(W * H)
   // rock laid later can come between a beam and its ring, which then hangs from that rock. A beam with nothing on it is left out
@@ -2195,7 +2195,7 @@ const grown = (label, sub, p, id, skin) => { const b = button(label, sub, async 
 function world_(word) { word = tidyWord(word); listed = today(); const d = daily(listed), now_ = grown('Today’s climb', `${d.name}, ${LANDNAME[d.land].toLowerCase()}`, d, d.id, 'hold'), own = MAPS.map((m, i) => button(m.name, ['Every move on one screen', 'Climb to the top', 'Cross the sea'][i], () => choose(m), 'left', m.id)); tops.length ? own.unshift(now_) : own.push(now_) // new here? Then Practice comes first
   if (!word) { list.replaceChildren(...own); stamps(); return fitWide() } const w = makeWorld(word); keep('climb-word', word); $('#word').value = word
   if (tops.length) own.shift(); list.replaceChildren(...(tops.length ? [now_] : []), ...w.levels.map(p => grown(p.name, `${LANDNAME[p.land]}: ${SHAPE[p.shape]}`, p, `${word}/${p.n}`, 'pull')), ...own); stamps(); fitWide() }
-$('#form').addEventListener('submit', e => { e.preventDefault(); $('#word').blur(); world_($('#word').value) })
+$('#form').addEventListener('submit', e => { e.preventDefault(); $('#word').blur(); if (!tidyWord($('#word').value)) keep('climb-word', ''); world_($('#word').value) }) // no word: the world is gone, also next time
 $('#level').addEventListener('click', () => { if (cur.scene?.k === 'start') goCamp(); else if (cur.scene) goStart(); else if (!paused) pause(); else if (performance.now() - pausedAt > 400) resume() }); // a second tap carries on, but a double tap doesn't
  $('#close').addEventListener('click', () => { menu(false); if (two.on && two.stopped === 'pause') sheet(true, two.title()); else if (!cur.scene && !two.on && done === 0 && cur.run.n < Infinity) back() })
 $('#you').addEventListener('pointerdown', e => { e.preventDefault(); if (two.on) return; input.swap(S.p[input.me].hold > 0); who(); body[input.me].v -= 9; sfx('boop') })
@@ -2709,7 +2709,7 @@ const album = {}
 $('#b-album').onclick = () => openAlbum(true); $('#album header button').onclick = () => openAlbum(false)
 
 // ---- is there a newer version? The page knows its own number and asks the site now and then. At the Start and in the Room it then starts afresh by itself, as soon as nobody is in the middle of something. At the top it only offers a button, because your postcard is there. Never during a climb
-const VERSION = '0f5ae38a'; let newer = '', looked = -1e9
+const VERSION = '5dfb3b3b'; let newer = '', looked = -1e9
 async function look(gap = 6e5) { if (newer || !location.protocol.startsWith('http') || performance.now() - looked < gap) return; looked = performance.now(); try { const r = await fetch('version.txt', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{8}$/.test(v) && v !== VERSION && sessionStorage.getItem('climb-tried') !== v) { newer = v; freshen() } } catch {} }
 /** a page is open, or something is half written: a new start would throw it away */
 const opened_ = () => !!document.querySelector('.page.on,#sheet.on,#door.on'), amid = () => opened_() || onPage() || mailing || [...desk.values()].some(q => performance.now() - q.at < 18e5)
