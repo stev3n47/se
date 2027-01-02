@@ -73,6 +73,10 @@ const maps = ['tide-line', 'the-arch', 'rope-toy'].map(id => { const rows = fs.r
   const W = world(Array.from({ length: 40 }, (_, y) => Array.from({ length: 50 }, (_, x) => y > 37 || y > 11 && x < 20 ? '#' : y === 11 && x > 7 && x < 10 ? 'AB'[x - 8] : '.').join(''))), caught = [0, 4, 7, 9, 30].map(late => { const S = begin(W); put(S, 0, 20 * T - 30, 12 * T); put(S, 1, 20 * T - 60, 12 * T); let off = -1; for (let n = 0; n < 90; n++) { if (off < 0 && !S.p[0].on) off = n; tick(W, S, [K(off >= 0 && n >= off + late ? 'h' : 'r'), K('')]); if (S.p[0].hold === 1) return 1 } return 0 })
   ok(caught.join('') === '11110', `Hold up to 150 ms after stepping off an edge still catches it, half a second later it doesn't (${caught.join(' ')})`)
 }
+{ // a ledge right over your head: jump from near its end, steer outward, and you slip out around it. Further in you bump your head, as you should
+  const W = world(Array.from({ length: 24 }, (_, y) => Array.from({ length: 40 }, (_, x) => y > 20 || y === 16 && x < 15 || y === 18 && x > 20 && x < 24 ? '#' : y === 20 && x > 3 && x < 6 ? 'AB'[x - 4] : '.').join(''))), up = at => { const S = begin(W); put(S, 0, at, 21 * T); put(S, 1, at - 30, 21 * T); let top = 1e9; for (let n = 0; n < 60; n++) { tick(W, S, [K(n > 1 && n < 28 ? 'jr' : 'r'), K('')]); top = Math.min(top, S.p[0].y) } return 21 * T - top > 70 ? 1 : 0 }
+  const out = [-20, -14, -8, -2, 4].map(d => up(15 * T + d)), far = up(15 * T - 60); ok(out.slice(1).every(Boolean) && !far, `a jump slips out around a ledge over your head from up to 14 px under its end (${out.join(' ')}), and not from deep below it`)
+}
 { // stand still, without Hold, on all kinds of ledge while your partner swings as hard as they can. Only a real drop that snaps the rope tight may move you
   let swept = 0, off = 0, tries = 0; const top = 20 * T, edge = 30 * T
   for (const [x0, thick] of [[10, 38], [25, 1], [25, 3], [27, 1], [29, 1]]) { const W = world(Array.from({ length: 60 }, (_, y) => Array.from({ length: 70 }, (_, x) => y > 57 || x >= x0 && x < 30 && y > 19 && y < 20 + thick ? '#' : y === 57 && x > 2 && x < 5 ? 'AB'[x - 3] : '.').join('')))

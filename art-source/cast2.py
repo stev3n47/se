@@ -7,8 +7,10 @@ MATS={ # dark -> light; darks lean cool, lights lean warm
 'dark':'14111f 221c30 352c46 4e4260 6c5e80 9486a4','yellow':'6a3020 a8561f de8c26 f8bc40 ffdf7a fff2b8','red':'4a1230 82203c b8324a e2525a f9857a ffb8a0','teal':'0e2c3e 154e58 1f7672 36a08e 6cc8ac b2ecd0','violet':'2a2048 473474 6a52a2 8e78cc b7a6ea dcd2fa',
 'strap':'22161f 3f2630 633c40 8c5a52 b4806a d8ac8c','metal':'343c50 5c6880 8e9cb0 c0ccd6 e8f0f2 ffffff','canvas':'2e2430 54403c 7e6048 a8865c ccb07c ead6a8','roll':'24304a 38506c 56748e 7c9cb0 a8c4cc d4e6e4','rope':'44302e 74543e a88458 d4b478 f0d9a2 fff2cc',
 'gold':'74402a b0702c e0a438 fad264 ffee9c fffbd4','glass':'123c50 1e6478 3a96a0 74c8c0 bcecdc f2fffa','mouth':'3a1026 5e1a34 8c2c44 b84a5a dc7078 f49c98'}
+import people
+MATS.update(people.NEW); MATS.update({'blush_'+k:' '.join(c if i not in(3,4) else ''.join(f'{int(int(c[j:j+2],16)*(1-w)+v*w):02x}' for j,v,w in ((0,236,.45),(2,104,.34),(4,96,.34))) for i,c in enumerate(v.split())) for k,v in people.SKINS.items()}) # a warm cheek for every skin
 NAMES=list(MATS); MID={n:i for i,n in enumerate(NAMES)}; RAMPS={i:ramp(MATS[n],7) for n,i in MID.items()}
-FURRY={MID[n] for n in ('otter','cat','fox','bunny','cream','white')}
+FURRY={MID[n] for n in ('otter','cat','fox','bunny','cream','white')}|{MID['hair_'+k] for k in people.HAIRS}
 def h01(*a):
     v=np.zeros(np.shape(a[0]),np.uint32)+np.uint32(2166136261)
     for q in a: v=(v^np.asarray(q).astype(np.int64).astype(np.uint32))*np.uint32(16777619); v^=v>>np.uint32(13)
@@ -26,7 +28,11 @@ def mirror(p):
     q=dict(p); f=lambda v:(v[0],-v[1],v[2]); q.update(hr=f(p['hl']),hl=f(p['hr']),fr=f(p['fl']),fl=f(p['fr']),frp=p['flp'],flp=p['frp'],tail=-p['tail'],hy=-p['hy'],lie=-p['lie'],dt=f(p['dt']),de=f(p['de']),ds=f(p['ds'])); return q
 def ik(a,b,l1,l2,bend):
     a=np.array(a,float); b=np.array(b,float); d=b-a; n=np.linalg.norm(d)+1e-6; n2=min(n,(l1+l2)*.999); u=d/n; k=(l1*l1-l2*l2+n2*n2)/(2*n2); h=max(0,l1*l1-k*k)**.5; bend=np.array(bend,float); bend-=u*(bend@u); bend/=np.linalg.norm(bend)+1e-6; return a+u*k*(n/n2)+bend*h
+SPEC.update(people.PEOPLE)
+def register(name,spec): # a person who isn't in the list yet
+    SPEC[name]=spec
 def build(name,p):
+    if 'skin' in SPEC[name]: return people.build(SPEC[name],p,MID,ik)
     s=SPEC[name]; M=MID; f,be,ve,pk,pw=M[s['fur']],M[s['belly']],M[s['vest']],M[s['pack']],M[s['paw']]; b=Body(); u=Body(); sq=p['sq']; hip=7.0; tw=1+.09*sq; th=1-.10*sq; k_=lambda v:np.array(v,float)
     # ---- torso: fur body, vest with zip, pocket and piping, harness belt
     def torso(q,m,t):

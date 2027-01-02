@@ -41,6 +41,7 @@ def trudge(i,n=12): p=run(i,n); t=i/n; p.update(lean=.26+.04*C(2*t),hp=-.20+.05*
 # ---- a hug. Both are drawn as one model, so the arms really go around the other, and then each sheet gets its own half. The game puts the halves back HUG pixels apart
 HUG=26
 PARTNER={'fox':'otter','otter':'fox','cat':'bunny','bunny':'cat'}
+_n=list(people.PEOPLE); PARTNER.update({a:b for k in range(0,len(_n)-1,2) for a,b in ((_n[k],_n[k+1]),(_n[k+1],_n[k]))}) # people hug the one they are listed with
 def hug(i,n=12,front=True):
     """0 to 3: arms open, step in, close. 4 to 11: squeeze and sway, over and over"""
     if i<4:

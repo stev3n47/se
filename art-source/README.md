@@ -5,6 +5,7 @@ These scripts draw everything in [`../assets`](../assets). Each climber and prop
 | File | What to change there |
 |---|---|
 | `cast2.py` | Climbers: bodies, gear, colours, and where a face goes |
+| `people.py` | People who climb, on the same skeleton: skin, hair, clothes, glasses, beard. Two made-up ones are in the list, `robin` and `kit`. One line makes a new person |
 | `moves2.py` | Poses, faces and timing for every move. The hug is drawn with both climbers at once, and then cut in two, so the arms really go around the other |
 | `props2.py`, `fx2.py` | Props and the campfire flame |
 | `world2.py` | Rock and grass tiles |
@@ -21,6 +22,8 @@ Needs Python with numpy, opencv-python and Pillow, plus gcc. It writes temporary
     gcc -O3 -march=native -ffast-math -shared -fPIC march.c -o march.so -lm
     python3 export2.py            # replaces the images in ../assets, a few minutes
     python3 export2.py climbers   # or only the climbers and their outfits
+    python3 export2.py people     # or only the people, a minute and a half. Add a name for just one
+    python3 people.py             # a quick look at the people, in /tmp/people.png
     python3 preview/build.py      # updates ../preview/index.html
     python3 ../preview/seed/build.py   # updates ../preview/seed.html
 

@@ -104,6 +104,7 @@ All of them are in `FEEL` at the top of the file, in pixels and seconds. A tile 
 | `coyote`, `buffer` | .09, .12 | Seconds of forgiveness after a ledge and before a landing |
 | `crouch` | .4 | Seconds an early Jump waits for your partner's swing |
 | `oops` | .2 | Seconds after stepping off an edge when Hold still catches it |
+| `duck` | 20 | How far your head can be under the end of a ledge and still slip out around it when you jump and steer outward |
 | `reach`, `ringReach` | 18, 25 | How close a hand must be to a swing rope, and to a ring |
 | `rope` | 96 | Rope length: 4 tiles. Longer is easier, and needs less teamwork |
 | `pump` | 260 | How strongly you can push a swing |
@@ -183,6 +184,7 @@ With a body instead of a partner, the timing is tighter. For a level launch you 
 - Then launches, rings, walls and nets, tried by pretend people who see everything 50 to 170 ms late, press late on top of that, and aim a little off:
   - **Launches.** They managed 41% (good players), 36% (normal) and 12 to 30% (beginners). Jumping at the bottom of the swing never worked, and neither did a quick tap. Now they manage about 86%, 83% and 50%. The crouch, the full jump on a tap and catching the far edge did most of that.
   - The one who should hold often walked off the edge, pressing Hold a moment too late. Now Hold catches it.
+  - **Ledges overhead.** At the third jump of Tide Line you could only take off from a strip 4 pixels wide: a ledge hung over the rest, and a bumped head stopped the jump. Now your head slips out around the end of a ledge, and that ground has one more tile under open sky. The narrowest strip in the level is now 17 pixels, and most are 20 to 50. Among 1,060 jumps in seeded levels, 90 have a strip under 20 pixels. It was 245.
   - Jumping at a ring worked 75% of the time with a slightly wrong aim. With the longer reach it's 95%. Walls, swing ropes and nets were already near 100%.
   - After all of these, the pair still finished all 1,500 seeded levels, and a lone survivor finished all 60 tried and both hand-made levels. Two phones in the online room agreed on every step.
 - Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 16 kills if nobody reacts, and in the seeded levels about 1 in 40. With `deadly` at 9 tiles it would be about 1 in 6 and 1 in 22, and the test pair would still be safe. In The Arch none do, because the sea is below.

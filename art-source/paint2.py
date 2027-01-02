@@ -11,6 +11,7 @@ FLIP=('strain','happy','blink') # these turn with the head. The others keep thei
 BR={ # eyebrows, from the row above the eye: near / far
 'angry':(('KK....','.KKK..','...KKK'),('..KK','.KK.','KK..')),'worry':(('....K','..KK.','KK...'),('K..','.KK','...')),'high':(('.KKK..','K...K.'),('KKK.','...K')),'':((),())}
 IRIS={'otter':(122,72,44),'cat':(120,176,96),'fox':(196,120,44),'bunny':(150,84,120)}
+iris=lambda n:IRIS.get(n) or SPEC[n]['iris']
 MO={ # L teeth, R inside, P tongue
 'smile':('K...K','.KKK.'),'grin':('KKKKKK','KLLLLK','.KRPK.','..KK..'),'open':('.KKK.','KRRRK','KRPPK','.KKK.'),'yell':('.KKKK.','KRRRRK','KRRRRK','KRPPRK','.KKKK.'),'grit':('KKKKKKK','KLKLKLK','KLKLKLK','.KKKKK.'),'firm':('KKKK',),
 'wavy':('.KK..K','K..KK.'),'puff':('.KK.','KRRK','.KK.'),'frown':('.KKK.','K...K'),'limp':('KKKKK','..KPP','...PP'),'':()}
@@ -65,7 +66,7 @@ def finish(vis,mat,t,nn,ramps=RAMPS,outline=True,W=W,H=H):
     return im,nm
 def faces(im,vis,gg,b,V,p,name,ax=AX,G=1):
     """eyes, brows, mouth, sweat and tears, pixel by pixel. G: the blend group of this head"""
-    pr=lambda q:(ax+SC*q[0],AY+SC*(-q[2]+TILT*q[1])); K=dict(K=INK,W=(255,255,255),w=(244,246,248),I=IRIS[name],R=(122,30,52),P=(240,120,128),L=(255,252,242),T=(150,214,244),t=(96,164,212))
+    pr=lambda q:(ax+SC*q[0],AY+SC*(-q[2]+TILT*q[1])); K=dict(K=INK,W=(255,255,255),w=(244,246,248),I=iris(name),R=(122,30,52),P=(240,120,128),L=(255,252,242),T=(150,214,244),t=(96,164,212),**({'B':people.brow_of(SPEC[name])} if 'skin' in SPEC[name] else {}))
     def put(rows,x,y,flip=False):
         for j,r in enumerate(rows):
             r=r[::-1] if flip else r
@@ -83,6 +84,7 @@ def faces(im,vis,gg,b,V,p,name,ax=AX,G=1):
             if len(row): x0=min(x0,row[-1]-w+1) if nq[0]>0 else max(x0,row[0])
         put(rows,x0,y0,flip=p['eye'] in FLIP and not right)
         br=BR[p['brow']][1 if edge else 0]
+        if not br and 'skin' in SPEC[name] and p['eye'] in('open','blink','happy','teary','look','up'): put(('BB',) if edge else ('.BBB','B...'),x0,y0-(1 if edge else 2),flip=not right) # people have eyebrows, even at rest
         if br: put(br,x0+(0 if right or edge else w-len(br[0])),y0-(3 if p['brow']=='worry' and p['eye']!='squint' else 2 if p['eye'] in('wide','fear') else 0 if p['eye']=='squint' else 1),flip=not right)
     if p['fx']: # sweat or a tear: how far it has run, 0 to 1
         k,u=p['fx'].split(':'); u=float(u); x,y=pr(V@b.pts['templeR' if right else 'templeL'])

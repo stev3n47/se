@@ -16,8 +16,8 @@ def nenc(nm,alpha):
     n=np.stack([nm[...,0],nm@U_,nm@VIEW],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-6; n=np.rint(n*4)/4; n/=np.linalg.norm(n,axis=-1,keepdims=True)+1e-6; o=np.zeros(nm.shape[:2]+(4,),np.uint8); o[...,:3]=np.rint((n*.5+.5)*255); o[...,3]=np.where(alpha>0,255,0); return o
 def job(a):
     im,nm,pt=make(a); e=im[...,3]; return im,nenc(nm,e),pt,int(e[0].any()or e[-1].any()or e[:,0].any()or e[:,-1].any())
-def climbers(pool):
-    for n in NAMES4:
+def climbers(pool,names=NAMES4):
+    for n in names:
         jobs=[];nms=[]
         for m,(f,nf,fps,lp,yw) in MOVES.items():
             for d in ((0,) if m=='turn' else (0,1)):
@@ -103,10 +103,13 @@ def outfits():
             save(f'climbers/outfits/{n}_{o}.png',q); allv[f'{n}_{o}']=mp
     json.dump(allv,open(f'{OUT}/climbers/outfits/outfits.json','w'),indent=1); print(len(allv),'outfits')
 if __name__=='__main__':
+    if sys.argv[1:2]==['people']: # the people in people.py, or only the ones you name
+        with Pool() as p: climbers(p,sys.argv[2:] or list(people.PEOPLE))
+        sys.exit()
     if sys.argv[1:]==['climbers']: # only the climbers and their outfits, about half a minute
         with Pool() as p: climbers(p)
         outfits(); sys.exit()
     for d in ('climbers','stacks','tiles','props','effects','buttons','background','lands'): shutil.rmtree(os.path.join(OUT,d),ignore_errors=True)
     t=time.time()
-    with Pool(2) as p: climbers(p)
+    with Pool(2) as p: climbers(p,(*NAMES4,*people.PEOPLE))
     print(round(time.time()-t)); print({k:v['layers'] for k,v in stacks().items()},round(time.time()-t)); world(); lands(); outfits(); print(len(man),round(time.time()-t))
