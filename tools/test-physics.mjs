@@ -50,6 +50,27 @@ const maps = ['tide-line', 'the-arch', 'rope-toy'].map(id => { const rows = fs.r
       tries++; let n = 0; while (n < 420 && !(S.p[1].on && S.p[1].y < top + 2)) { tick(W, S, [K('p'), K(push)]); n++ } if (n < 420) up++; else left.push(name) } }
   ok(tries > 300 && up === tries, `pulling someone up always gets them onto the ledge (${up} of ${tries})${left.length ? ', stuck at: ' + [...new Set(left)].join(', ') : ''}`)
 }
+{ // pulled up and standing again while your partner still holds: you can jump and walk off, the rope runs out again
+  const W = world(Array.from({ length: 30 }, (_, y) => Array.from({ length: 40 }, (_, x) => y > 15 ? '#' : y === 15 && x > 14 && x < 17 ? 'AB'[x - 15] : '.').join(''))); let high = 0, far = 0, tries = 0
+  for (const d of [-40, -14, 14, 40]) { const S = begin(W), x = 20 * T; put(S, 0, x, 16 * T); put(S, 1, x + d, 16 * T); S.p[0].hold = 1; S.p[0].hx = x; S.p[0].hy = 16 * T; S.own = 0; S.lock = Math.max(34, Math.abs(d)); tries++; const S2 = copy(S); let up = 0
+    for (let n = 0; n < 50; n++) { tick(W, S, [K('h'), K(n < 30 ? 'j' : '')]); up = Math.max(up, 16 * T - S.p[1].y) } if (up > 80) high++; for (let n = 0; n < 60; n++) tick(W, S2, [K('h'), K(d > 0 ? 'r' : 'l')]); if (Math.abs(S2.p[1].x - x) > 90) far++ }
+  ok(high === tries && far === tries, `after a pull you can jump (${high} of ${tries}) and walk off (${far} of ${tries}) while your partner still holds`)
+}
+{ // real people push a swing a little late. Beside a cliff they still get enough speed for a launch, and letting go of the stick calms it down
+  const W = world(Array.from({ length: 30 }, (_, y) => Array.from({ length: 40 }, (_, x) => y > 11 && x < 16 && y < 29 ? '#' : y === 11 && x > 7 && x < 10 ? 'AB'[x - 8] : '.').join(''))), hang = back => { const S = begin(W); put(S, 0, 16 * T - back, 12 * T); put(S, 1, 16 * T + 9, 12 * T + 105, 0); return S }
+  const time = (from, to, speed) => { const all = []; for (let k = 0; k < 40; k++) { let s = k * 7919 + 17, dir = 1, x = 1, at = -1, t = 0; const r = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, S = hang([5, 10, 20][k % 3])
+    for (; t < 1200; t++) { const v = S.p[1].vx, d = v > 12 ? 1 : v < -12 ? -1 : dir; if (d !== dir) { dir = d; at = t + Math.round(from + r() * (to - from)) } if (t === at) x = dir; tick(W, S, [K('h'), K(x > 0 ? 'r' : 'l')]); if (S.p[1].vx > 0 && Math.hypot(S.p[1].vx, S.p[1].vy) > speed) break } all.push(t / 60) } return all.sort((a, b) => a - b)[20] }
+  const some = time(3, 12, 260), most = time(3, 12, 340), novice = time(6, 21, 260), S = hang(5); for (let n = 0; n < 30; n++) tick(W, S, [K('h'), K('')]); S.p[1].vx = 400; for (let n = 0; n < 480; n++) tick(W, S, [K('h'), K('')])
+  ok(some < 3 && most < 6 && novice < 8 && Math.abs(S.p[1].vx) < 60, `a swing beside a cliff forgives late hands: 50 to 200 ms late it takes ${some.toFixed(1)} s to a 5-tile launch and ${most.toFixed(1)} s to a 6-tile one, 100 to 350 ms late ${novice.toFixed(1)} s. Let go and it settles`)
+}
+{ // stand still, without Hold, on all kinds of ledge while your partner swings as hard as they can. Only a real drop that snaps the rope tight may move you
+  let swept = 0, off = 0, tries = 0; const top = 20 * T, edge = 30 * T
+  for (const [x0, thick] of [[10, 38], [25, 1], [25, 3], [27, 1], [29, 1]]) { const W = world(Array.from({ length: 60 }, (_, y) => Array.from({ length: 70 }, (_, x) => y > 57 || x >= x0 && x < 30 && y > 19 && y < 20 + thick ? '#' : y === 57 && x > 2 && x < 5 ? 'AB'[x - 3] : '.').join('')))
+    for (const late of [0, 9]) for (const back of [5, 10, 40]) { if (edge - 7.9 - back < x0 * T - 4) continue; for (let n0 = 60; n0 < 600; n0 += 13) { const S = begin(W), seen = []; put(S, 0, edge - 7.9 - back, top); put(S, 1, edge + 12, top + 82, 0)
+      const push = () => { seen.push(S.p[1].vx * (S.p[1].y > S.p[0].y ? 1 : -1)); const v = seen[Math.max(0, seen.length - 1 - late)]; return K(Math.abs(v) < 12 || v > 0 ? 'r' : 'l') }
+      for (let n = 0; n < n0; n++) tick(W, S, [K('h'), push()]); if (!S.p[0].on || S.p[1].on) continue; tries++; let drop = 0; for (let n = 0; n < 120 && S.p[0].on; n++) { tick(W, S, [K(''), push()]); if (S.p[0].slip > 0 || S.p[1].on) drop = 1 } if (!S.p[0].on) { off++; if (!drop) swept++ } } } }
+  ok(tries > 400 && !swept && off < tries * .05, `standing still, no swing moves you: ${swept} of ${tries} on cliffs, thin ledges and single blocks. A real drop took ${off}`)
+}
 { // let go of Hold in the middle of their swing: you stay on your feet, and a fall drags you slowly enough to press Hold
   const W = world(Array.from({ length: 60 }, (_, y) => Array.from({ length: 70 }, (_, x) => y > 57 || x < 30 && y > 19 ? '#' : y === 19 && x > 2 && x < 5 ? 'AB'[x - 3] : '.').join(''))), top = 20 * T, edge = 30 * T, side = (v, x) => K(Math.abs(v) < 20 ? 'r' : v > 0 ? 'r' : 'l'); let off = 0, tries = 0, fast = 0, soon = 99
   for (const back of [10, 40, 70]) for (let n0 = 60; n0 < 600; n0 += 11) { const S = begin(W); put(S, 0, edge - 7.9 - back, top); put(S, 1, edge + 14, top + Math.sqrt(94 * 94 - (22 + back) ** 2), 0); for (let n = 0; n < n0; n++) tick(W, S, [K('h'), side(S.p[1].vx)]); tries++; for (let n = 0; n < 120; n++) tick(W, S, [K(''), side(S.p[1].vx)]); if (!S.p[0].on) off++ }

@@ -31,9 +31,9 @@ Sizes are in body heights, so the two games can be compared. Theirs come from st
 ## What changed
 
 - **The launch.** One of you holds, the other hangs and builds up a swing. Jump while holding lets go and jumps at once, and the swing carries you both. From a cliff it crosses 5 tiles with about 400 ms to get the timing right. From a tiny foothold it can cross 10.
-- **Kicking off walls.** A swing beside a cliff used to stop dead. Now you kick off and keep most of your speed. I couldn't tell what theirs does here, so this one is our choice.
+- **Kicking off walls.** A swing beside a cliff used to stop dead. Now you kick off and keep nearly all your speed, off the underside of a ledge too. I couldn't tell what theirs does here, so this one is our choice.
 - **Jumping together.** Four tiles up, or three across, now needs both of you.
-- **Dragging.** If you just stand there, a falling partner used to pull you off in about half a second. After playing on real phones that felt like being thrown, so now you hold a swinging partner by standing, and a long fall drags you slowly enough to press Hold.
+- **Dragging.** If you just stand there, a falling partner used to pull you off in about half a second. After playing on real phones that felt like being thrown. Now no swing moves you while you stand still, and only a real drop drags you, slowly enough to press Hold.
 - **Two bugs.** A player lifted by the rope could anchor in mid-air. A hanging player could store up speed and then shoot downward. Both are fixed.
 - **Levels.** Level 1 now teaches the launch first, as theirs does. The Arch has a tiny foothold for a full-circle launch. Every seeded level is built with at least three gaps that need a launch, a ring, a swing rope or a hanging rock. The test pair finished all 1,500 I tried.
 

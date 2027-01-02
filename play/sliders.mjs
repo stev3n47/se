@@ -21,14 +21,18 @@ const GROUPS = {
     whirl: ['Fastest a swing can get', 200, 1500, 10],
     swingDrag: ['How quickly a swing dies down', 0, 1, .01],
     bounce: ['Speed left after kicking off a wall', 0, 1, .01],
+    thud: ['The same, with no direction pressed', 0, 1, .01],
+    kick: ['How hard you push off a cliff you hang against', 0, 500, 10],
+    late: ['How long a late push is forgiven after the swing turns', 0, .6, .05, s],
     bend: ['1: the rope bends around rock. 0: it passes behind', 0, 1, 1]
   },
   'Pulling up': {
     haul: ['How fast Pull takes in the rope', 10, 200, 5],
     tow: ['How fast you haul them by walking back', 0, 145, 5],
-    sturdy: ['On your feet, how easily the rope moves you. Lower is firmer', 0, 1, .05],
-    drag: ['How well your feet grip when they fall', 0, 1500, 10],
-    slide: ['The fastest they can drag you over the ground', 0, 400, 10],
+    jerk: ['The drop that makes you slide for a second. Higher is firmer', 100, 2000, 10],
+    sturdy: ['While you slide, how easily the rope moves you', 0, 1, .05],
+    drag: ['How well your feet grip while you slide', 0, 1500, 10],
+    slide: ['The fastest a drop can drag you', 0, 400, 10],
     lip: ['How fast you climb out around a ledge', 20, 300, 10],
     shortest: ['Shortest the rope gets', 20, 90, 1, px]
   },

@@ -23,13 +23,14 @@ It is 4 tiles long, about two body heights, and hardly stretches. **That's short
 
 It passes straight behind rock instead of catching on it, which keeps every swing the same. If you'd rather it bent around corners, set `bend` to 1 in `FEEL`. The levels haven't been checked that way.
 
-**On your feet you are about three times as heavy as in the air.** So if you just stand there:
+**Stand still and no swing can move you,** on a wide cliff or a single block. You don't need Hold for that. What does move you:
 
-- A partner who hangs or swings can't throw you off. They can swing from you even if you don't press Hold.
-- A partner who falls and jerks the rope tight drags you toward the edge, at 90 pixels a second at most. You have about a second to press Hold.
-- If you walk toward them, you go along with them. That's how you follow a partner who jumps too far for the rope.
+- **A real drop.** Your partner falls for a moment and snaps the rope tight. Then your feet slide toward them at 90 pixels a second at most. A harder drop makes you slide for longer, up to 1.2 seconds. Press Hold to stop it.
+- **Walking.** If you walk toward them, you go along with them. That's how you follow a partner who jumps too far for the rope.
 
 Hold still does what standing can't: it never slips, it lets you pull, and it starts a launch.
+
+**Once you're up, the rope runs free again.** After a pull the rope stays short, so your partner can rest. As soon as you stand on your own feet and jump or walk off, it's full length, even if they still press Hold. Only pressing Pull keeps you in.
 
 **Nobody gets stuck under a ledge.** Whoever is pulled up into the underside of one climbs out around its nearest edge and up onto it. Pushing left or right picks the side. If the rope is too short to get around, the one who pulls shuffles toward the edge first. It works when you walk backward to haul them up, and for a body too.
 
@@ -37,7 +38,9 @@ Hold still does what standing can't: it never slips, it lets you pull, and it st
 
 This is the main move. One of you holds near the edge. The other steps off, hangs, and pushes left and right to build up a swing. When they're moving fastest the way you want to go, press Jump. You let go and jump, and the swing carries you both.
 
-- **Beside a cliff** the swinger kicks off the wall each time and keeps most of their speed.
+- **Beside a cliff** the swinger kicks off the wall each time and keeps nearly all their speed. Hanging still against it, push away from the rock to start. Let go of the stick and the swing dies down.
+- **Under a ledge** they kick off its underside the same way, back along the swing.
+- **Late hands are fine.** For .3 seconds after a swing turns, pushing the old way doesn't slow you down.
 - **On a tiny foothold** there's nothing in the way, so they can swing right round. Keep pushing one way to go over the top. Stop pushing and they drop.
 - You can also launch from a ring or from a wall you're clinging to.
 
@@ -96,10 +99,13 @@ All of them are in `FEEL` at the top of the file, in pixels and seconds. A tile 
 | `rope` | 96 | Rope length: 4 tiles. Longer is easier, and needs less teamwork |
 | `pump` | 260 | How strongly you can push a swing |
 | `whirl` | 850 | The fastest a swing can get. This sets the speed of full circles |
-| `bounce` | .85 | How much speed is left after kicking off a wall |
-| `sturdy` | .35 | How easily the rope moves you when you're on your feet. 1 is as easily as in the air, and lower is firmer |
-| `drag` | 300 | How well your feet grip when a falling partner pulls you |
-| `slide` | 90 | The fastest a partner can drag you over the ground |
+| `bounce`, `thud` | .95, .85 | How much speed is left after kicking off a wall, and after bumping into it with no direction pressed |
+| `kick` | 150 | How hard you push off rock you hang against |
+| `late` | .3 | Seconds after a swing turns when a push the old way is forgiven |
+| `jerk` | 450 | The speed of a drop that makes you slide for one second. Higher is firmer |
+| `sturdy` | .35 | While you slide, how easily the rope moves you. 1 is as easily as in the air |
+| `drag` | 300 | How well your feet grip while you slide |
+| `slide` | 90 | The fastest a drop can drag you |
 | `lip` | 110 | How fast you climb out around the edge of a ledge |
 | `haul`, `tow` | 60, 45 | How fast you bring them up by pulling, and by walking back |
 | `wall` | 7 | Seconds you can cling to rock |
@@ -121,10 +127,10 @@ From `measure`, in tiles:
 
 | Move | Landing level | Landing 3 higher |
 |---|---|---|
-| Launch from a cliff | 7 | 4 |
+| Launch from a cliff | 9 | 7 |
 | Launch from a tiny foothold | 10 | 9 |
-| One ring in the gap | 7 | no |
-| A hanging rock in the gap | 6 | no |
+| One ring in the gap | 9 | 9 |
+| A hanging rock in the gap | 7 | no |
 | Two rings, the second one lower | 11 | 11 |
 | Swing rope in the gap | 9 | 5 |
 
@@ -160,8 +166,13 @@ With a body instead of a partner, the timing is tighter. For a level launch you 
 - Two more, found by playing on real phones:
   - Pulled up under a ledge, a climber's head jammed against it. In 364 tries with six kinds of ledge, 239 got stuck. Now none do.
   - Letting go of Hold during a swing threw you off your feet, 150 times out of 150. Now it never does.
-  - After these two, the pair still finished all 1,500 seeded levels, and a lone survivor finished all 120 tried. Two phones in the real online room agreed on every step.
-- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 50 kills. It was 1 in 7 before standing still could hold a partner. In The Arch none do, because the sea is below.
+- Four more, found by playing messily on purpose and by imitating late hands:
+  - **The swing beside a cliff only worked with near-perfect timing.** Someone who pushed 50 to 200 ms late never got going at all. Now they have enough speed for a 5-tile launch after about 2 seconds, and someone 100 to 350 ms late after about 4.5. Just holding one direction still doesn't get you there.
+  - Under a thin ledge, every swing died against its underside. Now you kick off it.
+  - On a single block, standing without Hold, a swinging partner threw you off in 132 of 156 tries. Now no swing moves you, in 1,120 tries on five kinds of ledge.
+  - After being pulled up, your jump did nothing while your partner still held. Now the rope runs free.
+  - After these, the pair still finished all 1,500 seeded levels, and a lone survivor finished all 96 tried and both hand-made levels. Two phones in the online room agreed on every step.
+- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 30 kills. It was 1 in 7 before standing still could hold a partner. In The Arch none do, because the sea is below.
 - The same buttons gave the same result, to the last bit, in two different JavaScript engines (V8 and QuickJS), including four runs with a death and a body. It uses only add, subtract, multiply, divide and square root, because browsers can disagree on sine and cosine.
 
 **Not checked:** a real iPhone or Android, the online room, or how it feels in your hands. Good numbers can still feel wrong. Trust your thumbs over this page.

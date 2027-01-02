@@ -617,7 +617,7 @@ async function sameGame(vs) {
 }
 const OLDER = () => `${NAME[1 - two.me]}’s phone still has the older game. Close it there, and open it again.`
 /** what's new, once, for who has been here before. A newcomer finds everything for the first time anyway. It is there as the game opens, and never comes up later, under your finger */
-const NEWS = '1', been_ = tops.length > 0 || Object.keys(knows).length > 0 || !!store('climb-room')
+const NEWS = '2', been_ = tops.length > 0 || Object.keys(knows).length > 0 || !!store('climb-room')
 function news() {
   if (store('climb-news') === NEWS) return; if (!been_) return keep('climb-news', NEWS)
   helpPics(); $('#news').classList.add('on'); $('#news').scrollTop = 0; fitWide()
