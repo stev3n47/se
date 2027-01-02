@@ -73,186 +73,6 @@ button:active{transform:scale(.97)}
 <script>
 {
 function library() {
-const core = (() => {
-// The rules of a map: what you can stand on, which moves are possible, and whether a level can be finished.
-// Plain functions with no files and no packages, so the game, the tools and the seeds all share them.
-const SOLID = new Set(['#', 'P', 'S']) // S is wet: you slide on it
-// Z is a beam that ropes and rings hang from. It doesn't block anyone
-const RINGS = { O: null, 1: 'one', 2: 'two' }
-
-// rows: the map, top line first. set: what is in level.json. D: distances.json
-function build(rows, set, D) {
-  const H = rows.length, W = rows[0].length
-  // y counts up from the bottom. Standing at height h means your feet are on top of tile h - 1.
-  const at = (x, y) => (x < 0 || x >= W || y < 0 ? '#' : y >= H ? '.' : rows[H - 1 - y][x])
-  const solid = (x, y) => SOLID.has(at(x, y))
-  const clear = (x0, x1, y0, y1) => {
-    for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = y0; y <= y1; y++) if (solid(x, y)) return false
-    return true
-  }
-  const nodes = [], find = c => { const o = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === c) o.push([x, y]); return o }
-  for (let h = 1; h <= H; h++) for (let x = 0; x < W; x++) {
-    const ok = q => q < W && !solid(q, h) && at(q, h) !== '~' && solid(q, h - 1) && clear(q, q, h, h + D.headroom - 1)
-    if (!ok(x)) continue
-    let e = x; while (ok(e + 1)) e++
-    nodes.push({ type: 'ledge', x0: x, x1: e, h }); x = e
-  }
-  for (const c in RINGS) for (const [x, y] of find(c)) nodes.push({ type: 'ring', x0: x, x1: x, h: y, owner: RINGS[c] })
-  for (const [x, y] of find('I')) nodes.push({ type: 'knot', x0: x, x1: x, h: y })
-  for (const [x, y] of find('+')) { // a chalk mark: a good place to cling to the rock beside it. low and top are the ends of that rock
-    const side = solid(x + 1, y) ? 1 : solid(x - 1, y) ? -1 : 0; if (!side) continue
-    let foot = y, top = y; while (foot > 0 && solid(x + side, foot - 1)) foot--; while (top < H && solid(x + side, top + 1)) top++
-    nodes.push({ type: 'wall', x0: x, x1: x, h: y, side, foot, top: top + 1 })
-  }
-  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (at(x, y) === 'N' && at(x, y - 1) !== 'N') {
-    let t = y; while (at(x, t + 1) === 'N') t++
-    nodes.push({ type: 'net', x0: x, x1: x, h: t, low: y })
-  }
-  for (const l of set.lifts ?? []) {
-    const n = [l.from, l.to].map(([x, h]) => ({ type: 'ledge', lift: true, x0: x, x1: x + (l.width ?? 2) - 1, h }))
-    // a lift that stops on a ledge counts as part of that ledge
-    const [p, q] = n.map(e => nodes.find(o => o.type === 'ledge' && o.h === e.h && o.x0 <= e.x1 && o.x1 >= e.x0) ?? (nodes.push(e), e))
-    ;(p.rides ??= []).push(q); (q.rides ??= []).push(p)
-  }
-  // what is under column x, falling from height h
-  const under = (x, h) => { for (let y = h - 1; y >= 0; y--) { if (at(x, y) === '~') return { water: true, h: y + 1 }; if (solid(x, y)) return { h: y + 1 } } return { h: 0 } }
-  const nodeAt = (x, h) => nodes.find(n => x >= n.x0 && x <= n.x1 && (n.type === 'net' ? h >= n.low && h <= n.h : n.h === h))
-  return { D, rows, set, W, H, at, solid, clear, nodes, find, under, nodeAt }
-}
-
-const between = (a, b) => b.x0 > a.x1 ? [a.x1 + 1, b.x0 - 1] : a.x0 > b.x1 ? [b.x1 + 1, a.x0 - 1] : null
-const width = g => g ? g[1] - g[0] + 1 : -1
-
-// The easiest legal way from a to b, or null
-function move(L, a, b) {
-  const D = L.D
-  if (a === b) return null
-  if (a.rides?.includes(b)) return { kind: 'ride', gap: 0, up: b.h - a.h }
-  const g = between(a, b), gap = width(g), up = b.h - a.h
-  if (a.type === 'ledge' && b.type === 'ledge') {
-    if (up <= D.jumpUp) {
-      let best = null
-      for (let p = a.x0; p <= a.x1; p++) for (const q of [b.x0, b.x1]) {
-        const d = Math.abs(p - q) - 1, top = Math.max(a.h, b.h)
-        if (d < 0 || d > D.jumpAcross || (best && best.gap <= d)) continue
-        // rise where you stand, or one step out if there is a ledge just above you
-        const step = Math.sign(q - p), rise = c => c !== q + step && L.clear(p, c, a.h, a.h + D.headroom - 1) && L.clear(c, c, a.h, top + D.headroom - 1) && L.clear(c, q, top, top + D.headroom - 1)
-        if ((rise(p) || (d > 0 && rise(p + step))) && L.clear(q, q, b.h, top + D.headroom - 1)) best = { kind: up < -4 ? 'drop' : 'jump', gap: d, up }
-      }
-      if (best) return best
-    }
-    // too far to jump: one anchors, the other swings below them, and they launch together
-    const tiny = a.x1 - a.x0 < 3 && L.clear(a.x0, a.x1, a.h - 6, a.h - 2) // a small foothold with nothing under it: the swinger can go right round
-    return g && gap <= (tiny ? D.launchTiny : D.launchAcross) && up <= D.launchUp && up >= -4 && L.clear(...g, a.h - 5, a.h + D.headroom + 1) ? { kind: 'launch', gap, up } : null
-  }
-  const low = h => h - 6 // how far down a partner's feet swing below someone holding on at h
-  if (a.type === 'ledge') {
-    const top = b.type === 'net' ? Math.min(b.h, a.h + D.ringReach) : b.h, r = top - a.h
-    const dx = g ? gap + 1 : 0, p = b.x0 > a.x1 ? a.x1 : b.x0 < a.x0 ? a.x0 : b.x0
-    if (dx > (b.type === 'knot' ? D.ropeReach : b.type === 'ring' ? D.ringAcross : D.jumpAcross) || r < 1 || r > D.ringReach || (b.low ?? 0) > top) return null
-    if (b.type === 'knot') return L.clear(p, b.x0, top - 2 < a.h ? a.h : top - 2, top) ? { kind: 'reach', gap: Math.max(0, dx - 1), up: r } : null
-    return L.clear(p, p, a.h, top) && L.clear(p, b.x0, top - 2 < a.h ? a.h : top - 2, top) ? { kind: b.type === 'net' ? 'grip' : b.type === 'wall' ? 'latch' : 'reach', gap: Math.max(0, dx - 1), up: r } : null
-  }
-  if (a.type === 'wall') {
-    if (b.type !== 'ledge') return null
-    if (b.h === a.top && (a.side > 0 ? b.x0 === a.x0 + 1 : b.x1 === a.x0 - 1)) return up <= D.wallUp && L.clear(a.x0, a.x0, a.h, b.h + D.headroom - 1) ? { kind: 'climb', gap: 0, up } : null
-    // or your partner swings across below you, under the end of a hanging rock
-    return a.foot === a.h && g && gap <= D.wallToLedge && up <= -2 && up >= -7 && L.clear(...g, Math.max(low(a.h), 0), a.h - 1) ? { kind: 'land', gap, up } : null
-  }
-  if (b.type === 'wall' && a.type !== 'ledge') return null
-  if (a.type === 'knot') return b.type === 'ledge' && g && gap <= D.ropeToLedge && up <= 0 && up >= -7 && L.clear(...g, a.h - 2, a.h) ? { kind: 'swing', gap, up } : null
-  if (b.type === 'knot') return null
-  if (b.type === 'ledge') {
-    if (up > (a.type === 'net' ? 1 : D.ringToLedgeUp) || up < -7) return null
-    const lim = a.type === 'net' ? D.jumpAcross : D.ringToLedge
-    if (!g && a.type === 'ring') return b.h < a.h && L.clear(a.x0, a.x0, b.h, a.h) ? { kind: 'drop', gap: 0, up } : null
-    return gap <= lim && (gap < 1 || L.clear(...g, a.type === 'net' ? Math.min(a.h - 2, b.h) : Math.max(low(a.h), 0), a.h)) ? { kind: 'land', gap: Math.max(0, gap), up } : null
-  }
-  if (a.owner && a.owner === b.owner) return null // the same player can't hold two rings in a row
-  const dx = Math.abs(a.x0 - b.x0)
-  return dx <= D.ringToRing && up <= D.ringToRingUp && up >= -4 && L.clear(a.x0, b.x0, Math.max(0, low(Math.min(a.h, b.h))), Math.max(a.h, b.h)) ? { kind: 'hold', gap: dx, up } : null
-}
-
-// Everywhere you can land by missing, from node a
-function falls(L, a) {
-  const D = L.D, out = new Set(), reach = a.type === 'ledge' ? 7 : 6
-  for (const [s, e] of [[a.x0, -1], [a.x1, 1]]) for (let k = a.type === 'ledge' ? 1 : 0; k <= reach; k++) {
-    const x = s + e * k; if (x < 0 || x >= L.W || L.solid(x, a.h)) break
-    const u = L.under(x, a.h); if (!u.water) { const n = L.nodeAt(x, u.h); if (n && n !== a) out.add(n) }
-  }
-  return out
-}
-
-// Every connection between places, worked out once
-function graph(L) {
-  const out = new Map(L.nodes.map(n => [n, []])), into = new Map(L.nodes.map(n => [n, []])), far = 11
-  const add = (a, b, drop) => { out.get(a).push([b, drop]); into.get(b).push([a, drop]) }
-  for (const a of L.nodes) {
-    for (const b of L.nodes) {
-      if (!a.rides && (b.x0 - a.x1 > far || a.x0 - b.x1 > far || (b.low ?? b.h) - a.h > 5 || a.h - b.h > 40)) continue
-      const m = move(L, a, b); if (m) add(a, b, m.kind === 'drop' ? Math.max(1, a.h - b.h) : 0)
-    }
-    for (const b of falls(L, a)) add(a, b, Math.max(1, a.h - b.h))
-  }
-  return { out, into }
-}
-
-// drops: true for any fall, false for none, or the longest fall allowed
-function spread(edges, from, drops) {
-  const seen = new Set([from]), todo = [from]
-  while (todo.length) for (const [b, drop] of edges.get(todo.pop())) if ((drops === true || drop <= (drops || 0)) && !seen.has(b)) { seen.add(b); todo.push(b) }
-  return seen
-}
-
-function route(L) {
-  const steps = [], bad = [], pts = L.set.route ?? []
-  let fires = 0
-  for (let i = 1; i < pts.length; i++) {
-    const a = L.nodeAt(...pts[i - 1]), b = L.nodeAt(...pts[i])
-    if (!a || !b) { bad.push(`route point ${JSON.stringify(a ? pts[i] : pts[i - 1])} isn't on anything`); continue }
-    const m = move(L, a, b)
-    if (!m || m.kind === 'drop' && !L.set.drops) { bad.push(`can't get from ${JSON.stringify(pts[i - 1])} to ${JSON.stringify(pts[i])}: gap ${width(between(a, b))}, up ${b.h - a.h}`); continue }
-    if (L.find('C').some(([x, y]) => L.nodeAt(x, y) === a)) fires = i - 1
-    const g = between(a, b); let fall = 0, wet = false
-    if (g) for (let x = g[0]; x <= g[1]; x++) { const u = L.under(x, a.h); if (u.water) wet = true; else fall = Math.max(fall, a.h - u.h) }
-    else if (b.type !== 'ledge') { const u = L.under(b.x0, a.h); u.water ? wet = true : fall = a.h - u.h }
-    steps.push({ a, b, ...m, fall, redo: wet ? i - 1 - fires : 0, wet })
-  }
-  return { steps, bad }
-}
-
-function check(L, letters) {
-  const D = L.D, bad = [], tell = [], say = p => JSON.stringify(p)
-  if (L.rows.some(r => r.length !== L.W)) return { bad: ['every line of the map must be the same length'], tell }
-  for (const r of L.rows) for (const c of r) if (letters && !letters.has(c)) bad.push(`unknown letter "${c}"`)
-  const A = L.find('A'), B = L.find('B'), C = L.find('C'), F = L.find('F'), M = L.find('M')
-  if (A.length !== 1 || B.length !== 1) bad.push('needs exactly one A and one B')
-  if (F.length !== 1) bad.push('needs exactly one F, the last campfire')
-  if (bad.length) return { bad, tell }
-  const stuck = []
-  const start = L.nodeAt(...A[0]), end = L.nodeAt(...F[0])
-  if (!start || !L.nodeAt(...B[0])) bad.push('A and B must stand on something')
-  for (const p of [...C, ...F, ...M]) if (!L.nodeAt(...p)) bad.push(`campfire or bottle at ${say(p)} is floating`)
-  if (bad.length) return { bad, tell }
-  const web = graph(L), all = spread(web.out, start, true), climb = spread(web.out, start, false), home = spread(web.into, end, true), alive = spread(web.out, start, D.safeFall ?? true)
-  if (!all.has(end)) bad.push('the last campfire can’t be reached')
-  for (const p of C) if (!all.has(L.nodeAt(...p))) bad.push(`campfire at ${say(p)} can’t be reached`)
-  let hidden = 0
-  for (const p of M) { const n = L.nodeAt(...p); if (!all.has(n)) bad.push(`bottle at ${say(p)} can’t be reached`); else if (!alive.has(n)) bad.push(`the only way to the bottle at ${say(p)} is a fall that kills. Put it within ${D.safeFall} tiles of somewhere above it`); else if (!climb.has(n)) hidden++ }
-  for (const n of all) if (!home.has(n)) stuck.push(n), bad.push(`you can get stuck at x ${n.x0} to ${n.x1}, height ${n.h}`)
-  const r = route(L); bad.push(...r.bad)
-  const s = r.steps, n = k => s.filter(m => m.kind === k).length, max = a => a.length ? Math.max(...a) : 0
-  const falls = s.filter(m => m.fall).map(m => m.fall).sort((a, b) => a - b)
-  tell.push(`${L.W} x ${L.H} tiles, ${s.length} moves on the main route: ${n('jump')} jumps, ${n('launch')} launches, ${n('swing')} swing ropes, ${s.filter(m => m.a.type === 'ring' || m.b.type === 'ring').length} on rings${n('grip') ? `, ${n('grip')} nets` : ''}${n('latch') ? `, ${n('latch')} walls to cling to` : ''}`)
-  tell.push(`${C.length + 1} campfires, ${M.length} bottles${hidden ? `, ${hidden} found only by falling` : ''}`)
-  tell.push(`longest fall ${max(falls)}${falls.length ? `, usual fall ${falls[falls.length >> 1]}` : ''}${s.some(m => m.wet) ? `, a splash costs up to ${max(s.map(m => m.redo))} moves` : ''}`)
-  if (max(falls) > 20) bad.push(`a miss can cost ${max(falls)} tiles. Keep it under 20`)
-  if (max(s.map(m => m.redo)) > 8) bad.push(`a splash costs ${max(s.map(m => m.redo))} moves. Add a campfire`)
-  return { bad, tell, L, steps: s, stuck, end: all.has(end) }
-}
-
-return { build, move, falls, graph, spread, route, check }
-})()
 const physics = (() => {
 // The physics of two climbers on one rope. One pure function, tick(), moves the world by 1/60 of a second.
 // It uses only + - * / and square roots, so every phone gets exactly the same answer. Units are pixels (24 to a tile) and seconds. y grows downward.
@@ -268,6 +88,7 @@ const physics = (() => {
 //   Stand still and no swing can move you. A real drop, when the rope snaps tight, makes you slide for a while, slowly enough to press Hold.
 //   Walk toward your partner and you go along with them. Walk away from the edge to haul them up. Once you are pulled up and on your feet, the rope runs free again.
 //   On wet kelp you slide. Standing still doesn't hold a partner there, only Hold does.
+//   A trolley runs along its rail and never stops for long. It carries whoever stands on it, and whoever hangs from them. You can jump up through it, and when you jump off, its speed comes along.
 //   Swinging forgives late hands. Push away from rock you hang against, and you kick off it.
 //   Nobody gets stuck under a ledge: whoever is being pulled up climbs out around its lip.
 const T = 24
@@ -283,13 +104,14 @@ const FEEL = {
   bend: 0,                                               // 1: the rope bends around rock. 0: it passes behind, which keeps every swing the same
   duck: 20, reach: 18, ringReach: 25, grip: 2.4, mantle: 11, mantleRope: 34,      // how far your head can be under a ledge and still slip out around its edge on the way up, how close a hand must be to a rope, and to a ring, seconds on a net, how low your feet can be and still climb onto a ledge, by yourself and on a tight rope or after a launch
   wall: 7, strain: 3.8, slip: 1.2, wallJump: 2.6, wallLeap: .85, rest: .8, // seconds you can cling to rock, how much is left when it starts to hurt and when you start to slip, what a jump from it costs, how strong that jump is, and how fast hanging from a partner rests you
+  cart: 60, dock: 50,                                     // a trolley: its usual speed, and how many 1/60 seconds it waits at each end of its rail
   hand: 44, waist: 20, half: 8, tall: 40, leap: .94      // body
 }
 const STEPS = 4, H = 1 / 60 / STEPS, abs = Math.abs, min = Math.min, max = Math.max, len = (x, y) => Math.sqrt(x * x + y * y), clamp = (v, a, b) => v < a ? a : v > b ? b : v
 
 /** What the physics needs to know about a map. Rows: top line first. */
 function world(rows) {
-  const h = rows.length, w = rows[0].length, PH = h * T, solid = new Uint8Array(w * h), wet = new Uint8Array(w * h), net = new Uint8Array(w * h), water = new Uint8Array(w * h), rings = [], knots = [], fires = []; let A, B, F
+  const h = rows.length, w = rows[0].length, PH = h * T, solid = new Uint8Array(w * h), wet = new Uint8Array(w * h), net = new Uint8Array(w * h), water = new Uint8Array(w * h), rings = [], knots = [], fires = [], carts = rails(rows); let A, B, F
   for (let r = 0; r < h; r++) for (let x = 0; x < w; x++) { const c = rows[r][x], i = r * w + x, X = (x + .5) * T, Y = (r + 1) * T
     if (c === '#' || c === 'P') solid[i] = 1; else if (c === 'S') solid[i] = wet[i] = 1; else if (c === 'N') net[i] = 1; else if (c === '~') water[i] = 1
     else if (c === 'O' || c === '1' || c === '2') rings.push({ x: X, y: Y - 12, who: c === 'O' ? -1 : c === '1' ? 0 : 1 })
@@ -297,9 +119,21 @@ function world(rows) {
     else if (c === 'A') A = [X, Y]; else if (c === 'B') B = [X, Y]; else if (c === 'C' || c === 'F') { fires.push([X, Y]); if (c === 'F') F = [X, Y] } }
   const at = (x, y) => { const c = Math.floor(x / T), r = Math.floor(y / T); return c < 0 || c >= w ? 1 : r < 0 ? 0 : r >= h ? 1 : solid[r * w + c] }
   const is = (map, x, y) => { const c = Math.floor(x / T), r = Math.floor(y / T); return c < 0 || c >= w || r < 0 || r >= h ? 0 : map[r * w + c] }
-  return { rows, w, h, PW: w * T, PH, at, rock: (x, y) => is(solid, x, y), slick: (x, y) => is(wet, x, y), net: (x, y) => is(net, x, y), water: (x, y) => is(water, x, y), rings, knots, fires, A, B, F }
+  return { rows, w, h, PW: w * T, PH, at, rock: (x, y) => is(solid, x, y), slick: (x, y) => is(wet, x, y), net: (x, y) => is(net, x, y), water: (x, y) => is(water, x, y), rings, knots, fires, carts, A, B, F }
 }
-const person = ([x, y], face = 1) => ({ x, y, vx: 0, vy: 0, on: 1, face, hold: 0, ref: -1, hx: 0, hy: 0, slot: 0, coyote: 0, want: 0, was: 0, let: 0, letRef: 0, grip: 0, arm: FEEL.wall, side: 0, pulled: 0, dug: 0, way: 0, out: 0, give: 0, spin: 0, turn: 0, slip: 0, loose: 0, idle: 1, wind: 0, step: 0, flown: 0, hop: 0, ice: 0, dead: 0, top: y, died: 0, cutting: 0, land: 0 })
+/** The trolleys of a map. H is the trolley, as wide as you like, standing at one end of its rail, and = is the rest of the rail: beside it, or above or below its middle. Works for the level checker too */
+function rails(rows) {
+  const at = (x, r) => rows[r]?.[x] ?? '', out = []
+  rows.forEach((row, r) => { for (let x = 0; x < row.length; x++) { if (row[x] !== 'H' || at(x - 1, r) === 'H') continue; let w = 1; while (at(x + w, r) === 'H') w++
+    const m = x + (w >> 1), run = (dx, dr, q, k) => { let n = 0; while (at(q + dx * (n + 1), k + dr * (n + 1)) === '=') n++; return n }, ways = [[1, 0, run(1, 0, x + w - 1, r)], [-1, 0, run(-1, 0, x, r)], [0, -1, run(0, -1, m, r)], [0, 1, run(0, 1, m, r)]].filter(q => q[2]), [dx, dr, n] = ways[0] ?? [0, 0, 0]
+    out.push({ x0: x * T, y0: r * T, x1: (x + dx * n) * T, y1: (r + dr * n) * T, w: w * T, go: n * T / FEEL.cart * 60 || 1, ways: ways.length, x: x * T, y: r * T, dx: 0, dy: 0 }) } })
+  return out
+}
+/** where trolley c is at step t. It starts slowly and slows down again, and waits a moment at each end */
+function cartAt(c, t) { const leg = c.go + FEEL.dock, k = t - Math.floor(t / (2 * leg)) * 2 * leg, q = k < leg ? k : k - leg, f = q < FEEL.dock ? 0 : (q - FEEL.dock) / c.go, e = f * f * (3 - 2 * f), u = k < leg ? e : 1 - e; return [c.x0 + (c.x1 - c.x0) * u, c.y0 + (c.y1 - c.y0) * u] }
+/** put every trolley where it is at step t. That is not part of S: it is worked out again at every step, from S.t alone */
+const roll = (W, t) => { for (const c of W.carts) [c.x, c.y] = cartAt(c, t) }
+const person = ([x, y], face = 1) => ({ x, y, vx: 0, vy: 0, on: 1, face, hold: 0, ref: -1, hx: 0, hy: 0, slot: 0, coyote: 0, want: 0, was: 0, let: 0, letRef: 0, grip: 0, arm: FEEL.wall, side: 0, pulled: 0, dug: 0, way: 0, out: 0, give: 0, spin: 0, turn: 0, slip: 0, loose: 0, idle: 1, wind: 0, step: 0, flown: 0, hop: 0, ice: 0, cart: 0, dead: 0, top: y, died: 0, cutting: 0, land: 0 })
 const begin = W => ({ t: 0, p: [person(W.A), person(W.B)], lock: 0, over: 0, hit: -999, wrap: [], knots: W.knots.map(k => ({ x: k.x, y: k.y + k.r, vx: 0, vy: 0 })), wet: 0, tight: 0, own: 0 })
 const copy = S => ({ t: S.t, p: [{ ...S.p[0] }, { ...S.p[1] }], lock: S.lock, over: S.over, hit: S.hit, wrap: S.wrap.slice(), knots: S.knots.map(k => ({ ...k })), wet: S.wet, tight: S.tight, own: S.own })
 const HELD = { ground: 1, ring: 2, net: 3, knot: 4, wall: 5 }
@@ -368,7 +202,7 @@ function tick(W, S, inp) {
   S.t++; S.tight = 0
   if (S.p[0].dead || S.p[1].dead) inp = inp.map((q, i) => S.p[i].dead ? { x: S.p[1 - i].hold && S.p[1 - i].hold !== 4 ? q0(inp[1 - i].x) : 0, jump: false, hold: false, pull: false } : q) // a body presses nothing, but whoever is holding on can swing it
   for (let i = 0; i < 2; i++) { const p = S.p[i], q = inp[i]; p.land = 0; p.died = 0; if (q.jump && !p.was) p.want = FEEL.buffer; p.was = q.jump ? 1 : 0 }
-  const was = [waist(S.p[0]), waist(S.p[1])]; for (let n = 0; n < STEPS; n++) sub(W, S, inp); if (FEEL.bend) wrap(W, S, was)
+  const was = [waist(S.p[0]), waist(S.p[1])]; for (let n = 0; n < STEPS; n++) { if (W.carts.length) carry(W, S, S.t - 1 + n / STEPS, S.t - 1 + (n + 1) / STEPS); sub(W, S, inp) } if (FEEL.bend) wrap(W, S, was)
   // how far has each one fallen since they last had hold of anything? Too far kills, and each is judged by their own fall, so a big drop takes both. (With cushion above 0, whoever fell furthest dies and the other lands softly)
   const fell = S.p.map(p => p.land && !p.dead && p.y - p.top > FEEL.deadly ? p.y - p.top : 0)
   for (const i of fell[1] > fell[0] ? [1, 0] : [0, 1]) if (fell[i] && !(S.p[1 - i].dead && S.t - S.hit < FEEL.cushion * 60)) { const p = S.p[i]; p.dead = p.died = 1; p.hold = p.pulled = p.dug = 0; S.hit = S.t }
@@ -377,12 +211,34 @@ function tick(W, S, inp) {
   for (const p of S.p) if (!p.dead && W.water(p.x, p.y - 12) || p.y > W.PH + 60) S.wet = 1 // a body can trail through the water
   return S
 }
+/** the trolleys roll on, and whoever stands on one goes along */
+function carry(W, S, t0, t1) {
+  for (const c of W.carts) { const [x, y] = cartAt(c, t0); [c.x, c.y] = cartAt(c, t1); c.dx = c.x - x; c.dy = c.y - y }
+  for (const p of S.p) { if (!p.cart || !p.on) continue; const c = W.carts[p.cart - 1], X = p.x + c.dx, o = S.p[S.p[0] === p ? 1 : 0]
+    if (p.hold === 1 && o.hold && o.hold !== 4 && o.cart !== p.cart) { const g = len(o.x - X, o.y - mid(o) - c.y + mid(p)); if (g > FEEL.rope + .5 && g > len(o.x - p.x, o.y - mid(o) - p.y + mid(p))) { if (abs(c.y - p.y) > 1.5 || p.x < c.x - 7 || p.x > c.x + c.w + 7) p.hold = p.on = p.cart = 0; continue } } // your partner holds on to something that stays put: the rope holds you back, and your feet slide
+    if (!hits(W, X, c.y, p)) { p.x = X; p.y = c.y } else if (!hits(W, p.x, c.y, p)) p.y = c.y; else { p.cart = p.hold = p.on = 0; continue } // rock in the way holds you back, and the trolley rolls out from under you
+    if (p.hold === 1) { if (p.x < c.x - 7 || p.x > c.x + c.w + 7) p.hold = p.on = p.cart = 0; else { p.hx += c.dx; p.hy = p.y } } }
+}
+/** what a trolley adds to the speed of whoever stands on it */
+const along = (W, p) => p.cart && p.on ? [W.carts[p.cart - 1].dx / H, W.carts[p.cart - 1].dy / H] : [0, 0]
+/** who stands on which trolley? You land on it from above, and feet that are a little low still find it. From below you pass through, and a partner who is pulled up climbs onto it */
+function aboard(W, S, i, taut, L) {
+  const p = S.p[i], o = S.p[1 - i]; if (p.hold > 1 || p.way) { p.cart = 0; return } if (p.hold) return
+  const rock = p.on && hits(W, p.x, p.y + 1.5, p), was = p.cart, lifted = taut && !p.on && (o.hold === 1 && o.pulled > 0 || o.dug); let now = 0
+  for (let k = 0; k < W.carts.length && !now; k++) { const c = W.carts[k], low = p.y - c.y; if (p.x < c.x - 7 || p.x > c.x + c.w + 7 || low < -1.5) continue
+    const over = p.x > c.x && p.x < c.x + c.w
+    if (rock ? over && low < 1.5 && low > -1.5 : was === k + 1 ? p.vy >= 0 && low < 6 : p.vy >= 0 && low >= 0 && low <= (p.dead ? 4 : p.flown ? FEEL.mantleRope : FEEL.mantle) || lifted && low >= 0 && low <= FEEL.mantleRope + 2) if (!hits(W, p.x, c.y, p) && (low < 4 || allowed(S, p, p.x, c.y, L))) now = k + 1 }
+  if (now) { const c = W.carts[now - 1]; if (was !== now) { if (!p.on) p.land = max(0, p.vy); p.vx -= c.dx / H } p.y = c.y; p.on = 1; p.cart = now; p.vy = 0; return }
+  p.cart = 0; if (p.on && !rock) p.on = 0
+  if (was && !p.on) { const c = W.carts[was - 1]; p.vx += c.dx / H; p.vy += min(0, c.dy / H) } // off you go, and its speed comes along
+}
 const rocky = (W, p, s) => W.rock(p.x + s * 13, p.y - 34) && W.rock(p.x + s * 13, p.y - 26) // enough rock beside your hands and chest
 const beside = (p, s) => s > 0 ? Math.floor((p.x + 13) / T) * T - 8.05 : (Math.floor((p.x - 13) / T) + 1) * T + 8.05
 function grab(W, S, i) {
   const p = S.p[i], hx = p.x, hy = p.y - FEEL.hand, R = FEEL.reach
   if (!p.on) {
-    if (p.step > 0) for (let d = 4; d < 34; d += 2) for (const s of [-p.face, p.face]) { const x = p.x + s * d, y = Math.floor(p.y / T) * T; if (p.y - y < 20 && W.at(x + s * 2, y + 2) && !W.at(x + s * 2, y - 2) && !hits(W, x, y, p) && allowed(S, p, x, y, FEEL.rope)) { p.x = x; p.y = y; p.vx = p.vy = p.step = 0; p.on = p.hold = 1; p.hx = x; p.hy = y; return 1 } } // you just stepped off an edge and press Hold a moment too late: you catch it
+    if (p.step > 0) for (let d = 4; d < 34; d += 2) for (const s of [-p.face, p.face]) { const x = p.x + s * d, y = Math.floor(p.y / T) * T; if (p.y - y < 20 && W.at(x + s * 2, y + 2) && !W.at(x + s * 2, y - 2) && !hits(W, x, y, p) && allowed(S, p, x, y, FEEL.rope)) { p.x = x; p.y = y; p.vx = p.vy = p.step = 0; p.on = p.hold = 1; p.cart = 0; p.hx = x; p.hy = y; return 1 } } // you just stepped off an edge and press Hold a moment too late: you catch it
+    if (p.step > 0) for (let k = 0; k < W.carts.length; k++) { const c = W.carts[k], x = clamp(p.x, c.x + 2, c.x + c.w - 2); if (p.y >= c.y && p.y - c.y < 20 && abs(x - p.x) < 34 && !hits(W, x, c.y, p) && allowed(S, p, x, c.y, FEEL.rope)) { p.x = p.hx = x; p.y = p.hy = c.y; p.vx = p.vy = p.step = 0; p.on = p.hold = 1; p.cart = k + 1; return 1 } } // the same for the edge of a trolley
     for (let k = 0; k < W.rings.length; k++) { const r = W.rings[k]; if (r.who >= 0 && r.who !== i && !S.p[1 - i].dead) continue; /* alone, you may use your partner's rings */ if (p.let > 0 && p.letRef === 100 + k) continue; if (len(r.x - hx, r.y - hy) < FEEL.ringReach) { p.hold = 2; p.ref = k; p.hx = r.x; p.hy = r.y + FEEL.hand; return 1 } }
     for (let k = 0; k < S.knots.length; k++) { const q = S.knots[k], o = W.knots[k]; if (p.let > 0 && p.letRef === 200 + k) continue; const taken = S.p[1 - i].hold === 4 && S.p[1 - i].ref === k ? S.p[1 - i].slot : -1, d = 1 / len(q.x - o.x, q.y - o.y)
       for (const slot of [1, 0]) { if (slot === taken) continue; const u = o.r - slot * 30, gx = o.x + (q.x - o.x) * d * u, gy = o.y + (q.y - o.y) * d * u; if (len(gx - hx, gy - hy) < R + 4) { const m = taken >= 0 ? .5 : 1, ux = (q.x - o.x) * d, uy = (q.y - o.y) * d, v = p.vx * uy - p.vy * ux; q.vx = q.vx * (1 - m) + v * uy * m; q.vy = q.vy * (1 - m) - v * ux * m; p.hold = 4; p.ref = k; p.slot = slot; return 1 } } }
@@ -460,10 +316,11 @@ function sub(W, S, inp) {
   for (let i = 0; i < 2; i++) { const p = P[i], o = P[1 - i]; if (!taut || !p.on || p.hold || p.dead || o.on) continue // on your feet, your grip on the ground works against the rope
     const s = o.x > p.x ? 1 : -1, v = p.vx * s; const g = p.ice ? F.drag * F.glide : F.drag; if (!inp[i].x) p.vx -= clamp(p.vx, -g * H, g * H); if (v > F.slide && inp[i].x * s <= 0) p.vx = s * F.slide }
   if (taut) for (let i = 0; i < 2; i++) if (one ? i !== k : planted(P[1 - i], P[i])) stiff(W, S, i, inp[i].x, L)
-  for (let i = 0; i < 2; i++) { const p = P[i]; if (p.way || p.hold && p.hold !== 4) continue; if (p.hold === 4) { ride(W, S, p); continue } slide(W, p, p.vx * H, 0, taut && (P[1 - i].hold || p.dead) ? p.dead || !inp[i].x ? F.thud : F.bounce : 0, S, L); const up = p.vy, vx = p.vx; slide(W, p, 0, up * H, 0)
+  for (let i = 0; i < 2; i++) { const p = P[i]; if (p.way || p.hold && p.hold !== 4) continue; if (p.hold === 4) { ride(W, S, p); continue } slide(W, p, p.vx * H, 0, taut && (P[1 - i].hold || p.dead) ? p.dead || !inp[i].x ? F.thud : F.bounce : 0, S, L); if (p.cart && p.on && p.vy >= 0) { p.vy = 0; continue } // a trolley is under your feet
+    const up = p.vy, vx = p.vx; slide(W, p, 0, up * H, 0)
     if (up < -80 && !p.vy && !p.on && taut && (P[1 - i].hold || steady(P[1 - i]))) { const f = p.dead || !inp[i].x ? F.thud : F.bounce; p.vy = -up * f; p.vx = -vx * f } } // swung up against the underside of a ledge: kick off it, back the way you came
   stretch(W, S, L)
-  for (const p of P) if (p.on && !p.hold && !hits(W, p.x, p.y + 1.5, p)) p.on = 0 // the rope can lift you off your feet
+  if (W.carts.length) { aboard(W, S, 0, taut, L); aboard(W, S, 1, taut, L) } else for (const p of P) if (p.on && !p.hold && !hits(W, p.x, p.y + 1.5, p)) p.on = 0 // the rope can lift you off your feet
 }
 const seat = (W, S, p) => { const o = W.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r; return [o.x + (q.x - o.x) * u, o.y + (q.y - o.y) * u + FEEL.hand] } // where the feet of someone on a swing rope are
 function ride(W, S, p) { const o = W.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r, [x, y] = seat(W, S, p), nx = p.x + clamp(x - p.x, -5, 5), ny = p.y + clamp(y - p.y, -5, 5), in_ = hits(W, p.x, p.y, p); if (in_ || !hits(W, nx, p.y, p)) p.x = nx; if (in_ || !hits(W, p.x, ny, p)) p.y = ny; p.vx = q.vx * u; p.vy = q.vy * u; p.on = 0 }
@@ -473,7 +330,7 @@ function pushAlong(W, S, p, nx, ny, v) { if (p.hold === 4) { const o = W.knots[p
 function rope(W, S, L) { // stop them moving apart once the rope is tight. Each one is pulled toward the next point on the rope
   const room = max(0, L - gap(W, S)) / H // the speed that would use up the last of the slack in this step
   const [a, b] = S.p, p = pivot(S, 0), q = pivot(S, 1), ax = p[0] - a.x, ay = p[1] - a.y + mid(a), bx = q[0] - b.x, by = q[1] - b.y + mid(b), da = len(ax, ay) || 1, db = len(bx, by) || 1, nax = ax / da, nay = ay / da, nbx = bx / db, nby = by / db
-  const wa = ease(W, S, a, nax, nay), wb = ease(W, S, b, nbx, nby), out = -(a.vx * nax + a.vy * nay) - (b.vx * nbx + b.vy * nby); if (room < 90) S.tight = 1; if (out <= room || wa + wb === 0) return; S.tight = 1; const j = (out - room) / (wa + wb)
+  const wa = ease(W, S, a, nax, nay), wb = ease(W, S, b, nbx, nby), [acx, acy] = along(W, a), [bcx, bcy] = along(W, b), out = -((a.vx + acx) * nax + (a.vy + acy) * nay) - ((b.vx + bcx) * nbx + (b.vy + bcy) * nby); if (room < 90) S.tight = 1; if (out <= room || wa + wb === 0) return; S.tight = 1; const j = (out - room) / (wa + wb)
   if (wa) pushAlong(W, S, a, nax, nay, a.hold === 4 ? j * .6 : j * wa); if (wb) pushAlong(W, S, b, nbx, nby, b.hold === 4 ? j * .6 : j * wb)
 }
 function stiff(W, S, i, x, L) { // above someone who is holding on, the rope stays straight as long as you keep pushing the way you are going. Stop pushing and you drop
@@ -485,17 +342,211 @@ function stretch(W, S, L) { // take back any stretch, gently, without passing th
   for (const i of [0, 1]) { const p = S.p[i]; if (firm(i)) continue; const q = pivot(S, i), dx = q[0] - p.x, dy = q[1] - p.y + mid(p), d = len(dx, dy); if (d < 1) continue; slide(W, p, dx / d * over / w, 0, FEEL.thud, S, L); slide(W, p, 0, dy / d * over / w, 1) }
 }
 
-return { T, FEEL, world, begin, copy, HELD, points, pivot, gap, hangs, revive, tick }
+return { T, FEEL, world, rails, cartAt, roll, begin, copy, HELD, points, pivot, gap, hangs, revive, tick }
+})()
+const core = (() => {
+// The rules of a map: what you can stand on, which moves are possible, and whether a level can be finished.
+// Plain functions with no files and no packages, so the game, the tools and the seeds all share them.
+const { rails, T } = physics
+const SOLID = new Set(['#', 'P', 'S']) // S is wet: you slide on it
+// Z is a beam that ropes and rings hang from. It doesn't block anyone
+const RINGS = { O: null, 1: 'one', 2: 'two' }
+
+// rows: the map, top line first. set: what is in level.json. D: distances.json
+function build(rows, set, D) {
+  const H = rows.length, W = rows[0].length
+  // y counts up from the bottom. Standing at height h means your feet are on top of tile h - 1.
+  const at = (x, y) => (x < 0 || x >= W || y < 0 ? '#' : y >= H ? '.' : rows[H - 1 - y][x])
+  const solid = (x, y) => SOLID.has(at(x, y))
+  const clear = (x0, x1, y0, y1) => {
+    for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = y0; y <= y1; y++) if (solid(x, y)) return false
+    return true
+  }
+  const nodes = [], find = c => { const o = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === c) o.push([x, y]); return o }
+  for (let h = 1; h <= H; h++) for (let x = 0; x < W; x++) {
+    const ok = q => q < W && !solid(q, h) && at(q, h) !== '~' && solid(q, h - 1) && clear(q, q, h, h + D.headroom - 1)
+    if (!ok(x)) continue
+    let e = x; while (ok(e + 1)) e++
+    nodes.push({ type: 'ledge', x0: x, x1: e, h }); x = e
+  }
+  for (const c in RINGS) for (const [x, y] of find(c)) nodes.push({ type: 'ring', x0: x, x1: x, h: y, owner: RINGS[c] })
+  for (const [x, y] of find('I')) nodes.push({ type: 'knot', x0: x, x1: x, h: y })
+  for (const [x, y] of find('+')) { // a chalk mark: a good place to cling to the rock beside it. low and top are the ends of that rock
+    const side = solid(x + 1, y) ? 1 : solid(x - 1, y) ? -1 : 0; if (!side) continue
+    let foot = y, top = y; while (foot > 0 && solid(x + side, foot - 1)) foot--; while (top < H && solid(x + side, top + 1)) top++
+    nodes.push({ type: 'wall', x0: x, x1: x, h: y, side, foot, top: top + 1 })
+  }
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (at(x, y) === 'N' && at(x, y - 1) !== 'N') {
+    let t = y; while (at(x, t + 1) === 'N') t++
+    nodes.push({ type: 'net', x0: x, x1: x, h: t, low: y })
+  }
+  for (const l of set.lifts ?? []) {
+    const n = [l.from, l.to].map(([x, h]) => ({ type: 'ledge', lift: true, x0: x, x1: x + (l.width ?? 2) - 1, h }))
+    // a lift that stops on a ledge counts as part of that ledge
+    const [p, q] = n.map(e => nodes.find(o => o.type === 'ledge' && o.h === e.h && o.x0 <= e.x1 && o.x1 >= e.x0) ?? (nodes.push(e), e))
+    ;(p.rides ??= []).push(q); (q.rides ??= []).push(p)
+  }
+  // a trolley is two ledges, one at each end of its rail, and you ride from one to the other
+  const carts = rails(rows); carts.forEach((c, k) => {
+    const [p, q] = [[c.x0, c.y0], [c.x1, c.y1]].map(([x, y], end) => ({ type: 'ledge', cart: k + 1, end, x0: x / T, x1: (x + c.w) / T - 1, h: H - y / T }))
+    nodes.push(p, q); p.rides = [q]; q.rides = [p]
+  })
+  // what is under column x, falling from height h
+  const under = (x, h) => { for (let y = h - 1; y >= 0; y--) { if (at(x, y) === '~') return { water: true, h: y + 1 }; if (solid(x, y)) return { h: y + 1 } } return { h: 0 } }
+  const nodeAt = (x, h) => nodes.find(n => x >= n.x0 && x <= n.x1 && (n.type === 'net' ? h >= n.low && h <= n.h : n.h === h))
+  return { D, rows, set, W, H, at, solid, clear, nodes, carts, find, under, nodeAt }
+}
+
+const between = (a, b) => b.x0 > a.x1 ? [a.x1 + 1, b.x0 - 1] : a.x0 > b.x1 ? [b.x1 + 1, a.x0 - 1] : null
+const width = g => g ? g[1] - g[0] + 1 : -1
+
+// The easiest legal way from a to b, or null
+function move(L, a, b) {
+  const D = L.D
+  if (a === b) return null
+  if (a.rides?.includes(b)) return { kind: 'ride', gap: 0, up: b.h - a.h }
+  const g = between(a, b), gap = width(g), up = b.h - a.h
+  if (a.type === 'ledge' && b.type === 'ledge') {
+    if (up <= D.jumpUp) {
+      let best = null
+      for (let p = a.x0; p <= a.x1; p++) for (const q of [b.x0, b.x1]) {
+        const d = Math.abs(p - q) - 1, top = Math.max(a.h, b.h)
+        if (d < 0 || d > D.jumpAcross || (best && best.gap <= d)) continue
+        // rise where you stand, or one step out if there is a ledge just above you
+        const step = Math.sign(q - p), rise = c => c !== q + step && L.clear(p, c, a.h, a.h + D.headroom - 1) && L.clear(c, c, a.h, top + D.headroom - 1) && L.clear(c, q, top, top + D.headroom - 1)
+        if ((rise(p) || (d > 0 && rise(p + step))) && L.clear(q, q, b.h, top + D.headroom - 1)) best = { kind: up < -4 ? 'drop' : 'jump', gap: d, up }
+      }
+      if (best) return best
+    }
+    // too far to jump: one anchors, the other swings below them, and they launch together
+    const tiny = a.x1 - a.x0 < 3 && L.clear(a.x0, a.x1, a.h - 6, a.h - 2) // a small foothold with nothing under it: the swinger can go right round
+    return g && gap <= (tiny ? D.launchTiny : D.launchAcross) && up <= D.launchUp && up >= -4 && L.clear(...g, a.h - 5, a.h + D.headroom + 1) ? { kind: 'launch', gap, up } : null
+  }
+  const low = h => h - 6 // how far down a partner's feet swing below someone holding on at h
+  if (a.type === 'ledge') {
+    const top = b.type === 'net' ? Math.min(b.h, a.h + D.ringReach) : b.h, r = top - a.h
+    const dx = g ? gap + 1 : 0, p = b.x0 > a.x1 ? a.x1 : b.x0 < a.x0 ? a.x0 : b.x0
+    if (dx > (b.type === 'knot' ? D.ropeReach : b.type === 'ring' ? D.ringAcross : D.jumpAcross) || r < 1 || r > D.ringReach || (b.low ?? 0) > top) return null
+    if (b.type === 'knot') return L.clear(p, b.x0, top - 2 < a.h ? a.h : top - 2, top) ? { kind: 'reach', gap: Math.max(0, dx - 1), up: r } : null
+    return L.clear(p, p, a.h, top) && L.clear(p, b.x0, top - 2 < a.h ? a.h : top - 2, top) ? { kind: b.type === 'net' ? 'grip' : b.type === 'wall' ? 'latch' : 'reach', gap: Math.max(0, dx - 1), up: r } : null
+  }
+  if (a.type === 'wall') {
+    if (b.type !== 'ledge') return null
+    if (b.h === a.top && (a.side > 0 ? b.x0 === a.x0 + 1 : b.x1 === a.x0 - 1)) return up <= D.wallUp && L.clear(a.x0, a.x0, a.h, b.h + D.headroom - 1) ? { kind: 'climb', gap: 0, up } : null
+    // or your partner swings across below you, under the end of a hanging rock
+    return a.foot === a.h && g && gap <= D.wallToLedge && up <= -2 && up >= -7 && L.clear(...g, Math.max(low(a.h), 0), a.h - 1) ? { kind: 'land', gap, up } : null
+  }
+  if (b.type === 'wall' && a.type !== 'ledge') return null
+  if (a.type === 'knot') return b.type === 'ledge' && g && gap <= D.ropeToLedge && up <= 0 && up >= -7 && L.clear(...g, a.h - 2, a.h) ? { kind: 'swing', gap, up } : null
+  if (b.type === 'knot') return null
+  if (b.type === 'ledge') {
+    if (up > (a.type === 'net' ? 1 : D.ringToLedgeUp) || up < -7) return null
+    const lim = a.type === 'net' ? D.jumpAcross : D.ringToLedge
+    if (!g && a.type === 'ring') return b.h < a.h && L.clear(a.x0, a.x0, b.h, a.h) ? { kind: 'drop', gap: 0, up } : null
+    return gap <= lim && (gap < 1 || L.clear(...g, a.type === 'net' ? Math.min(a.h - 2, b.h) : Math.max(low(a.h), 0), a.h)) ? { kind: 'land', gap: Math.max(0, gap), up } : null
+  }
+  if (a.owner && a.owner === b.owner) return null // the same player can't hold two rings in a row
+  const dx = Math.abs(a.x0 - b.x0)
+  return dx <= D.ringToRing && up <= D.ringToRingUp && up >= -4 && L.clear(a.x0, b.x0, Math.max(0, low(Math.min(a.h, b.h))), Math.max(a.h, b.h)) ? { kind: 'hold', gap: dx, up } : null
+}
+
+// Everywhere you can land by missing, from node a
+function falls(L, a) {
+  const D = L.D, out = new Set(), reach = a.type === 'ledge' ? 7 : 6
+  for (const [s, e] of [[a.x0, -1], [a.x1, 1]]) for (let k = a.type === 'ledge' ? 1 : 0; k <= reach; k++) {
+    const x = s + e * k; if (x < 0 || x >= L.W || L.solid(x, a.h)) break
+    const u = L.under(x, a.h); if (!u.water) { const n = L.nodeAt(x, u.h); if (n && n !== a) out.add(n) }
+  }
+  if (a.cart) { const b = a.rides[0]; for (let x = Math.min(a.x0, b.x0); x <= Math.max(a.x1, b.x1); x++) { const u = L.under(x, a.h); if (!u.water) { const n = L.nodeAt(x, u.h); if (n && n !== a && n !== b) out.add(n) } } } // you can fall off anywhere along the rail
+  return out
+}
+
+// Every connection between places, worked out once
+function graph(L) {
+  const out = new Map(L.nodes.map(n => [n, []])), into = new Map(L.nodes.map(n => [n, []])), far = 11
+  const add = (a, b, drop) => { out.get(a).push([b, drop]); into.get(b).push([a, drop]) }
+  for (const a of L.nodes) {
+    for (const b of L.nodes) {
+      if (!a.rides && (b.x0 - a.x1 > far || a.x0 - b.x1 > far || (b.low ?? b.h) - a.h > 5 || a.h - b.h > 40)) continue
+      const m = move(L, a, b); if (m) add(a, b, m.kind === 'drop' ? Math.max(1, a.h - b.h) : 0)
+    }
+    for (const b of falls(L, a)) add(a, b, Math.max(1, a.h - b.h))
+  }
+  return { out, into }
+}
+
+// drops: true for any fall, false for none, or the longest fall allowed
+function spread(edges, from, drops) {
+  const seen = new Set([from]), todo = [from]
+  while (todo.length) for (const [b, drop] of edges.get(todo.pop())) if ((drops === true || drop <= (drops || 0)) && !seen.has(b)) { seen.add(b); todo.push(b) }
+  return seen
+}
+
+function route(L) {
+  const steps = [], bad = [], pts = L.set.route ?? []
+  let fires = 0
+  for (let i = 1; i < pts.length; i++) {
+    const a = L.nodeAt(...pts[i - 1]), b = L.nodeAt(...pts[i])
+    if (!a || !b) { bad.push(`route point ${JSON.stringify(a ? pts[i] : pts[i - 1])} isn't on anything`); continue }
+    const m = move(L, a, b)
+    if (!m || m.kind === 'drop' && !L.set.drops) { bad.push(`can't get from ${JSON.stringify(pts[i - 1])} to ${JSON.stringify(pts[i])}: gap ${width(between(a, b))}, up ${b.h - a.h}`); continue }
+    if (L.find('C').some(([x, y]) => L.nodeAt(x, y) === a)) fires = i - 1
+    const g = between(a, b); let fall = 0, wet = false
+    if (g) for (let x = g[0]; x <= g[1]; x++) { const u = L.under(x, a.h); if (u.water) wet = true; else fall = Math.max(fall, a.h - u.h) }
+    else if (b.type !== 'ledge') { const u = L.under(b.x0, a.h); u.water ? wet = true : fall = a.h - u.h }
+    steps.push({ a, b, ...m, fall, redo: wet ? i - 1 - fires : 0, wet })
+  }
+  return { steps, bad }
+}
+
+function check(L, letters) {
+  const D = L.D, bad = [], tell = [], say = p => JSON.stringify(p)
+  if (L.rows.some(r => r.length !== L.W)) return { bad: ['every line of the map must be the same length'], tell }
+  for (const r of L.rows) for (const c of r) if (letters && !letters.has(c)) bad.push(`unknown letter "${c}"`)
+  const A = L.find('A'), B = L.find('B'), C = L.find('C'), F = L.find('F'), M = L.find('M')
+  if (A.length !== 1 || B.length !== 1) bad.push('needs exactly one A and one B')
+  if (F.length !== 1) bad.push('needs exactly one F, the last campfire')
+  if (bad.length) return { bad, tell }
+  const stuck = []
+  const start = L.nodeAt(...A[0]), end = L.nodeAt(...F[0])
+  if (!start || !L.nodeAt(...B[0])) bad.push('A and B must stand on something')
+  for (const p of [...C, ...F, ...M]) if (!L.nodeAt(...p)) bad.push(`campfire or bottle at ${say(p)} is floating`)
+  if (bad.length) return { bad, tell }
+  L.carts.forEach((c, k) => { // a trolley needs a rail, and room above it for two heads
+    const [p] = L.nodes.filter(n => n.cart === k + 1), q = p.rides[0], x = [Math.min(p.x0, q.x0), Math.max(p.x1, q.x1)], h = [Math.min(p.h, q.h), Math.max(p.h, q.h)], name = `the trolley at ${say([p.x0, p.h])}`
+    if (c.ways !== 1) bad.push(`${name} must stand at one end of one rail`); if (p.x1 - p.x0 < 2) bad.push(`${name} is too small for two. Make it 3 wide`)
+    if (!L.clear(x[0], x[1], h[0] - 1, h[1] + D.headroom - 1)) bad.push(`${name} runs into rock, or has too little room above it`)
+  })
+  if (bad.length) return { bad, tell }
+  const web = graph(L), all = spread(web.out, start, true), climb = spread(web.out, start, false), home = spread(web.into, end, true), alive = spread(web.out, start, D.safeFall ?? true)
+  if (!all.has(end)) bad.push('the last campfire can’t be reached')
+  for (const p of C) if (!all.has(L.nodeAt(...p))) bad.push(`campfire at ${say(p)} can’t be reached`)
+  let hidden = 0
+  for (const p of M) { const n = L.nodeAt(...p); if (!all.has(n)) bad.push(`bottle at ${say(p)} can’t be reached`); else if (!alive.has(n)) bad.push(`the only way to the bottle at ${say(p)} is a fall that kills. Put it within ${D.safeFall} tiles of somewhere above it`); else if (!climb.has(n)) hidden++ }
+  for (const n of all) if (!home.has(n)) stuck.push(n), bad.push(`you can get stuck at x ${n.x0} to ${n.x1}, height ${n.h}`)
+  const r = route(L); bad.push(...r.bad)
+  const s = r.steps, n = k => s.filter(m => m.kind === k).length, max = a => a.length ? Math.max(...a) : 0
+  const falls = s.filter(m => m.fall).map(m => m.fall).sort((a, b) => a - b)
+  tell.push(`${L.W} x ${L.H} tiles, ${s.length} moves on the main route: ${n('jump')} jumps, ${n('launch')} launches, ${n('swing')} swing ropes, ${s.filter(m => m.a.type === 'ring' || m.b.type === 'ring').length} on rings${n('grip') ? `, ${n('grip')} nets` : ''}${n('latch') ? `, ${n('latch')} walls to cling to` : ''}${n('ride') ? `, ${n('ride')} trolley rides` : ''}`)
+  tell.push(`${C.length + 1} campfires, ${M.length} bottles${hidden ? `, ${hidden} found only by falling` : ''}`)
+  tell.push(`longest fall ${max(falls)}${falls.length ? `, usual fall ${falls[falls.length >> 1]}` : ''}${s.some(m => m.wet) ? `, a splash costs up to ${max(s.map(m => m.redo))} moves` : ''}`)
+  if (max(falls) > 20) bad.push(`a miss can cost ${max(falls)} tiles. Keep it under 20`)
+  if (max(s.map(m => m.redo)) > 8) bad.push(`a splash costs ${max(s.map(m => m.redo))} moves. Add a campfire`)
+  return { bad, tell, L, steps: s, stuck, end: all.has(end) }
+}
+
+return { build, move, falls, graph, spread, route, check }
 })()
 const climber = (() => {
 // A test pair. They only press the same buttons a player has (left, right, jump, hold, pull) and have to get to the end with the real physics.
 // Before each move they try it in their heads: copy the world, play it out, and keep the first way that works.
-const { FEEL, T, copy, tick, hangs, begin } = physics
+const { FEEL, T, copy, tick, hangs, begin, roll } = physics
 const abs = Math.abs, sign = v => v > 0 ? 1 : v < 0 ? -1 : 0, clamp = (v, a, b) => v < a ? a : v > b ? b : v
 
-/** places from core.mjs, in pixels */
+/** places from core.mjs, in pixels. A trolley is a ledge that moves: l, r and y are where it is right now */
 function places(W, L) {
-  const at = n => n.type === 'ledge' ? { kind: 'ledge', l: n.x0 * T, r: (n.x1 + 1) * T, y: W.PH - n.h * T, n } : n.type === 'ring' ? { kind: 'ring', id: W.rings.findIndex(r => r.x === (n.x0 + .5) * T && r.y === W.PH - n.h * T - 12), n } : n.type === 'knot' ? { kind: 'knot', id: W.knots.findIndex(k => k.x === (n.x0 + .5) * T && k.y + k.r === W.PH - n.h * T - 12), n } : n.type === 'wall' ? { kind: 'wall', side: n.side, x: n.side > 0 ? (n.x0 + 1) * T - 8 : n.x0 * T + 8, y: W.PH - n.h * T - 12, n } : { kind: 'net', x: (n.x0 + .5) * T, top: W.PH - (n.h + 1) * T, low: W.PH - n.low * T, n }
+  const board = n => { const c = W.carts[n.cart - 1]; return { kind: 'ledge', cart: n.cart, end: n.end, n, get l() { return c.x }, get r() { return c.x + c.w }, get y() { return c.y } } }
+  const at = n => n.cart ? board(n) : n.type === 'ledge' ? { kind: 'ledge', l: n.x0 * T, r: (n.x1 + 1) * T, y: W.PH - n.h * T, n } : n.type === 'ring' ? { kind: 'ring', id: W.rings.findIndex(r => r.x === (n.x0 + .5) * T && r.y === W.PH - n.h * T - 12), n } : n.type === 'knot' ? { kind: 'knot', id: W.knots.findIndex(k => k.x === (n.x0 + .5) * T && k.y + k.r === W.PH - n.h * T - 12), n } : n.type === 'wall' ? { kind: 'wall', side: n.side, x: n.side > 0 ? (n.x0 + 1) * T - 8 : n.x0 * T + 8, y: W.PH - n.h * T - 12, n } : { kind: 'net', x: (n.x0 + .5) * T, top: W.PH - (n.h + 1) * T, low: W.PH - n.low * T, n }
   return L.set.route.map(([x, h]) => at(L.nodeAt(x, h))).filter((p, i, a) => !i || p.n !== a[i - 1].n)
 }
 const mid = p => p.kind === 'ledge' ? (p.l + p.r) / 2 : p.x
@@ -532,7 +583,7 @@ const bits = q => (q.jump ? 1 : 0) + (q.hold ? 2 : 0) + (q.pull ? 4 : 0)
 const buttons = (keys, k) => [0, 2].map(o => { const f = keys[k * 4 + o + 1] | 0; return { x: keys[k * 4 + o] || 0, jump: (f & 1) > 0, hold: (f & 2) > 0, pull: (f & 4) > 0 } })
 
 /** plays a move out from S. act(S, memory, option) gives both climbers' buttons. Returns the buttons pressed, or null */
-function tryAll(W, S, options, act, done, most = 420, quickest = false) { let best = null; for (const o of options) { if (best) most = best.keys.length / 4 - 1; const s = copy(S), m = {}, keys = []; for (let t = 0; t < most; t++) { const q = act(s, m, o); keys.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, s, q); if ((s.wet || s.p[0].dead || s.p[1].dead) || o.stop?.(s, m)) break; if (done(s, m)) { if (!quickest) return { keys, S: s }; best = { keys, S: s }; break } } } return best }
+function tryAll(W, S, options, act, done, most = 420, quickest = false) { let best = null; for (const o of options) { if (best) most = best.keys.length / 4 - 1; const s = copy(S), m = {}, keys = []; roll(W, s.t); for (let t = 0; t < most; t++) { const q = act(s, m, o); keys.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, s, q); if ((s.wet || s.p[0].dead || s.p[1].dead) || o.stop?.(s, m)) break; if (done(s, m)) { if (!quickest) return { keys, S: s }; best = { keys, S: s }; break } } } return best }
 const both = (i, a, b) => i === 0 ? [a, b] : [b, a], brace = { x: 0, jump: false, hold: true }
 
 /** what the partner does meanwhile: step up to the edge once you have gone, then hold on (or just stand, if you are going down) */
@@ -542,34 +593,51 @@ class Pair {
   constructor(W, L, dice) { this.W = W; this.L = L; this.nodes = places(W, L); this.S = begin(W); this.k = 0; this.lead = 0; this.keys = []; this.log = []; this.d = dice; this.failed = null }
   /** commit a planned move */
   take(r, what) { if (!r) { this.why = `${what} after ${this.log.slice(-3).map(l => l[0]).join(', ')}`; this.stuck = this.S; return false } for (const k of r.keys) this.keys.push(k); this.S = r.S; this.log.push([what, this.keys.length / 4]); return true }
-  walk(i, x, j, y) { // both can stroll at once
-    const near = s => abs(s.p[i].x - x) < 3 && abs(s.p[i].vx) < 12 && (j === undefined || abs(s.p[j].x - y) < 3 && abs(s.p[j].vx) < 12)
-    if (near(this.S)) return true
-    return this.take(tryAll(this.W, this.S, [{}], s => both(i, { x: steer(s.p[i], x), jump: false, hold: false }, j === undefined ? (s.p[1 - i].hold ? brace : still) : { x: steer(s.p[j], y), jump: false, hold: false }), near, 400), 'walk')
+  walk(i, x0, j, y0) { // both can stroll at once. x0 and y0: where to, or a function that says so, on a trolley
+    const spot = v => typeof v === 'function' ? v() : v, near = s => abs(s.p[i].x - spot(x0)) < 3 && abs(s.p[i].vx) < 12 && (j === undefined || abs(s.p[j].x - spot(y0)) < 3 && abs(s.p[j].vx) < 12)
+    roll(this.W, this.S.t); if (near(this.S)) return true
+    return this.take(tryAll(this.W, this.S, [{}], s => both(i, { x: steer(s.p[i], spot(x0)), jump: false, hold: false }, j === undefined ? (s.p[1 - i].hold ? brace : still) : { x: steer(s.p[j], spot(y0)), jump: false, hold: false }), near, 400), 'walk')
+  }
+  /** both stand still for n steps */
+  idle(n) { return n < 1 || this.take(tryAll(this.W, this.S, [{}], () => [still, still], (S, m) => (m.n = (m.n ?? 0) + 1) >= n, n + 1), 'wait') }
+  /** how many steps until trolley c comes to rest at this end of its rail. Just now counts too */
+  due(c, end) { const leg = c.go + FEEL.dock, k = this.S.t % (2 * leg), at = end ? leg : 0, d = at - k; return Math.round(d < -FEEL.dock * .4 ? d + 2 * leg : d) }
+  /** a step that begins or ends on a trolley: wait for it, and go a little before it stops, or a little after */
+  timed(p, go) {
+    const d = this.due(this.W.carts[p.cart - 1], p.end), S0 = this.S, n = this.keys.length, l = this.log.length
+    for (const early of [20, 40, 0, 60, -15, 80, -30]) { if (d < early && early > 0) continue; if (this.idle(d - early) && go()) return true; this.S = S0; this.keys.length = n; this.log.length = l }
+    return false
+  }
+  /** ride along: get ready near the edge you will leave from, and stand still until it is nearly there */
+  ride(b, next) {
+    const s = !next || next.cart === b.cart ? 0 : sign((next.n.x0 + next.n.x1) - (b.n.x0 + b.n.x1)), x = q => () => s ? (s > 0 ? b.r : b.l) - s * q : (b.l + b.r) / 2 + q - 22, i = this.lead
+    return this.walk(i, x(14), 1 - i, x(34)) && this.idle(this.due(this.W.carts[b.cart - 1], b.end) - 90) && (this.log.push(['ride', this.keys.length / 4]), true)
   }
   /** plans one step of the route. False if there is no way */
   next() {
     const N = this.nodes, a = N[this.k]; if (this.k >= N.length - 1) return null
-    let e = this.k + 1; while (N[e].kind !== 'ledge') e++; const b = N[e], via = N.slice(this.k + 1, e), t = via[0]
-    const s = t && t.kind !== 'net' && t.kind !== 'wall' ? sign((t.kind === 'ring' ? this.W.rings : this.W.knots)[t.id].x - (a.l + a.r) / 2) : t ? sign(t.x - (a.l + a.r) / 2) : b.l >= a.r - 1 ? 1 : b.r <= a.l + 1 ? -1 : abs(a.l - b.l) + abs(a.r - b.l) < 0 ? 1 : (a.r > b.r ? -1 : 1) * (a.r > b.r && a.l < b.l ? 1 : a.r > b.r ? -1 : 1)
+    if (a.cart && N[this.k + 1].cart === a.cart) { if (this.ride(N[this.k + 1], N[this.k + 2])) { this.k++; return true } this.failed = [a.n, N[this.k + 1].n]; return false }
+    const wide = p => p.kind === 'ledge' ? { l: p.n.x0 * T, r: (p.n.x1 + 1) * T } : p
+    let e = this.k + 1; while (N[e].kind !== 'ledge') e++; const b0 = N[e], via = N.slice(this.k + 1, e), t = via[0]
+    const s = (({ l: al, r: ar }, { l: bl, r: br }) => t && t.kind !== 'net' && t.kind !== 'wall' ? sign((t.kind === 'ring' ? this.W.rings : this.W.knots)[t.id].x - (al + ar) / 2) : t ? sign(t.x - (al + ar) / 2) : bl >= ar - 1 ? 1 : br <= al + 1 ? -1 : abs(al - bl) + abs(ar - bl) < 0 ? 1 : (ar > br ? -1 : 1) * (ar > br && al < bl ? 1 : ar > br ? -1 : 1))(wide(a), wide(b0))
     const order = t?.kind === 'ring' && this.W.rings[t.id].who >= 0 ? [this.W.rings[t.id].who] : [this.lead, 1 - this.lead]
-    for (const i of order) { const save = [this.S, this.keys.length, this.log.length]; if (this.step(a, b, via, i, s)) { this.k = e; this.lead = this.d && this.d.chance(30) ? i : 1 - i; return true } this.S = save[0]; this.keys.length = save[1]; this.log.length = save[2] }
-    this.failed = [a.n, ...via.map(v => v.n), b.n]; return false
+    for (const i of order) { const save = [this.S, this.keys.length, this.log.length]; if (b0.cart ? this.timed(b0, () => this.step(a, b0, via, i, s)) : a.cart ? this.timed(a, () => this.step(a, b0, via, i, s)) : this.step(a, b0, via, i, s)) { this.k = e; this.lead = this.d && this.d.chance(30) ? i : 1 - i; return true } this.S = save[0]; this.keys.length = save[1]; this.log.length = save[2] }
+    this.failed = [a.n, ...via.map(v => v.n), b0.n]; return false
   }
   step(a, b, via, i, s) {
-    const j = 1 - i, W = this.W, room = Math.max(10, Math.min(30, a.r - a.l - 20)), edge = s > 0 ? a.r : a.l, inA = x => clamp(x, a.l + 7, a.r - 7)
-    if (!this.walk(i, inA(edge - s * 14), j, inA(edge - s * (14 + room)))) return false
+    const j = 1 - i, W = this.W, room = Math.max(10, Math.min(30, a.r - a.l - 20)), inA = q => () => clamp((s > 0 ? a.r : a.l) - s * q, a.l + 7, a.r - 7)
+    if (!this.walk(i, inA(14), j, inA(14 + room))) return false
     if (!via.length) return this.hopBoth(a, b, i, s)
     const k = via[0].kind; if (k === 'wall') return b.n.h === via[0].n.top && (via[0].side > 0 ? b.n.x0 === via[0].n.x0 + 1 : b.n.x1 === via[0].n.x0 - 1) ? this.wall(a, b, via[0], i, s) : this.rings(a, b, via, i, s); return k === 'ring' ? this.rings(a, b, via, i, s) : k === 'knot' ? this.knot(a, b, via[0], i, s) : this.net(a, b, via[0], i, s)
   }
   hopBoth(a, b, i, s) {
-    const W = this.W, j = 1 - i, up = a.y - b.y, gap = s > 0 ? b.l - a.r : a.l - b.r, inn = q => s > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8), wide = b.r - b.l, one = inn(Math.min(34, wide - 10)), two = inn(12)
+    roll(this.W, this.S.t); const W = this.W, j = 1 - i, up = a.y - b.y, gap = s > 0 ? b.l - a.r : a.l - b.r, inn = q => s > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8), wide = b.r - b.l, one = () => inn(Math.min(34, wide - 10)), two = () => inn(12)
     const tight = Math.hypot(Math.max(0, gap) + 20, up) > FEEL.rope - 8, S0 = this.S, n = this.keys.length, l = this.log.length, back = () => { this.S = S0; this.keys.length = n; this.log.length = l; return false }
-    const together = () => { const o = []; for (const lag of [0, 4, 9, 15]) for (const h of HOP) if (h.run < 40 && h.hold > 7) o.push({ ...h, lag }); return this.take(tryAll(W, this.S, o, (S, m, q) => { m.a ??= {}; m.b ??= {}; m.n = (m.n ?? 0) + 1; return both(i, hop(S, i, m.a, q, a, s, () => one, 0), m.n > q.lag ? hop(S, j, m.b, q, a, s, () => two, 0) : still) }, S => onto(S.p[i], b) && onto(S.p[j], b) && abs(S.p[i].vx) < 80 && abs(S.p[j].vx) < 80, 240), 'jump together') }
+    const together = () => { const o = []; for (const lag of [0, 4, 9, 15]) for (const h of HOP) if (h.run < 40 && h.hold > 7) o.push({ ...h, lag }); return this.take(tryAll(W, this.S, o, (S, m, q) => { m.a ??= {}; m.b ??= {}; m.n = (m.n ?? 0) + 1; return both(i, hop(S, i, m.a, q, a, s, one, 0), m.n > q.lag ? hop(S, j, m.b, q, a, s, two, 0) : still) }, S => onto(S.p[i], b) && onto(S.p[j], b) && abs(S.p[i].vx) < 80 && abs(S.p[j].vx) < 80, 240), 'jump together') }
     const apart = () => {
-      const go = (who, spot, mate) => tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => spot, 0), typeof mate === 'function' ? mate(S) : mate), S => onto(S.p[who], b) && abs(S.p[who].vx) < 70, 260), hold = up >= 0 ? brace : still
+      const go = (who, spot, mate) => tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, spot, 0), typeof mate === 'function' ? mate(S) : mate), S => onto(S.p[who], b) && abs(S.p[who].vx) < 70, 260), hold = up >= 0 ? brace : still
       if (!this.take(go(i, one, S => follow(S, j, a, s, up >= 0)), 'jump')) return back()
-      if (up >= 48 && this.d?.chance(55)) { const S1 = this.S, n1 = this.keys.length, l1 = this.log.length; if (this.walk(i, inn(13)) && this.pull(i, b, s)) return true; this.S = S1; this.keys.length = n1; this.log.length = l1 } // sometimes the second one is pulled up instead
+      if (up >= 48 && this.d?.chance(55)) { const S1 = this.S, n1 = this.keys.length, l1 = this.log.length; if (this.walk(i, () => inn(13)) && this.pull(i, b, s)) return true; this.S = S1; this.keys.length = n1; this.log.length = l1 } // sometimes the second one is pulled up instead
       return this.take(go(j, two, hold), 'jump') || back()
     }
     if (gap > T * 3.2 && this.launch(a, b, i, s)) return true; back()
@@ -578,16 +646,16 @@ class Pair {
   /** i anchors, j hangs and builds up a swing. At the right moment i jumps, and the swing carries both. ready: i already holds a ring or a wall */
   launch(a, b, i, s, ready) {
     const W = this.W, j = 1 - i, S0 = this.S, n = this.keys.length, l = this.log.length, back = () => { this.S = S0; this.keys.length = n; this.log.length = l; return false }
-    if (!ready && !this.walk(i, clamp((s > 0 ? a.r : a.l) - s * 9, a.l + 7, a.r - 7), j, clamp((s > 0 ? a.r : a.l) - s * 26, a.l + 7, a.r - 7))) return back()
+    const edge = q => () => clamp((s > 0 ? a.r : a.l) - s * q, a.l + 7, a.r - 7); if (!ready && !this.walk(i, edge(9), j, edge(26))) return back()
     const S = copy(this.S), keys = [], good = b.kind === 'ledge', spot = q => s > 0 ? Math.min(b.l + q, b.r - 8) : Math.max(b.r - q, b.l + 8), press = q => { keys.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, S, q) }
     const fly = from => { // let go now, and see where both end up
-      const R = copy(from), k = []; for (let t = 0; t < 190; t++) { const go = (w, x) => { const p = R.p[w]; return p.on && onto(p, b) ? { x: steer(p, x), jump: false, hold: w === j || t > 20 } : { x: s, jump: w === i && t < 28, hold: false } }, q = both(i, go(i, spot(12)), go(j, spot(30))); k.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, R, q); if ((R.wet || R.p[0].dead || R.p[1].dead)) return null
+      const R = copy(from), k = []; roll(W, R.t); for (let t = 0; t < 190; t++) { const go = (w, x) => { const p = R.p[w]; return p.on && onto(p, b) ? { x: steer(p, x), jump: false, hold: w === j || t > 20 } : { x: s, jump: w === i && t < 28, hold: false } }, q = both(i, go(i, spot(12)), go(j, spot(30))); k.push(q[0].x, bits(q[0]), q[1].x, bits(q[1])); tick(W, R, q); if ((R.wet || R.p[0].dead || R.p[1].dead)) return null
         if (onto(R.p[i], b) && onto(R.p[j], b) && abs(R.p[i].vx) < 90 && abs(R.p[j].vx) < 90) return { keys: k, S: R }
         if (onto(R.p[j], b) && abs(R.p[j].vx) < 60 && !R.p[i].on && hangs(W, R, i)) return { keys: k, S: R, low: 1 }
         if (R.p[i].on && !onto(R.p[i], b) && t > 40 || R.p[j].on && !onto(R.p[j], b)) return null } return null }
     if (!good) return back(); let last = null, streak = 0, plain = null
     const go = r => { for (const v of r.f.keys) r.keys.push(v); this.S = r.f.S; for (const v of r.keys) this.keys.push(v); this.log.push(['launch', this.keys.length / 4]); return r.f.low ? this.pull(j, b, s) || back() : true }
-    for (let t = 0; t < 620; t++) {
+    for (let t = 0; t < 620; t++) { roll(W, S.t)
       const p = S.p[j]; if (p.on && t > 90 || (S.wet || S.p[0].dead || S.p[1].dead) || !S.p[i].hold && ready) break
       if (t > 30 && t % 2 === 0 && hangs(W, S, j) && p.vx * s > 40) { const f = fly(S); if (f && f.low) plain ??= { f, keys: keys.slice() }; if (f && !f.low) { if (++streak >= 3) return go(last); last = { f, keys: keys.slice() } } else { streak = 0; last = null } } // only when a slightly early or late press works too
       press(both(i, brace, { x: hangs(W, S, j) ? pump(S, j, s) : s, jump: false, hold: false }))
@@ -605,8 +673,8 @@ class Pair {
       if (!r && to === b && this.launch(ground ?? a, b, who, s, true)) return true // too far to land from the swing: let go together
       if (!this.take(r, 'swing')) return false
       if (to === b) { // now the holder follows: leap, or swing from the partner
-        const x = s > 0 ? b.l + 12 : b.r - 12; this.walk(free, s > 0 ? Math.min(b.r - 8, b.l + 40) : Math.max(b.l + 8, b.r - 40))
-        const leap = tryAll(W, this.S, [{ x: s }, { x: s, wait: 1 }], (S, m, o) => { m.t = (m.t ?? 0) + 1; const p = S.p[who]; return both(who, { x: m.t < 3 ? s : steer(p, x), jump: m.t >= 2 && m.t < 30, hold: m.t < 3 }, brace) }, S => onto(S.p[who], b), 260)
+        const x = () => s > 0 ? b.l + 12 : b.r - 12; this.walk(free, () => s > 0 ? Math.min(b.r - 8, b.l + 40) : Math.max(b.l + 8, b.r - 40))
+        const leap = tryAll(W, this.S, [{ x: s }, { x: s, wait: 1 }], (S, m, o) => { m.t = (m.t ?? 0) + 1; const p = S.p[who]; return both(who, { x: m.t < 3 ? s : steer(p, x()), jump: m.t >= 2 && m.t < 30, hold: m.t < 3 }, brace) }, S => onto(S.p[who], b), 260)
         if (this.take(leap, 'leap')) return true
         return this.take(tryAll(W, this.S, [{ off: 0, hold: 0 }], (S, m, o) => { const p = S.p[who]; m.n = (m.n ?? 0) + 1; return both(free, m.n > 40 && !p.on && S.p[free].hold === 1 ? reel : brace, sway(S, who, m, o, null, s, b, W)) }, S => onto(S.p[who], b), 700), 'pull up')
       }
@@ -921,7 +989,7 @@ const lone = (() => {
 // Can one player finish with their partner's body on the rope? This looks for a way, pressing the same buttons a player has.
 // It keeps thousands of saved moments and tries presses from them until the survivor stands on a ledge further on, then does the same from there.
 // A way found here means it is possible. It doesn't mean it is easy: a computer may retry each move thousands of times.
-const { T, copy, tick, world, begin } = physics
+const { T, FEEL, copy, tick, world, begin, roll } = physics
 const { build } = core
 const { places, buttons } = climber
 const random = s => { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -930,7 +998,9 @@ const still = { x: 0, jump: false, hold: false, pull: false }
 /** From S0, find presses that make done(S) true. me: who is alive. score(S): bigger is further along. No press is shorter than 1/8 s */
 function search(W, S0, me, score, done, { most = 1e6, seed = 1 } = {}) {
   const R = random(seed), seen = new Map(), all = [], q12 = v => Math.floor(v / 12), q32 = v => Math.floor(v / 32); let ticks = 0, best = -1e9
-  const key = S => { const p = S.p[me], o = S.p[1 - me], v = o.vx * o.vx + o.vy * o.vy; return `${q12(p.x)},${q12(p.y)},${p.hold}${p.on}|${q32(o.x - p.x)},${q32(o.y - p.y)}|${v < 3600 ? 0 : v < 62500 ? 1 : v < 202500 ? 2 : 3}${o.vx > 0 ? '+' : '-'}` }
+  const key = S => { const p = S.p[me], o = S.p[1 - me], v = o.vx * o.vx + o.vy * o.vy; return `${q12(p.x)},${q12(p.y)},${p.hold}${p.on}|${q32(o.x - p.x)},${q32(o.y - p.y)}|${v < 3600 ? 0 : v < 62500 ? 1 : v < 202500 ? 2 : 3}${o.vx > 0 ? '+' : '-'}${hour(S)}` }
+  // near a trolley, when you are there matters as much as where
+  const hour = S => { const p = S.p[me]; let h = ''; for (const c of W.carts) if (p.x > Math.min(c.x0, c.x1) - 160 && p.x < Math.max(c.x0, c.x1) + c.w + 160 && p.y > Math.min(c.y0, c.y1) - 130 && p.y < Math.max(c.y0, c.y1) + 190) h += '|' + Math.floor(S.t % (2 * (c.go + FEEL.dock)) / 24); return h }
   const save = (S, from, press) => { // keep the quickest way to reach each kind of moment
     const k = key(S), len = from ? from.len + press.n : 0, c = seen.get(k); if (c && c.len <= len) return c
     const n = { S: copy(S), from, press, len, tried: c ? Math.min(c.tried, 3) : 0, far: score(S), at: c ? c.at : all.length }; seen.set(k, n); all[n.at] = n; if (n.far > best) best = n.far; return n }
@@ -938,13 +1008,13 @@ function search(W, S0, me, score, done, { most = 1e6, seed = 1 } = {}) {
   while (ticks < most) {
     let from = null, w = -1e9; const push = R() < .75
     for (let i = 0; i < 24; i++) { const c = all[R() < .5 ? Math.floor(R() * all.length) : all.length - 1 - Math.floor(R() * R() * all.length)], v = -Math.log(c.tried + 1) * 1.2 + (push ? c.far * .25 : 0); if (v > w) { w = v; from = c } }
-    from.tried++; let S = copy(from.S)
+    from.tried++; let S = copy(from.S); roll(W, S.t)
     for (let m = 1 + Math.floor(R() * 6); m > 0; m--) {
       const p = S.p[me], r = R(), x = R() < .15 ? 0 : R() < .5 ? -1 : 1
-      const q = p.hold ? r < .5 ? { x, jump: false, hold: true, pull: false } : r < .66 ? { x: 0, jump: false, hold: true, pull: true } : r < .93 ? { x, jump: true, hold: R() < .5, pull: false } : { x, jump: false, hold: false, pull: false }
+      const calm = W.carts.length && p.on && R() < .3, q = calm ? { x: 0, jump: false, hold: R() < .5, pull: false } : p.hold ? r < .5 ? { x, jump: false, hold: true, pull: false } : r < .66 ? { x: 0, jump: false, hold: true, pull: true } : r < .93 ? { x, jump: true, hold: R() < .5, pull: false } : { x, jump: false, hold: false, pull: false }
         : p.on ? r < .4 ? { x, jump: false, hold: false, pull: false } : r < .75 ? { x, jump: true, hold: R() < .3, pull: false } : r < .9 ? { x, jump: false, hold: true, pull: false } : { x: 0, jump: false, hold: true, pull: true }
           : { x, jump: R() < .15, hold: r < .55, pull: false }
-      const n = 8 + Math.floor(R() * R() * (q.pull ? 80 : 40)), both = me ? [still, q] : [q, still]; let lost = false
+      const n = 8 + Math.floor(R() * R() * (calm ? 130 : q.pull ? 80 : 40)), both = me ? [still, q] : [q, still]; let lost = false
       for (let t = 1; t <= n; t++) { tick(W, S, both); ticks++; if (S.wet || S.over) { lost = true; break }
         if (done(S)) { const way = [{ q, n: t }]; for (let c = from; c.press; c = c.from) way.push(c.press); return { S, ticks, way: way.reverse(), len: from.len + t } } }
       if (lost) break; const c = save(S, from, { q, n }); from = c; S = copy(c.S)
@@ -957,7 +1027,7 @@ function search(W, S0, me, score, done, { most = 1e6, seed = 1 } = {}) {
 function tidy(W, S0, me, way, done) {
   let ticks = 0, best = null
   const play = (w, k, S, n) => { // from press k on, starting at S with n ticks behind it. Gives up as soon as it is no quicker
-    const at = []; S = copy(S); for (; k < w.length; k++) { at.push(copy(S)); const both = me ? [still, w[k].q] : [w[k].q, still]; for (let t = 1; t <= w[k].n; t++) { tick(W, S, both); ticks++; n++; if (S.wet || S.over || best && n >= best.len) return null; if (done(S)) return { S, len: n, at, way: [...w.slice(0, k), { q: w[k].q, n: t }] } } } return null }
+    const at = []; S = copy(S); roll(W, S.t); for (; k < w.length; k++) { at.push(copy(S)); const both = me ? [still, w[k].q] : [w[k].q, still]; for (let t = 1; t <= w[k].n; t++) { tick(W, S, both); ticks++; n++; if (S.wet || S.over || best && n >= best.len) return null; if (done(S)) return { S, len: n, at, way: [...w.slice(0, k), { q: w[k].q, n: t }] } } } return null }
   const take = (k, w) => { const n = best.way.slice(0, k).reduce((a, v) => a + v.n, 0), r = play(w, k, best.at[k], n); if (!r) return false; best = { ...r, at: [...best.at.slice(0, k), ...r.at] }; return true }
   best = play(way, 0, S0, 0)
   for (let pass = 0, before = 1e9; pass < 3 && best.len < before; pass++) { before = best.len
@@ -981,7 +1051,7 @@ function danger(rows, keys) {
   for (let k = 0; k < keys.length / 4; k++) { if (k % 20 === 7 && S.p.some(p => !p.on)) { const s = copy(S); for (let t = 0; t < 420 && !s.wet && !s.over && (t < 60 || s.p.some(p => !p.on)); t++) tick(W, s, [still, still]); o.slips++; if (s.over) o.both++; else if (s.wet) o.wet++; else if (s.p.some(p => p.dead)) o.one++ } tick(W, S, buttons(keys, k)) }
   return o
 }
-const standing = (S, me, n) => { const p = S.p[me]; return n.kind === 'ledge' && p.on && Math.abs(p.y - n.y) < 1.5 && p.x > n.l - 7 && p.x < n.r + 7 }
+const standing = (S, me, n) => { const p = S.p[me]; return n.kind === 'ledge' && p.on && (p.cart || 0) === (n.cart || 0) && Math.abs(p.y - n.y) < 1.5 && p.x > n.l - 7 && p.x < n.r + 7 }
 /** The test pair climbs (keys: their buttons), and at some point both let go. Finds a slip that kills one of them and leaves the other on the route.
  *  Returns { k: when they let go, n: how long the fall takes, S, me: who lives, from: where on the route } or null */
 function slip(rows, set, D, keys, { after = 300, every = 9 } = {}) {
@@ -996,16 +1066,16 @@ function slip(rows, set, D, keys, { after = 300, every = 9 } = {}) {
 /** One survivor, one body, a whole level. S: the moment they start from, if not the beginning. from: which place on the route they start at. Returns { ok, way, len, ... } or where they got stuck */
 function alone(rows, set, D, me, { most = 1e6, tries = 4, from = 0, seed = 1, S: S1 = null } = {}) {
   const W = world(rows), L = build(rows, set, D), N = places(W, L), S0 = S1 ? copy(S1) : begin(W); let S = S0, k = from, ticks = 0, len = 0; const way = [], legs = []
-  const middle = n => n.kind === 'ledge' ? [(n.l + n.r) / 2, n.y] : n.kind === 'ring' ? [W.rings[n.id].x, W.rings[n.id].y + 44] : n.kind === 'knot' ? [W.knots[n.id].x, W.knots[n.id].y + W.knots[n.id].r + 44] : [(n.n.x0 + .5) * T, W.PH - n.n.h * T], P = N.map(middle)
-  if (from && !S1) S.p.forEach((p, i) => { const n = N[from]; p.x = Math.min(n.r - 8, n.l + 10 + (i === me ? 14 : 0)); p.y = p.top = n.y })
-  S.p[1 - me].dead = 1; const start = copy(S), on = (s, n) => standing(s, me, n), where = s => { for (let i = N.length - 1; i > k; i--) if (on(s, N[i])) return i; return 0 }
+  const middle = n => n.kind === 'ledge' ? [(n.n.x0 + n.n.x1 + 1) / 2 * T, W.PH - n.n.h * T] : n.kind === 'ring' ? [W.rings[n.id].x, W.rings[n.id].y + 44] : n.kind === 'knot' ? [W.knots[n.id].x, W.knots[n.id].y + W.knots[n.id].r + 44] : [(n.n.x0 + .5) * T, W.PH - n.n.h * T], P = N.map(middle)
+  roll(W, S.t); if (from && !S1) S.p.forEach((p, i) => { const n = N[from]; p.x = Math.min(n.r - 8, n.l + 10 + (i === me ? 14 : 0)); p.y = p.top = n.y })
+  S.p[1 - me].dead = 1; const start = copy(S), on = (s, n) => standing(s, me, n), where = s => { for (let i = N.length - 1; i > k; i--) if ((!N[i].cart || N[i].cart !== N[k].cart) && on(s, N[i])) return i; return 0 }
   while (k < N.length - 1) {
-    let e = k + 1; while (N[e].kind !== 'ledge') e++
+    let e = k + 1; while (N[e].kind !== 'ledge' || N[e].cart && N[e].cart === N[k].cart) e++ // riding along is part of the next move
     const pts = P.slice(k, e + 1), upTo = [0]; for (let i = 1; i < pts.length; i++) upTo.push(upTo[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
     const score = s => { const p = s.p[me]; let b = -1e9; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], dx = pts[i][0] - x0, dy = pts[i][1] - y0, u = Math.max(0, Math.min(1, ((p.x - x0) * dx + (p.y - y0) * dy) / (dx * dx + dy * dy || 1))); b = Math.max(b, (upTo[i - 1] + (upTo[i] - upTo[i - 1]) * u - Math.max(0, Math.hypot(p.x - x0 - dx * u, p.y - y0 - dy * u) - 48)) / T) } return b }
     const there = s => s.p[me].on && Math.abs(s.p[me].vx) < 80 && where(s) > 0, kinds = N.slice(k, e + 1).map(n => n.kind).join(' > '); let r; for (let n = 0; n < tries && !r?.S; n++) { r = search(W, S, me, score, there, { most: most * (n + 1), seed: seed + k + n * 1000 }); ticks += r.ticks } // stuck? Look again, longer, in a different order
     if (!r.S) return { ok: false, at: k, of: N.length - 1, kinds, places: N.slice(k, e + 1).map(n => n.n), ticks, len, way, legs, start }
-    const t = tidy(W, S, me, r.way, there); ticks += t.ticks; S = t.S; len += t.len; way.push(...t.way); legs.push({ kinds, ticks: r.ticks, len: t.len }); k = where(S)
+    const t = tidy(W, S, me, r.way, there); ticks += t.ticks; S = t.S; len += t.len; way.push(...t.way); legs.push({ kinds, ticks: r.ticks, len: t.len }); roll(W, S.t); k = where(S)
   }
   return { ok: true, ticks, len, way, legs, start }
 }
@@ -1054,13 +1124,15 @@ const soul = () => ({ x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, d: 'R', f: 'idle_R
 let S = null, was = null, tk = 0, pressed = [REST, REST], reel = 0, passed = 0, tugged = 0, calmFor = 99
 const press = (run, k) => k < run.n ? run.live ? run.live() : LIB.climber.buttons(run.keys, k) : run.lone ? [STAY, STAY] : [REST, REST]
 const mark = () => ({ p: S.p.map(p => [p.x, p.y]), k: S.knots.map(q => [q.x, q.y]) })
+/** the step on screen right now, with its fraction. Trolleys are drawn from it */
+const beat = () => Math.max(0, S.t - 1 + clamp((clock - WAIT) * 60 - tk, 0, 1))
 const opening = b => b.run.start ? PX.copy(b.run.start) : PX.begin(b.G)
 function rewind() { S = opening(cur); was = mark(); tk = 0; reel = 0; souls.length = 0; pressed = [REST, REST]; duo.forEach((m, i) => Object.assign(m, soul(), { x: S.p[i].x, y: S.p[i].y })); ropeReset() }
 /** catch the physics up with the clock, 60 steps a second, and notice what happened on the way */
 function climb(quiet) {
   const run = cur.run, want = Math.min(run.n + OUTRO * 60, Math.max(0, Math.floor((clock - WAIT) * 60)))
   while (tk < want) {
-    const old = S.p.map(p => ({ on: p.on, hold: p.hold, wind: p.wind, vx: p.vx, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); (run.tick ?? PX.tick)(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
+    const old = S.p.map(p => ({ on: p.on, hold: p.hold, wind: p.wind, cart: p.cart, vx: p.vx, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); (run.tick ?? PX.tick)(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
     S.p.forEach((p, i) => { const up = was.p[i][1] - p.y, m = duo[i]; if (up > 11 || p.hold === 1 && !old[i].on && Math.abs(was.p[i][0] - p.x) > 7) { m.oy += up; m.ox += was.p[i][0] - p.x; was.p[i] = [p.x, p.y]; m.vault = .2 } else { const dx = p.x - was.p[i][0] - p.vx / 60, dy = p.y - was.p[i][1] - p.vy / 60; if (Math.abs(dx) + Math.abs(dy) > 7 && !p.on) { m.ox -= dx; m.oy -= dy; was.p[i] = [p.x - p.vx / 60, p.y - p.vy / 60] } } }) // over the lip of a ledge: they climb it, they don't pop up
     if (quiet) continue
     const caught = S.p.findIndex((_, i) => PX.hangs(cur.G, S, i) && !before[i] && calmFor > 20); calmFor = S.tight ? 0 : calmFor + 1
@@ -1077,6 +1149,7 @@ function climb(quiet) {
       if (p.died) { if (!calm) slow = .16; punch = 1; flash = 0; kick.vy += 190; m.v -= 5; shine(p.x, p.y - 16, 14, ['#ffd870', '#fff6dc', '#ff8aa8']); puff(p.x, p.y, 14, 120); souls.push({ x: p.x, y: p.y - 26, t: 0 }); sfx('ko'); buzz([45, 40, 90]) }
       if (p.dead && p.on && Math.abs(p.vx) > 24 && tk % 9 === 0) { puff(p.x, p.y, 1, 26); if (tk % 27 === 0) sfx('drag') }
       if (p.land > 60) { const hard = clamp(p.land / 640, .2, 1); m.v -= 3.2 + hard * 4.6; m.down = 0; puff(p.x, p.y, 4 + hard * 9 | 0); kick.vy += 24 + hard * 96; sfx('land', hard); buzz(6 + hard * 12 | 0); nudge(p.x, p.y, 34, p.vx * .5, true) }
+      if (p.cart && !o.cart && cur.carts) { const c = cur.carts[p.cart - 1]; if (c) c.dv += 26 + clamp(p.land / 640, 0, 1) * 70; if (p.land < 60) sfx('thud') } // the deck gives a little
       if (o.on && !p.on && p.vy < -200) { m.v += 5; puff(p.x, o.y, 4, 40); sfx('hop') }
       if (o.hold > 1 && !p.hold && p.vy < -100) { m.v += 6; if (!i || S.p[0].hold) sfx('whoosh') }
       if (p.hold > 1 && p.hold !== o.hold) {
@@ -1192,7 +1265,7 @@ function bake(lv) {
   for (const [x, y] of find('M')) { const o = thing('props/bottle_spin', x * T + 12, Y(y) - 3, x); o.size = 1; b.bottles.push(o); b.things.push(o); b.lights.push([x * T + 12, Y(y) - 14, 40, COOL, .5, o]) }
   b.pools = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === '~' && at(x, y + 1) !== '~' && at(x - 1, y) !== '~') { let e = x; while (at(e + 1, y) === '~') e++; let lo = y; while (at(x, lo - 1) === '~') lo--; b.pools.push([x, e, y, lo]) }
   // ---- planting: small growth on top, trailing growth underneath, and lines strung between
-  const busy = new Set([...set.props, ...(set.hang ?? [])].map(([, x, h]) => x + ',' + h)); for (const [x, y] of find('ABCFMNO12IZ+')) for (const q of [-1, 0, 1]) busy.add(x + q + ',' + y)
+  const busy = new Set([...set.props, ...(set.hang ?? [])].map(([, x, h]) => x + ',' + h)); for (const [x, y] of find('ABCFMNO12IZ+H=')) for (const q of [-1, 0, 1]) busy.add(x + q + ',' + y)
   const EXTRA = { sea: [['props/grass_a', .16], ['props/grass_b', .30], ['props/sea_pinks', .36]], wreck: [['lands/wreck/coral', .05]], town: [['lands/town/flower_pot', .07]], glass: [['lands/glass/fern', .08], ['lands/glass/tall_flower', .15], ['lands/glass/mushroom', .19]] }[set.land], under = []
   for (let h = 1; h < H; h++) for (let x = 0; x < W; x++) {
     if (rock(x, h - 1) && at(x, h) === '.' && !busy.has(x + ',' + h)) { const q = spot(x, h, 3), e = EXTRA.find(([, p]) => q < p); if (e && at(x, h + 1) !== '#') b.things.push(thing(e[0], x * T + 12 + spot(x, h, 5) * 8 - 4, Y(h), spot(x, h, 4) * 24 | 0)); else if (set.land === 'town' && q > .955) b.birds.push({ kind: 'sparrow', x: x * T + 12, y: Y(h) + 1, d: q > .97 ? 'L' : 'R', f: x }); else if (set.land === 'wreck' && q > .965) b.birds.push({ kind: 'crab', x: x * T + 12, y: Y(h) + 1, d: 'R', f: x, home: x * T + 12 }) }
@@ -1200,11 +1273,12 @@ function bake(lv) {
   }
   const strung = []; for (const [x, h] of under) for (const [p, q] of under) { // garlands, bunting and light strings
     const dx = p - x; if (dx < 4 || dx > 9 || Math.abs(q - h) > 2 || spot(x + p, h + q, 11) > .30 || strung.some(([a, c]) => Math.abs(a - (x + p) / 2) < 7 && Math.abs(c - h) < 7)) continue
-    let ok = true; for (let i = x + 1; i < p && ok; i++) for (let k = Math.min(h, q) - 3; k < Math.max(h, q) && ok; k++) if (rock(i, k)) ok = false; if (!ok) continue
+    let ok = true; for (let i = x + 1; i < p && ok; i++) for (let k = Math.min(h, q) - 3; k < Math.max(h, q) && ok; k++) if (rock(i, k) || 'H='.includes(at(i, k)) || 'H='.includes(at(i, k - 2))) ok = false; if (!ok) continue
     strung.push([(x + p) / 2, h]); b.lines.push({ x0: x * T + 12, y0: Y(h) + 2, x1: p * T + 12, y1: Y(q) + 2, sag: 12 + dx * 2.4, a: 0, v: 0, k: strung.length })
     if (set.land === 'town') b.lights.push([(x + p + 1) / 2 * T, Y((h + q) / 2) + 24, 70, GOLD, .8])
   }
   if (set.land === 'glass') for (let i = 0; i < 7; i++) b.birds.push({ kind: 'butterfly', x: (spot(i, 1, 20) * W) * T, y: spot(i, 2, 20) * H * T, d: 'R', f: i, c: i % 5 })
+  b.carts = LIB.physics.rails(rows).map(q => trolley(b, x2, q)); b.things.push(...b.carts)
   b.shadow = shade(c)
   b.sea = lv.shape === 'crossing'; b.cave = lv.shape === 'dive' || lv.shape === 'switchback'
   if (b.cave) { const w = mk(96, 96), q = w.getContext('2d'); for (let h = 0; h < 5; h++) for (let x = 0; x < 4; x++) q.drawImage(inside, (x + h % 4 * 4) * T, 0, T, 42, x * T, 96 - (h + 1) * T - 12, T, 42); q.fillStyle = hex(look.deep, set.land === 'glass' ? .70 : .56); q.fillRect(0, 0, 96, 96); b.wall = w }
@@ -1223,7 +1297,23 @@ function wetKelp(c, x, top, l, r, b) {
   for (const [on, s] of [[l, -1], [r, 1]]) if (on) for (let i = 0; i < 3; i++) { const px = s < 0 ? X - 2 + i * 2 : X + T - 1 - i * 2, n = 14 + spot(x, top, 50 + i) * 12 | 0; box(0, px - 1, top - 1, 4, n + 1); box(1 + i % 2, px, top - 2, 2, n); box(4, px, top - 2, 1, 3) } // and the long ones at an open end
   for (let i = 0; i < 2; i++) box(5, X + 3 + spot(x, top, 60 + i) * 16 | 0, top - 3, 3, 1); b.wet.push([X, top])
 }
-const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === 'S' ? '#3aa878' : k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12I'.includes(k) ? '#e8f4ff' : k === '+' ? '#fff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }
+/** a trolley: its rail goes into the picture, and the trolley itself is a thing that paints where the physics says it is */
+function trolley(b, x2, q) {
+  const flat = q.y0 === q.y1, l = Math.min(q.x0, q.x1), r = Math.max(q.x0, q.x1) + q.w, t = Math.min(q.y0, q.y1), e = Math.max(q.y0, q.y1), mid = q.x0 + q.w / 2, box = (c, k, ...v) => { c.fillStyle = k; c.fillRect(...v) }
+  const line = (x, y) => { let u = b.H - 1 - Math.floor(y / T); const c = Math.floor(x / T); while (u < b.H && !b.rock(c, u)) u++; const sky = u >= b.H, from = sky ? 0 : b.Y(u) - 6; if (from > y) return; if (sky) return box(x2, 'rgba(255,255,255,.42)', x, 0, 1, y); box(x2, '#1a1424', x, from, 3, y - from); box(x2, '#a88458', x + 1, from, 1, y - from) } // it hangs from whatever is above
+  if (flat) { const y = t + 19; line(l + 4, y); line(r - 7, y); box(x2, '#1a1424', l - 3, y - 1, r - l + 6, 7); box(x2, '#8a6a3c', l - 2, y, r - l + 4, 5); box(x2, '#d8a850', l - 2, y, r - l + 4, 2); box(x2, '#ffe2a0', l - 2, y, r - l + 4, 1)
+    for (let x = l + 8; x < r - 4; x += 16) box(x2, '#5a4028', x, y + 3, 2, 2); for (const [x, s] of [[l - 5, 1], [r + 1, -1]]) { box(x2, '#1a1424', x - 1, y - 11, 6, 17); box(x2, '#b8483c', x, y - 10, 4, 15); box(x2, '#f08a6a', x + (s > 0 ? 0 : 3), y - 10, 1, 9) } } // a brass rail with a red stop at each end
+  else { const a = t - 16, z = e + 26; line(mid - 1, a - 8); for (const x of [mid - 9, mid + 6]) { box(x2, '#1a1424', x - 1, a, 5, z - a); box(x2, '#8a6a3c', x, a, 3, z - a); box(x2, '#ffe2a0', x, a, 1, z - a) } for (let y = a + 5; y < z - 3; y += 10) { box(x2, '#1a1424', mid - 6, y - 1, 12, 4); box(x2, '#d8a850', mid - 6, y, 12, 2) }
+    for (const y of [a - 4, z]) { box(x2, '#1a1424', mid - 13, y - 1, 26, 6); box(x2, '#b8483c', mid - 12, y, 24, 4); box(x2, '#f08a6a', mid - 12, y, 24, 1) } } // a ladder rail, straight up
+  const o = { n: 'trolley', x: mid, y: q.y0, f: 0, a: 0, v: 0, bend: 0, soft: 0, hop: 0, hv: 0, dip: 0, dv: 0, q }
+  o.paint = () => { const [x, y] = PX.cartAt(q, beat()); o.x = x + q.w / 2; o.y = y; if (!vis(x - 10, y - 20, q.w + 20, 60)) return
+    const X = Math.round(x - cam.x), Y = Math.round(y + o.dip - cam.y), w = q.w, far = (x + y) / 4.5; g.globalAlpha = .22; box(g, '#0c0a22', X + 8, Y + 12, w, 14); g.globalAlpha = 1
+    if (flat) for (const k of [11, w - 12]) { const cx = X + k, cy = Y + 13; box(g, '#1a1424', cx - 4, cy - 6, 9, 13); box(g, '#1a1424', cx - 6, cy - 4, 13, 9); box(g, '#c8923c', cx - 3, cy - 5, 7, 11); box(g, '#c8923c', cx - 5, cy - 3, 11, 7); box(g, '#6a4a24', cx - 2, cy - 2, 5, 5); for (const a of [0, 2.09, 4.19]) box(g, '#ffe9b0', Math.round(cx + Math.cos(far + a) * 3.6), Math.round(cy + Math.sin(far + a) * 3.6), 2, 2) }
+    else { box(g, '#1a1424', X + w / 2 - 15, Y + 8, 30, 13); box(g, '#c8923c', X + w / 2 - 14, Y + 9, 28, 11); box(g, '#ffe2a0', X + w / 2 - 14, Y + 9, 28, 2); for (const k of [-10, 7]) box(g, '#6a4a24', X + w / 2 + k, Y + 13, 4, 4) } // wheels that turn, or a bracket round the ladder
+    box(g, '#1a1424', X - 1, Y - 2, w + 2, 12); box(g, '#8a5a3c', X, Y - 1, w, 10); box(g, '#b8845a', X, Y - 1, w, 5); box(g, '#e0b080', X, Y - 1, w, 1); for (let k = 12; k < w - 4; k += 12) box(g, '#6a4230', X + k, Y, 1, 8); for (const k of [0, w - 5]) { box(g, '#c8923c', X + k, Y - 2, 5, 12); box(g, '#ffe2a0', X + k, Y - 2, 5, 2); box(g, '#6a4a24', X + k + 1, Y + 4, 2, 2) } } // the deck, with brass ends
+  return o
+}
+const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === 'S' ? '#3aa878' : k === 'H' ? '#ffe2a0' : k === '=' ? '#8a6a3c' : k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12I'.includes(k) ? '#e8f4ff' : k === '+' ? '#fff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }
 
 // ---- sound, all made in the browser. Off until someone presses Sound.
 let AC = null, OUT, ECHO, NOISE, DEEP, soundOn = false, tune = null
@@ -1242,6 +1332,7 @@ const SFX = {
   step: () => GROUND[cur.land](), hop: () => hiss(900, .09, .05, { to: 1700 }),
   land: p => { tone(130, .16, .20 + p * .24, { type: 'deep', to: 46, wet: .15 }); tone(390, .06, .07 + p * .13, { type: 'triangle', to: 170 }); GROUND[cur.land](); GROUND[cur.land]() },
   ko: () => { tone(210, .22, .48, { type: 'deep', to: 52, wet: .3 }); hiss(300, .16, .2, { q: .7 }); tone(980, .62, .06, { type: 'triangle', to: 190, when: .12, wet: .5 }); for (const [i, k] of [7, 3, 0].entries()) pluck(k, .5 + i * .16, .10) },
+  rail: () => { tone(rnd(300, 340), .05, .05, { type: 'triangle', to: 210 }); hiss(2400, .025, .04, { q: 4 }) },
   drag: () => hiss(rnd(500, 800), .14, .05, { q: 1.2, hit: .04 }),
   whoosh: () => hiss(420, .55, .16, { q: 1.4, to: 1500, hit: .22, wet: .35 }),
   rope: () => { tone(92, .22, .20, { type: 'sawtooth', to: 70, wet: .2 }); tone(276, .12, .17, { type: 'triangle', to: 205 }); tone(552, .05, .06, { type: 'triangle', to: 400 }); hiss(1300, .06, .10, { q: 8, to: 800 }) },
@@ -1340,6 +1431,7 @@ function live2(dt) { // one step of everything that isn't a climber
   for (const o of cur.things) { if (!seen(o.x, o.y)) { o.a *= .9; o.v *= .9; continue } if (o.bend) { const w = wind(o.x, now) * 46 * o.soft; o.v += (w - o.a * (o.bend < 0 ? 34 : 70) - o.v * (o.bend < 0 ? 1.5 : 3.6)) * dt; o.a = clamp(o.a + o.v * dt, -15, 15); for (const [p, m] of [[lead, body[0]], [tail, body[1]]]) if (Math.abs(p.x - o.x) < 17 && Math.abs(p.y - o.y - (o.bend < 0 ? 30 : 0)) < 34) { o.v += clamp(m.vx ?? 0, -240, 240) * dt * 9; if (o.bend > 0 && Math.abs(m.vx) > 60 && Math.random() < .05) leaves(o.x, o.y, 1) } } if (o.hop || o.hv) { o.hv += 520 * dt; o.hop = Math.min(0, o.hop + o.hv * dt); if (o.hop === 0 && o.hv > 0) o.hv = o.hv > 60 ? -o.hv * .4 : 0 } }
   for (const v of cur.vines) if (seen(v.x, v.y)) { v.v += (wind(v.x, now) * 40 - v.a * 30 - v.v * 1.8) * dt; v.a = clamp(v.a + v.v * dt, -16, 16); for (const [p, m] of [[lead, body[0]], [tail, body[1]]]) if (Math.abs(p.x - v.x) < 16 && p.y - 50 < v.y + v.n * 3 && p.y > v.y) v.v += clamp(m.vx ?? 0, -240, 240) * dt * 8 }
   for (const l of cur.lines) if (seen((l.x0 + l.x1) / 2, l.y0, 160)) { l.v += (wind(l.x0, now) * 50 - l.a * 26 - l.v * 1.3) * dt; l.a = clamp(l.a + l.v * dt, -18, 18) }
+  for (const o of cur.carts ?? []) { o.dv += (-o.dip * 420 - o.dv * 16) * dt; o.dip = clamp(o.dip + o.dv * dt, -1, 4); const [x, y] = PX.cartAt(o.q, S.t), v = Math.hypot(x - (o.px ?? x), y - (o.py ?? y)); o.px = x; o.py = y; if (seen(o.x, o.y, 0) && v > 0 && v < 20 && (o.rolled = (o.rolled ?? 0) + v) > 48) { o.rolled = 0; sfx('rail') } } // the deck springs, and its wheels tick over the joints
   for (const f of cur.fires) { if (!f.lit && duo.some((p, i) => S.p[i].on && Math.abs(f.x - p.x) < 92 && Math.abs(f.y - p.y) < 12) && clock > .3) { f.lit = 1; f.v = 9; sparks(f.x, f.y, 34, 260); punch = .7; kick.vy += 30; sfx('fire'); buzz([12, 40, 20]) } f.v += ((f.lit - f.size) * 90 - f.v * 8) * dt; f.size = Math.max(0, f.size + f.v * dt); if (f.lit && seen(f.x, f.y) && Math.random() < dt * 7) sparks(f.x, f.y - 14, 1, 80) }
   for (const p of bits) { p.t += dt; p.vy += p.g * dt; const drag = p.kind === 'leaf' ? .96 : p.kind === 'dust' ? .92 : .985; p.vx = p.vx * drag + (p.kind === 'leaf' ? Math.sin(now * 5 + p.life * 20) * 90 * dt + wind(p.x, now) * 30 * dt : 0); if (p.kind === 'leaf') p.vy = Math.min(p.vy, 34); p.x += p.vx * dt; p.y += p.vy * dt } bits = bits.filter(p => p.t < p.life)
   for (const s of souls) s.t += dt; if (souls[0]?.t > 2.6) souls.shift()
@@ -1410,7 +1502,7 @@ function draw(time) {
   if (b.sea) { const h = Math.round(base + up * .22 + head.y * .7), q = g.createLinearGradient(0, h, 0, h + 150); q.addColorStop(0, '#7fb8bd'); q.addColorStop(.12, '#4a94a2'); q.addColorStop(1, '#1c5674'); g.fillStyle = q; g.fillRect(0, h, VW, VH) }
   if (good) { const n = bg('near'); near ??= new Map(); if (!near.has(n)) near.set(n, shade(n)); const s = near.get(n), w = n.width; g.imageSmoothingEnabled = true; g.globalAlpha = .22; for (let x = -(((cam.x * .4 - head.x * .6) % w) + w) % w; x < VW; x += w) g.drawImage(s, x + 9, base - n.height + 34 + up * .4, s.width * 4, s.height * 4); g.globalAlpha = 1; g.imageSmoothingEnabled = false }
   tileX(bg('near'), base - bg('near').height + 24 + up * .40, .40)
-  if (b.cave) { const w = b.wall, ox = -(((cam.x * .7 - head.x * .3) % 96) + 96) % 96, oy = -(((cam.y * .7 - head.y * .3) % 96) + 96) % 96, top = 130 - cam.y; g.save(); g.beginPath(); g.rect(0, Math.max(0, top), VW, VH); g.clip(); for (let y = oy; y < VH; y += 96) for (let x = ox; x < VW; x += 96) g.drawImage(w, Math.round(x), Math.round(y)); g.restore(); if (top > -60 && top < VH) { const q = g.createLinearGradient(0, top, 0, top + 70); q.addColorStop(0, hex(b.look.deep, .9)); q.addColorStop(1, hex(b.look.deep, 0)); g.fillStyle = q; g.fillRect(0, top, VW, 70) } }
+  if (b.cave) { const w = b.wall, ox = -(((cam.x * .7 - head.x * .3) % 96) + 96) % 96, oy = -(((cam.y * .7 - head.y * .3) % 96) + 96) % 96, top = (b.set.roof ? b.Y(b.set.roof) : 130) - cam.y; g.save(); g.beginPath(); g.rect(0, Math.max(0, top), VW, VH); g.clip(); for (let y = oy; y < VH; y += 96) for (let x = ox; x < VW; x += 96) g.drawImage(w, Math.round(x), Math.round(y)); g.restore(); if (top > -60 && top < VH) { const q = g.createLinearGradient(0, top, 0, top + 70); q.addColorStop(0, hex(b.look.deep, .9)); q.addColorStop(1, hex(b.look.deep, 0)); g.fillStyle = q; g.fillRect(0, top, VW, 70) } }
   if (b.back) { const p = .84, x = -(cam.x * p + (1 - p) * (b.W * T - VW) / 2) + head.x * .16, y = VH + up * p - b.back.height + head.y * .16; g.imageSmoothingEnabled = true; g.globalAlpha = .2; g.drawImage(b.backShadow, x + 14, y + 12, b.backShadow.width * 4, b.backShadow.height * 4); g.globalAlpha = 1; g.imageSmoothingEnabled = false; g.drawImage(b.back, Math.round(x), Math.round(y)) }
   const fr = calm ? 0 : time * 9 | 0
   if (b.sea) { const y = b.Y(3) - cam.y - 6, o = -((cam.x % 96) + 96) % 96; for (let x = o; x < VW; x += 96) g.drawImage(IMG.sea, fr % 12 * 96, 0, 96, 84, Math.round(x), Math.round(y), 96, 84) }

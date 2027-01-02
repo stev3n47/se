@@ -41,6 +41,8 @@ const GROUPS = {
     accel: ['How fast you reach it', 200, 4000, 50],
     skate: ['How much of that is left on wet kelp', 0, 1, .05],
     glide: ['How much of your stop is left on wet kelp', 0, 1, .01],
+    cart: ['How fast a trolley goes', 20, 120, 5],
+    dock: ['How long it waits at each end, in 1/60 s', 0, 180, 5],
     stop: ['How fast you stop', 200, 4000, 50],
     air: ['Steering in the air', 0, 3000, 50],
     jump: ['Jump strength', 240, 800, 10],

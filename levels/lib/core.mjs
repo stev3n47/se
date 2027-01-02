@@ -1,5 +1,6 @@
 // The rules of a map: what you can stand on, which moves are possible, and whether a level can be finished.
 // Plain functions with no files and no packages, so the game, the tools and the seeds all share them.
+import { rails, T } from './physics.mjs'
 const SOLID = new Set(['#', 'P', 'S']) // S is wet: you slide on it
 // Z is a beam that ropes and rings hang from. It doesn't block anyone
 const RINGS = { O: null, 1: 'one', 2: 'two' }
@@ -38,10 +39,15 @@ export function build(rows, set, D) {
     const [p, q] = n.map(e => nodes.find(o => o.type === 'ledge' && o.h === e.h && o.x0 <= e.x1 && o.x1 >= e.x0) ?? (nodes.push(e), e))
     ;(p.rides ??= []).push(q); (q.rides ??= []).push(p)
   }
+  // a trolley is two ledges, one at each end of its rail, and you ride from one to the other
+  const carts = rails(rows); carts.forEach((c, k) => {
+    const [p, q] = [[c.x0, c.y0], [c.x1, c.y1]].map(([x, y], end) => ({ type: 'ledge', cart: k + 1, end, x0: x / T, x1: (x + c.w) / T - 1, h: H - y / T }))
+    nodes.push(p, q); p.rides = [q]; q.rides = [p]
+  })
   // what is under column x, falling from height h
   const under = (x, h) => { for (let y = h - 1; y >= 0; y--) { if (at(x, y) === '~') return { water: true, h: y + 1 }; if (solid(x, y)) return { h: y + 1 } } return { h: 0 } }
   const nodeAt = (x, h) => nodes.find(n => x >= n.x0 && x <= n.x1 && (n.type === 'net' ? h >= n.low && h <= n.h : n.h === h))
-  return { D, rows, set, W, H, at, solid, clear, nodes, find, under, nodeAt }
+  return { D, rows, set, W, H, at, solid, clear, nodes, carts, find, under, nodeAt }
 }
 
 const between = (a, b) => b.x0 > a.x1 ? [a.x1 + 1, b.x0 - 1] : a.x0 > b.x1 ? [b.x1 + 1, a.x0 - 1] : null
@@ -104,6 +110,7 @@ export function falls(L, a) {
     const x = s + e * k; if (x < 0 || x >= L.W || L.solid(x, a.h)) break
     const u = L.under(x, a.h); if (!u.water) { const n = L.nodeAt(x, u.h); if (n && n !== a) out.add(n) }
   }
+  if (a.cart) { const b = a.rides[0]; for (let x = Math.min(a.x0, b.x0); x <= Math.max(a.x1, b.x1); x++) { const u = L.under(x, a.h); if (!u.water) { const n = L.nodeAt(x, u.h); if (n && n !== a && n !== b) out.add(n) } } } // you can fall off anywhere along the rail
   return out
 }
 
@@ -158,6 +165,12 @@ export function check(L, letters) {
   if (!start || !L.nodeAt(...B[0])) bad.push('A and B must stand on something')
   for (const p of [...C, ...F, ...M]) if (!L.nodeAt(...p)) bad.push(`campfire or bottle at ${say(p)} is floating`)
   if (bad.length) return { bad, tell }
+  L.carts.forEach((c, k) => { // a trolley needs a rail, and room above it for two heads
+    const [p] = L.nodes.filter(n => n.cart === k + 1), q = p.rides[0], x = [Math.min(p.x0, q.x0), Math.max(p.x1, q.x1)], h = [Math.min(p.h, q.h), Math.max(p.h, q.h)], name = `the trolley at ${say([p.x0, p.h])}`
+    if (c.ways !== 1) bad.push(`${name} must stand at one end of one rail`); if (p.x1 - p.x0 < 2) bad.push(`${name} is too small for two. Make it 3 wide`)
+    if (!L.clear(x[0], x[1], h[0] - 1, h[1] + D.headroom - 1)) bad.push(`${name} runs into rock, or has too little room above it`)
+  })
+  if (bad.length) return { bad, tell }
   const web = graph(L), all = spread(web.out, start, true), climb = spread(web.out, start, false), home = spread(web.into, end, true), alive = spread(web.out, start, D.safeFall ?? true)
   if (!all.has(end)) bad.push('the last campfire can’t be reached')
   for (const p of C) if (!all.has(L.nodeAt(...p))) bad.push(`campfire at ${say(p)} can’t be reached`)
@@ -167,7 +180,7 @@ export function check(L, letters) {
   const r = route(L); bad.push(...r.bad)
   const s = r.steps, n = k => s.filter(m => m.kind === k).length, max = a => a.length ? Math.max(...a) : 0
   const falls = s.filter(m => m.fall).map(m => m.fall).sort((a, b) => a - b)
-  tell.push(`${L.W} x ${L.H} tiles, ${s.length} moves on the main route: ${n('jump')} jumps, ${n('launch')} launches, ${n('swing')} swing ropes, ${s.filter(m => m.a.type === 'ring' || m.b.type === 'ring').length} on rings${n('grip') ? `, ${n('grip')} nets` : ''}${n('latch') ? `, ${n('latch')} walls to cling to` : ''}`)
+  tell.push(`${L.W} x ${L.H} tiles, ${s.length} moves on the main route: ${n('jump')} jumps, ${n('launch')} launches, ${n('swing')} swing ropes, ${s.filter(m => m.a.type === 'ring' || m.b.type === 'ring').length} on rings${n('grip') ? `, ${n('grip')} nets` : ''}${n('latch') ? `, ${n('latch')} walls to cling to` : ''}${n('ride') ? `, ${n('ride')} trolley rides` : ''}`)
   tell.push(`${C.length + 1} campfires, ${M.length} bottles${hidden ? `, ${hidden} found only by falling` : ''}`)
   tell.push(`longest fall ${max(falls)}${falls.length ? `, usual fall ${falls[falls.length >> 1]}` : ''}${s.some(m => m.wet) ? `, a splash costs up to ${max(s.map(m => m.redo))} moves` : ''}`)
   if (max(falls) > 20) bad.push(`a miss can cost ${max(falls)} tiles. Keep it under 20`)

@@ -121,13 +121,13 @@
         {
           "id": "cargo-hold",
           "name": "Cargo Hold",
-          "shape": "rooms",
-          "part": "cord",
+          "shape": "switchback",
+          "part": "tram",
           "also": [
-            "crate"
+            "slippery"
           ],
-          "idea": "One holds the cord so the other can pass",
-          "status": "planned"
+          "idea": "Trolleys that come and go, three decks up and out into the morning",
+          "status": "draft map"
         },
         {
           "id": "flooded-deck",

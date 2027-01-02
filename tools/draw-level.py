@@ -79,6 +79,9 @@ if S.get('backdrop') == 'tower':  # the sea stack itself, further back and paler
     b = Image.new('RGBA', (PW, PH)); rocks(b, tower); a = np.array(b).astype(float)
     a[..., :3] = a[..., :3] * .3 + (plain[..., :3] * .86 + np.array([70, 96, 140]) * .14) * .7; im.alpha_composite(Image.fromarray(a.astype(np.uint8)))
 
+if S.get('roof'):  # inside something: a dark wall behind everything, up to that height
+    b = Image.new('RGBA', (PW, PH)); rocks(b, lambda x, h: h < S['roof']); a = np.array(b).astype(float); a[..., :3] = a[..., :3] * .44 + np.array([12, 34, 48]) * .56; im.alpha_composite(Image.fromarray(a.astype(np.uint8)))
+
 # ropes that hold the rings up, then rock, then everything on it
 D = ImageDraw.Draw(im)
 rings = [n for n in NODES if n['type'] == 'ring']
@@ -90,6 +93,12 @@ for n in rings:
         for y in range(Y(up) - 8, Y(n['h'] + 1), 5): D.line((x - 1, y + 2, x + 1, y), fill=(240, 217, 162))
 rocks(im, rock)
 D = ImageDraw.Draw(im)
+for h in range(H):  # wet kelp
+    for x in range(W):
+        if at(x, h) != 'S' or rock(x, h + 1): continue
+        X, y = x * T, Y(h + 1)
+        for k, c in ((0, (11, 42, 48)), (1, (18, 80, 70)), (2, (31, 122, 92)), (3, (58, 168, 120))): D.rectangle((X, y - 4 + k // 2, X + T - 1, y + 7 - k * 2), fill=c)
+        for i in range(4): n = 6 + rnd.randrange(8); D.rectangle((X + i * 6 + 1, y + 4, X + i * 6 + 4, y + 4 + n), fill=(18, 80, 70) if i % 2 else (31, 122, 92)); D.line((X + i * 6 + 2, y - 3, X + i * 6 + 4, y - 3), fill=(143, 224, 176))
 for h in range(H):  # wooden beams, hung from the rock above or from the sky
     for x in range(W):
         if at(x, h) != 'Z' or at(x - 1, h) == 'Z': continue
@@ -107,6 +116,34 @@ for h in range(H):  # chalk hands on the good spots to cling to
         s = 1 if rock(x + 1, h) else -1; X = (x + 1) * T if s > 0 else x * T - 1
         for dx, dy in ((4, 5), (8, 15)):
             for px, py, w, k in ((1, 3, 5, 4), (1, 0, 1, 3), (3, -1, 1, 4), (5, 0, 1, 3), (-1, 3, 2, 2)): u = X + dx + px - 2 if s > 0 else X - dx - px - w + 3; v = Y(h + 1) + dy + py - 4; D.rectangle((u, v, u + w - 1, v + k - 1), fill=(244, 240, 228))
+def rails():  # trolleys and their rails, as in levels/lib/physics.mjs
+    for h in range(H):
+        for x in range(W):
+            if at(x, h) != 'H' or at(x - 1, h) == 'H': continue
+            w = 1
+            while at(x + w, h) == 'H': w += 1
+            m = x + w // 2
+            for dx, dh, q, k in ((1, 0, x + w - 1, h), (-1, 0, x, h), (0, 1, m, h), (0, -1, m, h)):
+                n = 0
+                while at(q + dx * (n + 1), k + dh * (n + 1)) == '=': n += 1
+                if n: yield x, h, w, dx * n, dh * n; break
+
+
+for x, h, w, dx, dh in rails():
+    X, y = x * T, Y(h + 1)
+    if dx:
+        l, r = min(x, x + dx) * T, (max(x, x + dx) + w) * T
+        for q in (l + 5, r - 6): up = next((k for k in range(h, H) if rock(q // T, k)), None); D.line((q, Y(up) - 6 if up else 0, q, y + 19), fill=(168, 132, 88) if up else (235, 240, 245), width=2 if up else 1)
+        D.rectangle((l - 3, y + 18, r + 2, y + 24), fill=INK); D.rectangle((l - 2, y + 19, r + 1, y + 23), fill=(138, 106, 60)); D.rectangle((l - 2, y + 19, r + 1, y + 20), fill=(216, 168, 80))
+        for q in (l - 5, r + 1): D.rectangle((q - 1, y + 8, q + 4, y + 24), fill=INK); D.rectangle((q, y + 9, q + 3, y + 23), fill=(184, 72, 60))
+        for q in (X + 11, X + w * T - 12): D.ellipse((q - 6, y + 7, q + 6, y + 19), fill=INK); D.ellipse((q - 5, y + 8, q + 5, y + 18), fill=(200, 146, 60)); D.rectangle((q - 1, y + 12, q + 1, y + 14), fill=(106, 74, 36))
+    else:
+        mid, a, z = X + w * T // 2, min(y, y - dh * T) - 16, max(y, y - dh * T) + 26
+        for q in (mid - 9, mid + 6): D.rectangle((q - 1, a, q + 3, z), fill=INK); D.rectangle((q, a, q + 2, z), fill=(138, 106, 60)); D.line((q, a, q, z), fill=(255, 226, 160))
+        for q in range(a + 5, z - 3, 10): D.rectangle((mid - 6, q - 1, mid + 5, q + 2), fill=INK); D.rectangle((mid - 6, q, mid + 5, q + 1), fill=(216, 168, 80))
+        for q in (a - 4, z): D.rectangle((mid - 13, q - 1, mid + 12, q + 4), fill=INK); D.rectangle((mid - 12, q, mid + 11, q + 3), fill=(184, 72, 60))
+    D.rectangle((X - 1, y - 2, X + w * T, y + 9), fill=INK); D.rectangle((X, y - 1, X + w * T - 1, y + 8), fill=(138, 90, 60)); D.rectangle((X, y - 1, X + w * T - 1, y + 3), fill=(184, 132, 90)); D.line((X, y - 1, X + w * T - 1, y - 1), fill=(224, 176, 128))
+    for q in (X, X + w * T - 5): D.rectangle((q, y - 2, q + 4, y + 9), fill=(200, 146, 60))
 net, plank = art('tiles/net.png'), 'plank_crumble'
 for h in range(H):
     for x in range(W):
@@ -225,8 +262,8 @@ if W > H:  # wide: rows of screens
         for k in range(n):
             i = r * n + k
             if i < len(names): D.text((k * 16 * T + 14, y + 8), str(i + 1), font=font(22), fill=GOLD); D.text((k * 16 * T + 40, y + 8), names[i], font=font(22), fill=CREAM)
-else:  # tall: names down the side
-    m = 132; out = Image.new('RGB', (PW + m, PH), NAVY); out.paste(im.convert('RGB'), (m, 0)); D = ImageDraw.Draw(out)
+else:  # tall: names down the side, if it has any
+    m = 132 if names else 0; out = Image.new('RGB', (PW + m, PH), NAVY); out.paste(im.convert('RGB'), (m, 0)); D = ImageDraw.Draw(out)
     for i, name in enumerate(names):
         y1, y0 = Y(i * 16), Y(i * 16 + 16); mid = (y0 + y1) / 2
         if i: D.line((0, y1, m, y1), fill=(74, 138, 168), width=2)

@@ -13,7 +13,7 @@ Each level is a folder with two files. The game should load them from here, so a
 | [`lib/lone.mjs`](lib/lone.mjs) | Looks for a way one player can finish while dragging the other's body |
 | [`lib/seed.mjs`](lib/seed.mjs) | Turns a word into a world. `makeWorld(word)` gives the plan, `makeLevel(plan, distances)` gives a map |
 | `<level>/map.txt` | The map. One letter per tile, and the first line is the top |
-| `<level>/level.json` | Land, light, screen names, the main route, props, things that hang, and lift paths |
+| `<level>/level.json` | Land, light, screen names, the main route, props, things that hang, and lift paths. `roof`: inside something up to this height, with a dark wall behind. A trolley counts as two places on the route, one at each end |
 
 ## Add a level
 
@@ -41,7 +41,7 @@ The files in `lib` are plain JavaScript with no packages, so the game can import
 - A missed move costs 20 tiles at most, and a splash 8 moves at most
 - No two levels in a row share a shape or a main part, and no level teaches more than two new parts
 
-It knows the rope, ledges, water, rings, swing ropes, walls to cling to, nets, planks and lifts. When you build a new part, teach the check, the physics and the test pair about it too. **Two gaps today:** lifts don't move in the physics yet, and planks don't break. The pair never makes a mistake either, so a level they finish can still be too hard for you.
+It knows the rope, ledges, water, rings, swing ropes, walls to cling to, nets, wet kelp, trolleys, planks and lifts. When you build a new part, teach the check, the physics and the test pair about it too. **Two gaps today:** lifts don't move in the physics yet, and planks don't break. The pair never makes a mistake either, so a level they finish can still be too hard for you.
 
 ## Letters
 
@@ -63,14 +63,14 @@ It knows the rope, ledges, water, rings, swing ropes, walls to cling to, nets, p
 | `K` | Something to carry | Not yet |
 | `W` | Linked lifts | Not yet |
 | `X` | Crate | Not yet |
-| `S` | Kelp | Not yet |
+| `S` | Wet kelp: rock you slide on | Yes |
 | `T` | Pull cord | Not yet |
 | `V` | Water wheel | Not yet |
 | `R` | Turning wheel | Not yet |
 | `U` | Steady wind | Not yet |
 | `Y` | Stretched sail | Not yet |
 | `J` | Washing line | Not yet |
-| `H` | Moving cart | Not yet |
+| `H` `=` | A trolley, 3 wide, and the rest of its rail: beside it, or above or below its middle. It starts at the `H` end. Leave three tiles of air above all of it | Yes |
 | `D` | Bell | Not yet |
 | `Q` | Lily pad | Not yet |
 | `E` | Knot post | Not yet |

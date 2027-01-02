@@ -14,7 +14,8 @@ def wrap(n, where='levels/lib'):  # each file of the game keeps its own names
     t = open(f'{R}/{where}/{n}.mjs').read(); out = re.findall(r'^export (?:const|function|class) (\w+)', t, flags=re.M)
     t = re.sub(r"^import \{(.*?)\} from '(\./|\.\./levels/lib/)(\w+)\.mjs'.*$", lambda m: 'const {' + m[1].replace(' as ', ': ') + '} = ' + ('LIB.' if m[2] != './' else '') + m[3], t, flags=re.M)
     return f'const {n} = (() => {{\n' + re.sub(r'^export ', '', t, flags=re.M) + f'\nreturn {{ {", ".join(out)} }}\n}})()\n'
-code = 'function library() {\n' + ''.join(wrap(n) for n in ('core', 'physics', 'climber', 'seed', 'lone')) + 'return { core, physics, climber, seed, lone }\n}\nconst LIB = library(), { makeWorld, tidyWord, dice } = LIB.seed\n'
+# in this order: each file uses the ones before it
+code = 'function library() {\n' + ''.join(wrap(n) for n in ('physics', 'core', 'climber', 'seed', 'lone')) + 'return { core, physics, climber, seed, lone }\n}\nconst LIB = library(), { makeWorld, tidyWord, dice } = LIB.seed\n'
 page = open(os.path.dirname(os.path.abspath(__file__)) + '/template.html').read(); small = lambda o: json.dumps(o, separators=(',', ':'))
 here = os.path.dirname(os.path.abspath(__file__)); join = lambda ns: ''.join(open(f'{here}/{n}.js').read() + '\n' for n in ns)
 def fill(page, *pairs):
@@ -28,7 +29,7 @@ open(R + '/preview/seed.html', 'w').write(page); print('preview/seed.html', roun
 def module(path, name):  # a file from play/, as it is, with its own names kept inside
     t = open(f'{R}/{path}').read()
     return f'const {name} = (() => {{\n' + re.sub(r'^export ', '', t, flags=re.M) + f'\nreturn {name}\n}})()\n'
-maps = [dict(id=i, name=n, rows=open(f'{R}/levels/{i}/map.txt').read().replace('\r', '').strip('\n').split('\n'), set=json.load(open(f'{R}/levels/{i}/level.json')), shape=k) for i, n, k in (('rope-toy', 'Practice', 'climb'), ('tide-line', 'Tide Line', 'climb'), ('the-arch', 'The Arch', 'crossing'))]
+maps = [dict(id=i, name=n, rows=open(f'{R}/levels/{i}/map.txt').read().replace('\r', '').strip('\n').split('\n'), set=json.load(open(f'{R}/levels/{i}/level.json')), shape=k) for i, n, k in (('rope-toy', 'Practice', 'climb'), ('tide-line', 'Tide Line', 'climb'), ('the-arch', 'The Arch', 'crossing'), ('cargo-hold', 'Cargo Hold', 'switchback'))]
 pads = {k: uri(f'buttons/{k}.png') for k in ('left', 'right', 'pull', 'hold', 'jump', 'pause', 'signal')}
 game = fill(open(here + '/game.template.html').read(), ('/*CODE*/', code + module('play/input.mjs', 'Input') + 'const LIB2 = (() => {\n' + wrap('match', 'online') + wrap('link', 'online') + wrap('voice', 'online') + 'return { match, link, voice }\n})()\n'), ('/*PARTS*/', join(('base', 'climb', 'bake', 'sound', 'life', 'draw', 'report', 'camp', 'speak', 'game'))), ('/*ART*/', small({k: uri(p) for k, p in {**art, 'board': 'props/lift_48.png', 'robin': 'climbers/robin.png', 'kit': 'climbers/kit.png'}.items()})), ('/*MAPS*/', small(maps)), ('/*PADS*/', small(pads)), *rest)
 version = hashlib.sha1(game.encode()).hexdigest()[:8]; game = fill(game, ('/*VERSION*/', version))  # the page knows its own number, and asks the site now and then whether that is still the newest one

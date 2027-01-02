@@ -5,13 +5,15 @@ const soul = () => ({ x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, d: 'R', f: 'idle_R
 let S = null, was = null, tk = 0, pressed = [REST, REST], reel = 0, passed = 0, tugged = 0, calmFor = 99
 const press = (run, k) => k < run.n ? run.live ? run.live() : LIB.climber.buttons(run.keys, k) : run.lone ? [STAY, STAY] : [REST, REST]
 const mark = () => ({ p: S.p.map(p => [p.x, p.y]), k: S.knots.map(q => [q.x, q.y]) })
+/** the step on screen right now, with its fraction. Trolleys are drawn from it */
+const beat = () => Math.max(0, S.t - 1 + clamp((clock - WAIT) * 60 - tk, 0, 1))
 const opening = b => b.run.start ? PX.copy(b.run.start) : PX.begin(b.G)
 function rewind() { S = opening(cur); was = mark(); tk = 0; reel = 0; souls.length = 0; pressed = [REST, REST]; duo.forEach((m, i) => Object.assign(m, soul(), { x: S.p[i].x, y: S.p[i].y })); ropeReset() }
 /** catch the physics up with the clock, 60 steps a second, and notice what happened on the way */
 function climb(quiet) {
   const run = cur.run, want = Math.min(run.n + OUTRO * 60, Math.max(0, Math.floor((clock - WAIT) * 60)))
   while (tk < want) {
-    const old = S.p.map(p => ({ on: p.on, hold: p.hold, wind: p.wind, vx: p.vx, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); (run.tick ?? PX.tick)(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
+    const old = S.p.map(p => ({ on: p.on, hold: p.hold, wind: p.wind, cart: p.cart, vx: p.vx, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); (run.tick ?? PX.tick)(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
     S.p.forEach((p, i) => { const up = was.p[i][1] - p.y, m = duo[i]; if (up > 11 || p.hold === 1 && !old[i].on && Math.abs(was.p[i][0] - p.x) > 7) { m.oy += up; m.ox += was.p[i][0] - p.x; was.p[i] = [p.x, p.y]; m.vault = .2 } else { const dx = p.x - was.p[i][0] - p.vx / 60, dy = p.y - was.p[i][1] - p.vy / 60; if (Math.abs(dx) + Math.abs(dy) > 7 && !p.on) { m.ox -= dx; m.oy -= dy; was.p[i] = [p.x - p.vx / 60, p.y - p.vy / 60] } } }) // over the lip of a ledge: they climb it, they don't pop up
     if (quiet) continue
     const caught = S.p.findIndex((_, i) => PX.hangs(cur.G, S, i) && !before[i] && calmFor > 20); calmFor = S.tight ? 0 : calmFor + 1
@@ -28,6 +30,7 @@ function climb(quiet) {
       if (p.died) { if (!calm) slow = .16; punch = 1; flash = 0; kick.vy += 190; m.v -= 5; shine(p.x, p.y - 16, 14, ['#ffd870', '#fff6dc', '#ff8aa8']); puff(p.x, p.y, 14, 120); souls.push({ x: p.x, y: p.y - 26, t: 0 }); sfx('ko'); buzz([45, 40, 90]) }
       if (p.dead && p.on && Math.abs(p.vx) > 24 && tk % 9 === 0) { puff(p.x, p.y, 1, 26); if (tk % 27 === 0) sfx('drag') }
       if (p.land > 60) { const hard = clamp(p.land / 640, .2, 1); m.v -= 3.2 + hard * 4.6; m.down = 0; puff(p.x, p.y, 4 + hard * 9 | 0); kick.vy += 24 + hard * 96; sfx('land', hard); buzz(6 + hard * 12 | 0); nudge(p.x, p.y, 34, p.vx * .5, true) }
+      if (p.cart && !o.cart && cur.carts) { const c = cur.carts[p.cart - 1]; if (c) c.dv += 26 + clamp(p.land / 640, 0, 1) * 70; if (p.land < 60) sfx('thud') } // the deck gives a little
       if (o.on && !p.on && p.vy < -200) { m.v += 5; puff(p.x, o.y, 4, 40); sfx('hop') }
       if (o.hold > 1 && !p.hold && p.vy < -100) { m.v += 6; if (!i || S.p[0].hold) sfx('whoosh') }
       if (p.hold > 1 && p.hold !== o.hold) {

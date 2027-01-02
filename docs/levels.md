@@ -201,3 +201,22 @@ A level is done when:
 - it still works with one of you on mobile data
 
 Then play it again a day later before starting the next one.
+
+---
+
+## The Wreck: Cargo Hold
+
+**You learn:** to get two people on and off something that won't wait. **Needs:** no new art. Trolleys and kelp are drawn in code. **Map:** [`levels/cargo-hold`](../levels/cargo-hold)
+
+It belongs to the second world, but it's ready to play now. The start is deep inside the ship, and the end is out on deck in the morning light. 25 moves: 14 jumps, 6 trolley rides, a wall, a ring and a launch. The test pair climbs it in about 62 seconds. Letting go in mid-air never killed anyone when we tried it all along their way, and each climber can also finish alone with the body.
+
+| Part | What you do together |
+|---|---|
+| All aboard | Walk onto the first trolley from solid ground. Below it is a floor and a step back up. Kelp on the far side, where sliding costs nothing |
+| Up we go | A trolley that goes up. Campfire at the top |
+| Change here | Two trolleys meet in the middle and part again. Step across while they stand side by side. A bottle on the floor below. Campfire |
+| The slippery corner | Kelp on the first step: the one on top has to hold, or you both slide off. Then a wall you climb together. Campfire |
+| The long haul | The longest ride. The one who hangs below can pick up the bottle |
+| Fresh air | Up once more, and out. A bottle to the side, a campfire, a ring from a slippery edge, and a launch to the last campfire |
+
+![Cargo Hold. The dots are where the test pair really went](cargo-hold.png)

@@ -32,7 +32,7 @@ A two-player browser game. Two climbers share one rope and climb a sea stack, a 
 | [`docs/levels.md`](docs/levels.md) | World 1: seven levels, screen by screen, with two of them drawn |
 | [`docs/more-worlds.md`](docs/more-worlds.md) | How the game grows: worlds made from a word, level shapes, a box of parts, and three more lands |
 | [`docs/premium.md`](docs/premium.md) | What makes it feel premium, and the check every level has to pass |
-| [`game.html`](game.html) | The game: practice screen, Tide Line, The Arch, and a world from any word. One file, made by `preview/seed/build.py`. Don't edit it by hand |
+| [`game.html`](game.html) | The game: practice screen, Tide Line, The Arch, Cargo Hold, and a world from any word. One file, made by `preview/seed/build.py`. Don't edit it by hand |
 | [`preview/seed`](preview/seed) | The drawing, sound and life of the world, shared by the game and the seed page. `game.js` is the game itself |
 | [`online`](online) | The online room: the shared rules, the referee, the phone's side of the connection, and the part that runs on Cloudflare. `wrangler.jsonc` tells Cloudflare how to run it |
 | [`index.html`](index.html) and [`play`](play) | The tuning page: two plain boxes and one rope on one screen, with touch buttons, keys for two, controllers, and a slider for every number in `FEEL` |

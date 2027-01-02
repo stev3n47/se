@@ -32,6 +32,8 @@ Hold still does what standing can't: it never slips, it lets you pull, and it st
 
 **On wet kelp you slide.** You start running slowly, and glide on for about 1.7 tiles when you let go. Standing still doesn't hold a partner there: they pull you off within a second. Hold works as always. Kelp is the letter `S` in a map, and grows on one to four ledges of every random wreck level.
 
+**A trolley carries you.** It runs along its rail and back, slows down at both ends and waits there for a bit less than a second. It takes whoever stands on it along, and whoever hangs from them. You jump up through it from below and land on it from above. Jump off while it moves, and its speed comes along. If your partner holds on to the rock while it leaves, the rope holds you back and it rolls out from under you. Where it is depends only on how many steps the climb has run since the last campfire, so both phones always agree, and after a fall it starts from the same place again. In a map, `H` is the trolley and `=` its rail.
+
 **Once you're up, the rope runs free again.** After a pull the rope stays short, so your partner can rest. As soon as you stand on your own feet and jump or walk off, it's full length, even if they still press Hold. Only pressing Pull keeps you in.
 
 **Nobody gets stuck under a ledge.** Whoever is pulled up into the underside of one climbs out around its nearest edge and up onto it. Pushing left or right picks the side. If the rope is too short to get around, the one who pulls shuffles toward the edge first. It works when you walk backward to haul them up, and for a body too.
@@ -109,6 +111,7 @@ All of them are in `FEEL` at the top of the file, in pixels and seconds. A tile 
 | `duck` | 20 | How far your head can be under the end of a ledge and still slip out around it when you jump and steer outward |
 | `reach`, `ringReach` | 18, 25 | How close a hand must be to a swing rope, and to a ring |
 | `skate`, `glide` | .4, .12 | On wet kelp: how much of your start and of your stop is left |
+| `cart`, `dock` | 60, 50 | A trolley: its usual speed in pixels a second, and how many 1/60 seconds it waits at each end |
 | `rope` | 96 | Rope length: 4 tiles. Longer is easier, and needs less teamwork |
 | `pump` | 260 | How strongly you can push a swing |
 | `whirl` | 850 | The fastest a swing can get. This sets the speed of full circles |
@@ -190,7 +193,8 @@ With a body instead of a partner, the timing is tighter. For a level launch you 
   - **Ledges overhead.** At the third jump of Tide Line you could only take off from a strip 4 pixels wide: a ledge hung over the rest, and a bumped head stopped the jump. Now your head slips out around the end of a ledge, and that ground has one more tile under open sky. The narrowest strip in the level is now 17 pixels, and most are 20 to 50. Among 1,060 jumps in seeded levels, 90 have a strip under 20 pixels. It was 245.
   - Jumping at a ring worked 75% of the time with a slightly wrong aim. With the longer reach it's 95%. Walls, swing ropes and nets were already near 100%.
   - After all of these, the pair still finished all 1,500 seeded levels, and a lone survivor finished all 60 tried and both hand-made levels. Two phones in the online room agreed on every step.
-- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 16 kills if nobody reacts, and in the seeded levels about 1 in 40. With `deadly` at 9 tiles it would be about 1 in 6 and 1 in 22, and the test pair would still be safe. In The Arch none do, because the sea is below.
+- **Trolleys** have tests of their own: they carry two to the pixel, nobody ends up inside rock after 600,000 steps of random buttons, and the two phones in the room agreed on every step of Cargo Hold. People who see everything 0.2 seconds late, and who jump up to a second after each other, have between 1.1 and 5 seconds of each round trip to get on or off.
+- Tide Line takes the pair about 85 seconds, The Arch about 42 and Cargo Hold about 62. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 16 kills if nobody reacts, and in the seeded levels about 1 in 40. With `deadly` at 9 tiles it would be about 1 in 6 and 1 in 22, and the test pair would still be safe. In The Arch none do, because the sea is below.
 - The same buttons gave the same result, to the last bit, in two different JavaScript engines (V8 and QuickJS), including four runs with a death and a body. It uses only add, subtract, multiply, divide and square root, because browsers can disagree on sine and cosine.
 
 **Not checked:** a real iPhone or Android, the online room, or how it feels in your hands. Good numbers can still feel wrong. Trust your thumbs over this page.

@@ -15,6 +15,7 @@ const SFX = {
   step: () => GROUND[cur.land](), hop: () => hiss(900, .09, .05, { to: 1700 }),
   land: p => { tone(130, .16, .20 + p * .24, { type: 'deep', to: 46, wet: .15 }); tone(390, .06, .07 + p * .13, { type: 'triangle', to: 170 }); GROUND[cur.land](); GROUND[cur.land]() },
   ko: () => { tone(210, .22, .48, { type: 'deep', to: 52, wet: .3 }); hiss(300, .16, .2, { q: .7 }); tone(980, .62, .06, { type: 'triangle', to: 190, when: .12, wet: .5 }); for (const [i, k] of [7, 3, 0].entries()) pluck(k, .5 + i * .16, .10) },
+  rail: () => { tone(rnd(300, 340), .05, .05, { type: 'triangle', to: 210 }); hiss(2400, .025, .04, { q: 4 }) },
   drag: () => hiss(rnd(500, 800), .14, .05, { q: 1.2, hit: .04 }),
   whoosh: () => hiss(420, .55, .16, { q: 1.4, to: 1500, hit: .22, wet: .35 }),
   rope: () => { tone(92, .22, .20, { type: 'sawtooth', to: 70, wet: .2 }); tone(276, .12, .17, { type: 'triangle', to: 205 }); tone(552, .05, .06, { type: 'triangle', to: 400 }); hiss(1300, .06, .10, { q: 8, to: 800 }) },

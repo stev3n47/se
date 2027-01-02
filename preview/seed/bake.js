@@ -30,7 +30,7 @@ function bake(lv) {
   for (const [x, y] of find('M')) { const o = thing('props/bottle_spin', x * T + 12, Y(y) - 3, x); o.size = 1; b.bottles.push(o); b.things.push(o); b.lights.push([x * T + 12, Y(y) - 14, 40, COOL, .5, o]) }
   b.pools = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === '~' && at(x, y + 1) !== '~' && at(x - 1, y) !== '~') { let e = x; while (at(e + 1, y) === '~') e++; let lo = y; while (at(x, lo - 1) === '~') lo--; b.pools.push([x, e, y, lo]) }
   // ---- planting: small growth on top, trailing growth underneath, and lines strung between
-  const busy = new Set([...set.props, ...(set.hang ?? [])].map(([, x, h]) => x + ',' + h)); for (const [x, y] of find('ABCFMNO12IZ+')) for (const q of [-1, 0, 1]) busy.add(x + q + ',' + y)
+  const busy = new Set([...set.props, ...(set.hang ?? [])].map(([, x, h]) => x + ',' + h)); for (const [x, y] of find('ABCFMNO12IZ+H=')) for (const q of [-1, 0, 1]) busy.add(x + q + ',' + y)
   const EXTRA = { sea: [['props/grass_a', .16], ['props/grass_b', .30], ['props/sea_pinks', .36]], wreck: [['lands/wreck/coral', .05]], town: [['lands/town/flower_pot', .07]], glass: [['lands/glass/fern', .08], ['lands/glass/tall_flower', .15], ['lands/glass/mushroom', .19]] }[set.land], under = []
   for (let h = 1; h < H; h++) for (let x = 0; x < W; x++) {
     if (rock(x, h - 1) && at(x, h) === '.' && !busy.has(x + ',' + h)) { const q = spot(x, h, 3), e = EXTRA.find(([, p]) => q < p); if (e && at(x, h + 1) !== '#') b.things.push(thing(e[0], x * T + 12 + spot(x, h, 5) * 8 - 4, Y(h), spot(x, h, 4) * 24 | 0)); else if (set.land === 'town' && q > .955) b.birds.push({ kind: 'sparrow', x: x * T + 12, y: Y(h) + 1, d: q > .97 ? 'L' : 'R', f: x }); else if (set.land === 'wreck' && q > .965) b.birds.push({ kind: 'crab', x: x * T + 12, y: Y(h) + 1, d: 'R', f: x, home: x * T + 12 }) }
@@ -38,11 +38,12 @@ function bake(lv) {
   }
   const strung = []; for (const [x, h] of under) for (const [p, q] of under) { // garlands, bunting and light strings
     const dx = p - x; if (dx < 4 || dx > 9 || Math.abs(q - h) > 2 || spot(x + p, h + q, 11) > .30 || strung.some(([a, c]) => Math.abs(a - (x + p) / 2) < 7 && Math.abs(c - h) < 7)) continue
-    let ok = true; for (let i = x + 1; i < p && ok; i++) for (let k = Math.min(h, q) - 3; k < Math.max(h, q) && ok; k++) if (rock(i, k)) ok = false; if (!ok) continue
+    let ok = true; for (let i = x + 1; i < p && ok; i++) for (let k = Math.min(h, q) - 3; k < Math.max(h, q) && ok; k++) if (rock(i, k) || 'H='.includes(at(i, k)) || 'H='.includes(at(i, k - 2))) ok = false; if (!ok) continue
     strung.push([(x + p) / 2, h]); b.lines.push({ x0: x * T + 12, y0: Y(h) + 2, x1: p * T + 12, y1: Y(q) + 2, sag: 12 + dx * 2.4, a: 0, v: 0, k: strung.length })
     if (set.land === 'town') b.lights.push([(x + p + 1) / 2 * T, Y((h + q) / 2) + 24, 70, GOLD, .8])
   }
   if (set.land === 'glass') for (let i = 0; i < 7; i++) b.birds.push({ kind: 'butterfly', x: (spot(i, 1, 20) * W) * T, y: spot(i, 2, 20) * H * T, d: 'R', f: i, c: i % 5 })
+  b.carts = LIB.physics.rails(rows).map(q => trolley(b, x2, q)); b.things.push(...b.carts)
   b.shadow = shade(c)
   b.sea = lv.shape === 'crossing'; b.cave = lv.shape === 'dive' || lv.shape === 'switchback'
   if (b.cave) { const w = mk(96, 96), q = w.getContext('2d'); for (let h = 0; h < 5; h++) for (let x = 0; x < 4; x++) q.drawImage(inside, (x + h % 4 * 4) * T, 0, T, 42, x * T, 96 - (h + 1) * T - 12, T, 42); q.fillStyle = hex(look.deep, set.land === 'glass' ? .70 : .56); q.fillRect(0, 0, 96, 96); b.wall = w }
@@ -61,4 +62,20 @@ function wetKelp(c, x, top, l, r, b) {
   for (const [on, s] of [[l, -1], [r, 1]]) if (on) for (let i = 0; i < 3; i++) { const px = s < 0 ? X - 2 + i * 2 : X + T - 1 - i * 2, n = 14 + spot(x, top, 50 + i) * 12 | 0; box(0, px - 1, top - 1, 4, n + 1); box(1 + i % 2, px, top - 2, 2, n); box(4, px, top - 2, 1, 3) } // and the long ones at an open end
   for (let i = 0; i < 2; i++) box(5, X + 3 + spot(x, top, 60 + i) * 16 | 0, top - 3, 3, 1); b.wet.push([X, top])
 }
-const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === 'S' ? '#3aa878' : k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12I'.includes(k) ? '#e8f4ff' : k === '+' ? '#fff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }
+/** a trolley: its rail goes into the picture, and the trolley itself is a thing that paints where the physics says it is */
+function trolley(b, x2, q) {
+  const flat = q.y0 === q.y1, l = Math.min(q.x0, q.x1), r = Math.max(q.x0, q.x1) + q.w, t = Math.min(q.y0, q.y1), e = Math.max(q.y0, q.y1), mid = q.x0 + q.w / 2, box = (c, k, ...v) => { c.fillStyle = k; c.fillRect(...v) }
+  const line = (x, y) => { let u = b.H - 1 - Math.floor(y / T); const c = Math.floor(x / T); while (u < b.H && !b.rock(c, u)) u++; const sky = u >= b.H, from = sky ? 0 : b.Y(u) - 6; if (from > y) return; if (sky) return box(x2, 'rgba(255,255,255,.42)', x, 0, 1, y); box(x2, '#1a1424', x, from, 3, y - from); box(x2, '#a88458', x + 1, from, 1, y - from) } // it hangs from whatever is above
+  if (flat) { const y = t + 19; line(l + 4, y); line(r - 7, y); box(x2, '#1a1424', l - 3, y - 1, r - l + 6, 7); box(x2, '#8a6a3c', l - 2, y, r - l + 4, 5); box(x2, '#d8a850', l - 2, y, r - l + 4, 2); box(x2, '#ffe2a0', l - 2, y, r - l + 4, 1)
+    for (let x = l + 8; x < r - 4; x += 16) box(x2, '#5a4028', x, y + 3, 2, 2); for (const [x, s] of [[l - 5, 1], [r + 1, -1]]) { box(x2, '#1a1424', x - 1, y - 11, 6, 17); box(x2, '#b8483c', x, y - 10, 4, 15); box(x2, '#f08a6a', x + (s > 0 ? 0 : 3), y - 10, 1, 9) } } // a brass rail with a red stop at each end
+  else { const a = t - 16, z = e + 26; line(mid - 1, a - 8); for (const x of [mid - 9, mid + 6]) { box(x2, '#1a1424', x - 1, a, 5, z - a); box(x2, '#8a6a3c', x, a, 3, z - a); box(x2, '#ffe2a0', x, a, 1, z - a) } for (let y = a + 5; y < z - 3; y += 10) { box(x2, '#1a1424', mid - 6, y - 1, 12, 4); box(x2, '#d8a850', mid - 6, y, 12, 2) }
+    for (const y of [a - 4, z]) { box(x2, '#1a1424', mid - 13, y - 1, 26, 6); box(x2, '#b8483c', mid - 12, y, 24, 4); box(x2, '#f08a6a', mid - 12, y, 24, 1) } } // a ladder rail, straight up
+  const o = { n: 'trolley', x: mid, y: q.y0, f: 0, a: 0, v: 0, bend: 0, soft: 0, hop: 0, hv: 0, dip: 0, dv: 0, q }
+  o.paint = () => { const [x, y] = PX.cartAt(q, beat()); o.x = x + q.w / 2; o.y = y; if (!vis(x - 10, y - 20, q.w + 20, 60)) return
+    const X = Math.round(x - cam.x), Y = Math.round(y + o.dip - cam.y), w = q.w, far = (x + y) / 4.5; g.globalAlpha = .22; box(g, '#0c0a22', X + 8, Y + 12, w, 14); g.globalAlpha = 1
+    if (flat) for (const k of [11, w - 12]) { const cx = X + k, cy = Y + 13; box(g, '#1a1424', cx - 4, cy - 6, 9, 13); box(g, '#1a1424', cx - 6, cy - 4, 13, 9); box(g, '#c8923c', cx - 3, cy - 5, 7, 11); box(g, '#c8923c', cx - 5, cy - 3, 11, 7); box(g, '#6a4a24', cx - 2, cy - 2, 5, 5); for (const a of [0, 2.09, 4.19]) box(g, '#ffe9b0', Math.round(cx + Math.cos(far + a) * 3.6), Math.round(cy + Math.sin(far + a) * 3.6), 2, 2) }
+    else { box(g, '#1a1424', X + w / 2 - 15, Y + 8, 30, 13); box(g, '#c8923c', X + w / 2 - 14, Y + 9, 28, 11); box(g, '#ffe2a0', X + w / 2 - 14, Y + 9, 28, 2); for (const k of [-10, 7]) box(g, '#6a4a24', X + w / 2 + k, Y + 13, 4, 4) } // wheels that turn, or a bracket round the ladder
+    box(g, '#1a1424', X - 1, Y - 2, w + 2, 12); box(g, '#8a5a3c', X, Y - 1, w, 10); box(g, '#b8845a', X, Y - 1, w, 5); box(g, '#e0b080', X, Y - 1, w, 1); for (let k = 12; k < w - 4; k += 12) box(g, '#6a4230', X + k, Y, 1, 8); for (const k of [0, w - 5]) { box(g, '#c8923c', X + k, Y - 2, 5, 12); box(g, '#ffe2a0', X + k, Y - 2, 5, 2); box(g, '#6a4a24', X + k + 1, Y + 4, 2, 2) } } // the deck, with brass ends
+  return o
+}
+const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === 'S' ? '#3aa878' : k === 'H' ? '#ffe2a0' : k === '=' ? '#8a6a3c' : k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12I'.includes(k) ? '#e8f4ff' : k === '+' ? '#fff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }

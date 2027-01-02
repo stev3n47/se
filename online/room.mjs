@@ -25,7 +25,7 @@ export function goodLevel(l) {
   const w = l.rows[0]?.length ?? 0, all = l.rows.join(''), { land, look, props, hang, hung } = l.set
   if (land !== undefined && !LANDS.includes(land) || look !== undefined && !LOOKS.includes(look) || [props, hang, hung].some(q => q !== undefined && !(Array.isArray(q) && q.length < 2000 && q.every(Array.isArray)))) return false // the other phone has to be able to draw it, too
   return l.rows.length > 7 && l.rows.length <= 400 && w > 7 && w <= 400 && l.rows.every(r => typeof r === 'string' && r.length === w)
-    && /^[.#PSN~O12IZCFABM+]+$/.test(all) && all.split('A').length === 2 && all.split('B').length === 2
+    && /^[.#PSN~O12IZCFABM+H=]+$/.test(all) && all.split('A').length === 2 && all.split('B').length === 2
 }
 
 export class Room {

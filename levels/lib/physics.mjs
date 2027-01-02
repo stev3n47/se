@@ -12,6 +12,7 @@
 //   Stand still and no swing can move you. A real drop, when the rope snaps tight, makes you slide for a while, slowly enough to press Hold.
 //   Walk toward your partner and you go along with them. Walk away from the edge to haul them up. Once you are pulled up and on your feet, the rope runs free again.
 //   On wet kelp you slide. Standing still doesn't hold a partner there, only Hold does.
+//   A trolley runs along its rail and never stops for long. It carries whoever stands on it, and whoever hangs from them. You can jump up through it, and when you jump off, its speed comes along.
 //   Swinging forgives late hands. Push away from rock you hang against, and you kick off it.
 //   Nobody gets stuck under a ledge: whoever is being pulled up climbs out around its lip.
 export const T = 24
@@ -27,13 +28,14 @@ export const FEEL = {
   bend: 0,                                               // 1: the rope bends around rock. 0: it passes behind, which keeps every swing the same
   duck: 20, reach: 18, ringReach: 25, grip: 2.4, mantle: 11, mantleRope: 34,      // how far your head can be under a ledge and still slip out around its edge on the way up, how close a hand must be to a rope, and to a ring, seconds on a net, how low your feet can be and still climb onto a ledge, by yourself and on a tight rope or after a launch
   wall: 7, strain: 3.8, slip: 1.2, wallJump: 2.6, wallLeap: .85, rest: .8, // seconds you can cling to rock, how much is left when it starts to hurt and when you start to slip, what a jump from it costs, how strong that jump is, and how fast hanging from a partner rests you
+  cart: 60, dock: 50,                                     // a trolley: its usual speed, and how many 1/60 seconds it waits at each end of its rail
   hand: 44, waist: 20, half: 8, tall: 40, leap: .94      // body
 }
 const STEPS = 4, H = 1 / 60 / STEPS, abs = Math.abs, min = Math.min, max = Math.max, len = (x, y) => Math.sqrt(x * x + y * y), clamp = (v, a, b) => v < a ? a : v > b ? b : v
 
 /** What the physics needs to know about a map. Rows: top line first. */
 export function world(rows) {
-  const h = rows.length, w = rows[0].length, PH = h * T, solid = new Uint8Array(w * h), wet = new Uint8Array(w * h), net = new Uint8Array(w * h), water = new Uint8Array(w * h), rings = [], knots = [], fires = []; let A, B, F
+  const h = rows.length, w = rows[0].length, PH = h * T, solid = new Uint8Array(w * h), wet = new Uint8Array(w * h), net = new Uint8Array(w * h), water = new Uint8Array(w * h), rings = [], knots = [], fires = [], carts = rails(rows); let A, B, F
   for (let r = 0; r < h; r++) for (let x = 0; x < w; x++) { const c = rows[r][x], i = r * w + x, X = (x + .5) * T, Y = (r + 1) * T
     if (c === '#' || c === 'P') solid[i] = 1; else if (c === 'S') solid[i] = wet[i] = 1; else if (c === 'N') net[i] = 1; else if (c === '~') water[i] = 1
     else if (c === 'O' || c === '1' || c === '2') rings.push({ x: X, y: Y - 12, who: c === 'O' ? -1 : c === '1' ? 0 : 1 })
@@ -41,9 +43,21 @@ export function world(rows) {
     else if (c === 'A') A = [X, Y]; else if (c === 'B') B = [X, Y]; else if (c === 'C' || c === 'F') { fires.push([X, Y]); if (c === 'F') F = [X, Y] } }
   const at = (x, y) => { const c = Math.floor(x / T), r = Math.floor(y / T); return c < 0 || c >= w ? 1 : r < 0 ? 0 : r >= h ? 1 : solid[r * w + c] }
   const is = (map, x, y) => { const c = Math.floor(x / T), r = Math.floor(y / T); return c < 0 || c >= w || r < 0 || r >= h ? 0 : map[r * w + c] }
-  return { rows, w, h, PW: w * T, PH, at, rock: (x, y) => is(solid, x, y), slick: (x, y) => is(wet, x, y), net: (x, y) => is(net, x, y), water: (x, y) => is(water, x, y), rings, knots, fires, A, B, F }
+  return { rows, w, h, PW: w * T, PH, at, rock: (x, y) => is(solid, x, y), slick: (x, y) => is(wet, x, y), net: (x, y) => is(net, x, y), water: (x, y) => is(water, x, y), rings, knots, fires, carts, A, B, F }
 }
-const person = ([x, y], face = 1) => ({ x, y, vx: 0, vy: 0, on: 1, face, hold: 0, ref: -1, hx: 0, hy: 0, slot: 0, coyote: 0, want: 0, was: 0, let: 0, letRef: 0, grip: 0, arm: FEEL.wall, side: 0, pulled: 0, dug: 0, way: 0, out: 0, give: 0, spin: 0, turn: 0, slip: 0, loose: 0, idle: 1, wind: 0, step: 0, flown: 0, hop: 0, ice: 0, dead: 0, top: y, died: 0, cutting: 0, land: 0 })
+/** The trolleys of a map. H is the trolley, as wide as you like, standing at one end of its rail, and = is the rest of the rail: beside it, or above or below its middle. Works for the level checker too */
+export function rails(rows) {
+  const at = (x, r) => rows[r]?.[x] ?? '', out = []
+  rows.forEach((row, r) => { for (let x = 0; x < row.length; x++) { if (row[x] !== 'H' || at(x - 1, r) === 'H') continue; let w = 1; while (at(x + w, r) === 'H') w++
+    const m = x + (w >> 1), run = (dx, dr, q, k) => { let n = 0; while (at(q + dx * (n + 1), k + dr * (n + 1)) === '=') n++; return n }, ways = [[1, 0, run(1, 0, x + w - 1, r)], [-1, 0, run(-1, 0, x, r)], [0, -1, run(0, -1, m, r)], [0, 1, run(0, 1, m, r)]].filter(q => q[2]), [dx, dr, n] = ways[0] ?? [0, 0, 0]
+    out.push({ x0: x * T, y0: r * T, x1: (x + dx * n) * T, y1: (r + dr * n) * T, w: w * T, go: n * T / FEEL.cart * 60 || 1, ways: ways.length, x: x * T, y: r * T, dx: 0, dy: 0 }) } })
+  return out
+}
+/** where trolley c is at step t. It starts slowly and slows down again, and waits a moment at each end */
+export function cartAt(c, t) { const leg = c.go + FEEL.dock, k = t - Math.floor(t / (2 * leg)) * 2 * leg, q = k < leg ? k : k - leg, f = q < FEEL.dock ? 0 : (q - FEEL.dock) / c.go, e = f * f * (3 - 2 * f), u = k < leg ? e : 1 - e; return [c.x0 + (c.x1 - c.x0) * u, c.y0 + (c.y1 - c.y0) * u] }
+/** put every trolley where it is at step t. That is not part of S: it is worked out again at every step, from S.t alone */
+export const roll = (W, t) => { for (const c of W.carts) [c.x, c.y] = cartAt(c, t) }
+const person = ([x, y], face = 1) => ({ x, y, vx: 0, vy: 0, on: 1, face, hold: 0, ref: -1, hx: 0, hy: 0, slot: 0, coyote: 0, want: 0, was: 0, let: 0, letRef: 0, grip: 0, arm: FEEL.wall, side: 0, pulled: 0, dug: 0, way: 0, out: 0, give: 0, spin: 0, turn: 0, slip: 0, loose: 0, idle: 1, wind: 0, step: 0, flown: 0, hop: 0, ice: 0, cart: 0, dead: 0, top: y, died: 0, cutting: 0, land: 0 })
 export const begin = W => ({ t: 0, p: [person(W.A), person(W.B)], lock: 0, over: 0, hit: -999, wrap: [], knots: W.knots.map(k => ({ x: k.x, y: k.y + k.r, vx: 0, vy: 0 })), wet: 0, tight: 0, own: 0 })
 export const copy = S => ({ t: S.t, p: [{ ...S.p[0] }, { ...S.p[1] }], lock: S.lock, over: S.over, hit: S.hit, wrap: S.wrap.slice(), knots: S.knots.map(k => ({ ...k })), wet: S.wet, tight: S.tight, own: S.own })
 export const HELD = { ground: 1, ring: 2, net: 3, knot: 4, wall: 5 }
@@ -112,7 +126,7 @@ export function tick(W, S, inp) {
   S.t++; S.tight = 0
   if (S.p[0].dead || S.p[1].dead) inp = inp.map((q, i) => S.p[i].dead ? { x: S.p[1 - i].hold && S.p[1 - i].hold !== 4 ? q0(inp[1 - i].x) : 0, jump: false, hold: false, pull: false } : q) // a body presses nothing, but whoever is holding on can swing it
   for (let i = 0; i < 2; i++) { const p = S.p[i], q = inp[i]; p.land = 0; p.died = 0; if (q.jump && !p.was) p.want = FEEL.buffer; p.was = q.jump ? 1 : 0 }
-  const was = [waist(S.p[0]), waist(S.p[1])]; for (let n = 0; n < STEPS; n++) sub(W, S, inp); if (FEEL.bend) wrap(W, S, was)
+  const was = [waist(S.p[0]), waist(S.p[1])]; for (let n = 0; n < STEPS; n++) { if (W.carts.length) carry(W, S, S.t - 1 + n / STEPS, S.t - 1 + (n + 1) / STEPS); sub(W, S, inp) } if (FEEL.bend) wrap(W, S, was)
   // how far has each one fallen since they last had hold of anything? Too far kills, and each is judged by their own fall, so a big drop takes both. (With cushion above 0, whoever fell furthest dies and the other lands softly)
   const fell = S.p.map(p => p.land && !p.dead && p.y - p.top > FEEL.deadly ? p.y - p.top : 0)
   for (const i of fell[1] > fell[0] ? [1, 0] : [0, 1]) if (fell[i] && !(S.p[1 - i].dead && S.t - S.hit < FEEL.cushion * 60)) { const p = S.p[i]; p.dead = p.died = 1; p.hold = p.pulled = p.dug = 0; S.hit = S.t }
@@ -121,12 +135,34 @@ export function tick(W, S, inp) {
   for (const p of S.p) if (!p.dead && W.water(p.x, p.y - 12) || p.y > W.PH + 60) S.wet = 1 // a body can trail through the water
   return S
 }
+/** the trolleys roll on, and whoever stands on one goes along */
+function carry(W, S, t0, t1) {
+  for (const c of W.carts) { const [x, y] = cartAt(c, t0); [c.x, c.y] = cartAt(c, t1); c.dx = c.x - x; c.dy = c.y - y }
+  for (const p of S.p) { if (!p.cart || !p.on) continue; const c = W.carts[p.cart - 1], X = p.x + c.dx, o = S.p[S.p[0] === p ? 1 : 0]
+    if (p.hold === 1 && o.hold && o.hold !== 4 && o.cart !== p.cart) { const g = len(o.x - X, o.y - mid(o) - c.y + mid(p)); if (g > FEEL.rope + .5 && g > len(o.x - p.x, o.y - mid(o) - p.y + mid(p))) { if (abs(c.y - p.y) > 1.5 || p.x < c.x - 7 || p.x > c.x + c.w + 7) p.hold = p.on = p.cart = 0; continue } } // your partner holds on to something that stays put: the rope holds you back, and your feet slide
+    if (!hits(W, X, c.y, p)) { p.x = X; p.y = c.y } else if (!hits(W, p.x, c.y, p)) p.y = c.y; else { p.cart = p.hold = p.on = 0; continue } // rock in the way holds you back, and the trolley rolls out from under you
+    if (p.hold === 1) { if (p.x < c.x - 7 || p.x > c.x + c.w + 7) p.hold = p.on = p.cart = 0; else { p.hx += c.dx; p.hy = p.y } } }
+}
+/** what a trolley adds to the speed of whoever stands on it */
+const along = (W, p) => p.cart && p.on ? [W.carts[p.cart - 1].dx / H, W.carts[p.cart - 1].dy / H] : [0, 0]
+/** who stands on which trolley? You land on it from above, and feet that are a little low still find it. From below you pass through, and a partner who is pulled up climbs onto it */
+function aboard(W, S, i, taut, L) {
+  const p = S.p[i], o = S.p[1 - i]; if (p.hold > 1 || p.way) { p.cart = 0; return } if (p.hold) return
+  const rock = p.on && hits(W, p.x, p.y + 1.5, p), was = p.cart, lifted = taut && !p.on && (o.hold === 1 && o.pulled > 0 || o.dug); let now = 0
+  for (let k = 0; k < W.carts.length && !now; k++) { const c = W.carts[k], low = p.y - c.y; if (p.x < c.x - 7 || p.x > c.x + c.w + 7 || low < -1.5) continue
+    const over = p.x > c.x && p.x < c.x + c.w
+    if (rock ? over && low < 1.5 && low > -1.5 : was === k + 1 ? p.vy >= 0 && low < 6 : p.vy >= 0 && low >= 0 && low <= (p.dead ? 4 : p.flown ? FEEL.mantleRope : FEEL.mantle) || lifted && low >= 0 && low <= FEEL.mantleRope + 2) if (!hits(W, p.x, c.y, p) && (low < 4 || allowed(S, p, p.x, c.y, L))) now = k + 1 }
+  if (now) { const c = W.carts[now - 1]; if (was !== now) { if (!p.on) p.land = max(0, p.vy); p.vx -= c.dx / H } p.y = c.y; p.on = 1; p.cart = now; p.vy = 0; return }
+  p.cart = 0; if (p.on && !rock) p.on = 0
+  if (was && !p.on) { const c = W.carts[was - 1]; p.vx += c.dx / H; p.vy += min(0, c.dy / H) } // off you go, and its speed comes along
+}
 const rocky = (W, p, s) => W.rock(p.x + s * 13, p.y - 34) && W.rock(p.x + s * 13, p.y - 26) // enough rock beside your hands and chest
 const beside = (p, s) => s > 0 ? Math.floor((p.x + 13) / T) * T - 8.05 : (Math.floor((p.x - 13) / T) + 1) * T + 8.05
 function grab(W, S, i) {
   const p = S.p[i], hx = p.x, hy = p.y - FEEL.hand, R = FEEL.reach
   if (!p.on) {
-    if (p.step > 0) for (let d = 4; d < 34; d += 2) for (const s of [-p.face, p.face]) { const x = p.x + s * d, y = Math.floor(p.y / T) * T; if (p.y - y < 20 && W.at(x + s * 2, y + 2) && !W.at(x + s * 2, y - 2) && !hits(W, x, y, p) && allowed(S, p, x, y, FEEL.rope)) { p.x = x; p.y = y; p.vx = p.vy = p.step = 0; p.on = p.hold = 1; p.hx = x; p.hy = y; return 1 } } // you just stepped off an edge and press Hold a moment too late: you catch it
+    if (p.step > 0) for (let d = 4; d < 34; d += 2) for (const s of [-p.face, p.face]) { const x = p.x + s * d, y = Math.floor(p.y / T) * T; if (p.y - y < 20 && W.at(x + s * 2, y + 2) && !W.at(x + s * 2, y - 2) && !hits(W, x, y, p) && allowed(S, p, x, y, FEEL.rope)) { p.x = x; p.y = y; p.vx = p.vy = p.step = 0; p.on = p.hold = 1; p.cart = 0; p.hx = x; p.hy = y; return 1 } } // you just stepped off an edge and press Hold a moment too late: you catch it
+    if (p.step > 0) for (let k = 0; k < W.carts.length; k++) { const c = W.carts[k], x = clamp(p.x, c.x + 2, c.x + c.w - 2); if (p.y >= c.y && p.y - c.y < 20 && abs(x - p.x) < 34 && !hits(W, x, c.y, p) && allowed(S, p, x, c.y, FEEL.rope)) { p.x = p.hx = x; p.y = p.hy = c.y; p.vx = p.vy = p.step = 0; p.on = p.hold = 1; p.cart = k + 1; return 1 } } // the same for the edge of a trolley
     for (let k = 0; k < W.rings.length; k++) { const r = W.rings[k]; if (r.who >= 0 && r.who !== i && !S.p[1 - i].dead) continue; /* alone, you may use your partner's rings */ if (p.let > 0 && p.letRef === 100 + k) continue; if (len(r.x - hx, r.y - hy) < FEEL.ringReach) { p.hold = 2; p.ref = k; p.hx = r.x; p.hy = r.y + FEEL.hand; return 1 } }
     for (let k = 0; k < S.knots.length; k++) { const q = S.knots[k], o = W.knots[k]; if (p.let > 0 && p.letRef === 200 + k) continue; const taken = S.p[1 - i].hold === 4 && S.p[1 - i].ref === k ? S.p[1 - i].slot : -1, d = 1 / len(q.x - o.x, q.y - o.y)
       for (const slot of [1, 0]) { if (slot === taken) continue; const u = o.r - slot * 30, gx = o.x + (q.x - o.x) * d * u, gy = o.y + (q.y - o.y) * d * u; if (len(gx - hx, gy - hy) < R + 4) { const m = taken >= 0 ? .5 : 1, ux = (q.x - o.x) * d, uy = (q.y - o.y) * d, v = p.vx * uy - p.vy * ux; q.vx = q.vx * (1 - m) + v * uy * m; q.vy = q.vy * (1 - m) - v * ux * m; p.hold = 4; p.ref = k; p.slot = slot; return 1 } } }
@@ -204,10 +240,11 @@ function sub(W, S, inp) {
   for (let i = 0; i < 2; i++) { const p = P[i], o = P[1 - i]; if (!taut || !p.on || p.hold || p.dead || o.on) continue // on your feet, your grip on the ground works against the rope
     const s = o.x > p.x ? 1 : -1, v = p.vx * s; const g = p.ice ? F.drag * F.glide : F.drag; if (!inp[i].x) p.vx -= clamp(p.vx, -g * H, g * H); if (v > F.slide && inp[i].x * s <= 0) p.vx = s * F.slide }
   if (taut) for (let i = 0; i < 2; i++) if (one ? i !== k : planted(P[1 - i], P[i])) stiff(W, S, i, inp[i].x, L)
-  for (let i = 0; i < 2; i++) { const p = P[i]; if (p.way || p.hold && p.hold !== 4) continue; if (p.hold === 4) { ride(W, S, p); continue } slide(W, p, p.vx * H, 0, taut && (P[1 - i].hold || p.dead) ? p.dead || !inp[i].x ? F.thud : F.bounce : 0, S, L); const up = p.vy, vx = p.vx; slide(W, p, 0, up * H, 0)
+  for (let i = 0; i < 2; i++) { const p = P[i]; if (p.way || p.hold && p.hold !== 4) continue; if (p.hold === 4) { ride(W, S, p); continue } slide(W, p, p.vx * H, 0, taut && (P[1 - i].hold || p.dead) ? p.dead || !inp[i].x ? F.thud : F.bounce : 0, S, L); if (p.cart && p.on && p.vy >= 0) { p.vy = 0; continue } // a trolley is under your feet
+    const up = p.vy, vx = p.vx; slide(W, p, 0, up * H, 0)
     if (up < -80 && !p.vy && !p.on && taut && (P[1 - i].hold || steady(P[1 - i]))) { const f = p.dead || !inp[i].x ? F.thud : F.bounce; p.vy = -up * f; p.vx = -vx * f } } // swung up against the underside of a ledge: kick off it, back the way you came
   stretch(W, S, L)
-  for (const p of P) if (p.on && !p.hold && !hits(W, p.x, p.y + 1.5, p)) p.on = 0 // the rope can lift you off your feet
+  if (W.carts.length) { aboard(W, S, 0, taut, L); aboard(W, S, 1, taut, L) } else for (const p of P) if (p.on && !p.hold && !hits(W, p.x, p.y + 1.5, p)) p.on = 0 // the rope can lift you off your feet
 }
 const seat = (W, S, p) => { const o = W.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r; return [o.x + (q.x - o.x) * u, o.y + (q.y - o.y) * u + FEEL.hand] } // where the feet of someone on a swing rope are
 function ride(W, S, p) { const o = W.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r, [x, y] = seat(W, S, p), nx = p.x + clamp(x - p.x, -5, 5), ny = p.y + clamp(y - p.y, -5, 5), in_ = hits(W, p.x, p.y, p); if (in_ || !hits(W, nx, p.y, p)) p.x = nx; if (in_ || !hits(W, p.x, ny, p)) p.y = ny; p.vx = q.vx * u; p.vy = q.vy * u; p.on = 0 }
@@ -217,7 +254,7 @@ function pushAlong(W, S, p, nx, ny, v) { if (p.hold === 4) { const o = W.knots[p
 function rope(W, S, L) { // stop them moving apart once the rope is tight. Each one is pulled toward the next point on the rope
   const room = max(0, L - gap(W, S)) / H // the speed that would use up the last of the slack in this step
   const [a, b] = S.p, p = pivot(S, 0), q = pivot(S, 1), ax = p[0] - a.x, ay = p[1] - a.y + mid(a), bx = q[0] - b.x, by = q[1] - b.y + mid(b), da = len(ax, ay) || 1, db = len(bx, by) || 1, nax = ax / da, nay = ay / da, nbx = bx / db, nby = by / db
-  const wa = ease(W, S, a, nax, nay), wb = ease(W, S, b, nbx, nby), out = -(a.vx * nax + a.vy * nay) - (b.vx * nbx + b.vy * nby); if (room < 90) S.tight = 1; if (out <= room || wa + wb === 0) return; S.tight = 1; const j = (out - room) / (wa + wb)
+  const wa = ease(W, S, a, nax, nay), wb = ease(W, S, b, nbx, nby), [acx, acy] = along(W, a), [bcx, bcy] = along(W, b), out = -((a.vx + acx) * nax + (a.vy + acy) * nay) - ((b.vx + bcx) * nbx + (b.vy + bcy) * nby); if (room < 90) S.tight = 1; if (out <= room || wa + wb === 0) return; S.tight = 1; const j = (out - room) / (wa + wb)
   if (wa) pushAlong(W, S, a, nax, nay, a.hold === 4 ? j * .6 : j * wa); if (wb) pushAlong(W, S, b, nbx, nby, b.hold === 4 ? j * .6 : j * wb)
 }
 function stiff(W, S, i, x, L) { // above someone who is holding on, the rope stays straight as long as you keep pushing the way you are going. Stop pushing and you drop

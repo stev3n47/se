@@ -119,7 +119,7 @@ Colours: deep teal, wet wood, brass.
 | Level | Shape | Leans on | The idea |
 |---|---|---|---|
 | Broken Bow | Crossing | Kelp | A tilted deck where only an anchor stops the slide |
-| Cargo Hold | Rooms | Pull cord | One holds the cord so the other can pass |
+| Cargo Hold | Switchback | Trolley | Trolleys that come and go, three decks up and out into the morning. [The map is there](levels.md#the-wreck-cargo-hold) |
 | The Flooded Deck | Open | Water wheel | Raise and lower the water to float things into place |
 | The Engine Room | Loop | Turning wheel | Start the engine, then climb back out while it all moves |
 | The Masts | Climb | Steady wind | Steady wind that makes swings longer one way and shorter the other |

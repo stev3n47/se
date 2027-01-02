@@ -17,7 +17,7 @@
   {"id": "wind", "letter": "U", "name": "Steady wind", "does": "Always blows the same way. Never gusts", "together": "It changes who should swing", "art": "to draw", "code": "to do"},
   {"id": "bounce", "letter": "Y", "name": "Stretched sail", "does": "Throws you higher if you jump as it springs back", "together": "One lands, the other flies", "art": "to draw", "code": "to do"},
   {"id": "line", "letter": "J", "name": "Washing line", "does": "Sags where you stand", "together": "Your weight moves your partner's ground", "art": "to draw", "code": "to do"},
-  {"id": "tram", "letter": "H", "name": "Moving cart", "does": "Follows a track and never stops", "together": "Get the slower one back on board", "art": "to draw", "code": "to do"},
+  {"id": "tram", "letter": "H", "letters": ["H", "="], "name": "Trolley", "does": "Runs along its rail and back, and never waits for long. H is the trolley, 3 wide, at one end. = is the rest of the rail, sideways or up and down", "together": "Hop on together, or hold on and let it carry your partner below you", "art": "drawn in code", "code": "ready in lib/physics.mjs"},
   {"id": "bell", "letter": "D", "name": "Bell", "does": "A heavy swing that keeps going", "together": "Time it together and it reaches the next one", "art": "to draw", "code": "to do"},
   {"id": "pad", "letter": "Q", "name": "Lily pad", "does": "Sinks slowly, faster with two on it", "together": "Don't stand together for long", "art": "to draw", "code": "to do"},
   {"id": "knot", "letter": "E", "name": "Knot post", "does": "Makes the rope shorter or longer until the next post", "together": "Short means close and careful. Long means huge swings", "art": "to draw", "code": "easy: one number"},
