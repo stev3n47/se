@@ -63,6 +63,16 @@ const maps = ['tide-line', 'the-arch', 'rope-toy'].map(id => { const rows = fs.r
   const some = time(3, 12, 260), most = time(3, 12, 340), novice = time(6, 21, 260), S = hang(5); for (let n = 0; n < 30; n++) tick(W, S, [K('h'), K('')]); S.p[1].vx = 400; for (let n = 0; n < 480; n++) tick(W, S, [K('h'), K('')])
   ok(some < 3 && most < 6 && novice < 8 && Math.abs(S.p[1].vx) < 60, `a swing beside a cliff forgives late hands: 50 to 200 ms late it takes ${some.toFixed(1)} s to a 5-tile launch and ${most.toFixed(1)} s to a 6-tile one, 100 to 350 ms late ${novice.toFixed(1)} s. Let go and it settles`)
 }
+{ // a launch: how long is the moment to press Jump, and do a tap and letting go of Hold spoil it? The gap is 5 tiles, the swing a good one
+  const far = (v, len, g = 5) => { const W = world(Array.from({ length: 44 }, (_, y) => Array.from({ length: 60 }, (_, x) => y > 41 || y > 11 && (x > 10 && x < 16 || x >= 16 + g) ? '#' : y === 41 && x > 1 && x < 4 ? 'AB'[x - 2] : '.').join(''))), S = begin(W); put(S, 0, 16 * T - 6, 12 * T); put(S, 1, 16 * T + 9, 12 * T + 94, 0)
+    for (let n = 0; n < 5; n++) tick(W, S, [K('h'), K('')]); S.p[1].vx = v; S.p[1].vy = 0; let ok = 0, first = -1
+    for (let n = 0; n < 50; n++) { const C = copy(S); for (let k = 0; k < 220; k++) tick(W, C, [K(k < len ? 'jr' : 'r'), K('r')]); if (C.p.every(p => p.on && !p.dead && p.x > (16 + g) * T - 9 && p.y < 12 * T + 3)) { ok++; if (first < 0) first = n } tick(W, S, [K('h'), K('r')]) } return [ok / 60, first] }
+  const [hold, from] = far(380, 26), [tap] = far(380, 5); ok(hold > .6 && tap > .6 && from === 0, `a launch over 5 tiles works for ${hold.toFixed(2)} s of the swing, from the very bottom on, and for ${tap.toFixed(2)} s with a quick tap`)
+}
+{ // Hold a moment after you stepped off an edge: you catch it. Much later you don't
+  const W = world(Array.from({ length: 40 }, (_, y) => Array.from({ length: 50 }, (_, x) => y > 37 || y > 11 && x < 20 ? '#' : y === 11 && x > 7 && x < 10 ? 'AB'[x - 8] : '.').join(''))), caught = [0, 4, 7, 9, 30].map(late => { const S = begin(W); put(S, 0, 20 * T - 30, 12 * T); put(S, 1, 20 * T - 60, 12 * T); let off = -1; for (let n = 0; n < 90; n++) { if (off < 0 && !S.p[0].on) off = n; tick(W, S, [K(off >= 0 && n >= off + late ? 'h' : 'r'), K('')]); if (S.p[0].hold === 1) return 1 } return 0 })
+  ok(caught.join('') === '11110', `Hold up to 150 ms after stepping off an edge still catches it, half a second later it doesn't (${caught.join(' ')})`)
+}
 { // stand still, without Hold, on all kinds of ledge while your partner swings as hard as they can. Only a real drop that snaps the rope tight may move you
   let swept = 0, off = 0, tries = 0; const top = 20 * T, edge = 30 * T
   for (const [x0, thick] of [[10, 38], [25, 1], [25, 3], [27, 1], [29, 1]]) { const W = world(Array.from({ length: 60 }, (_, y) => Array.from({ length: 70 }, (_, x) => y > 57 || x >= x0 && x < 30 && y > 19 && y < 20 + thick ? '#' : y === 57 && x > 2 && x < 5 ? 'AB'[x - 3] : '.').join('')))

@@ -287,7 +287,7 @@ let padIs = ''; function ghostPad() { const is = ghosts[input.me] ? 'ghost' : 'b
 const FACE = {}
 
 // ---- wooden signs that teach a move at the moment you first need it, and never again once you've done it
-const LESSON = { hold: ['hold', 'HOLD', 'be the anchor'], pull: ['pull', 'PULL', 'bring them up'], swing: ['left', 'SWING', 'left, then right'], launch: ['jump', 'JUMP', 'let go and fly'], grab: ['hold', 'HOLD', 'grab it in the air'], ghost: ['point', 'POINT', 'tap to show a spot'] }
+const LESSON = { hold: ['hold', 'HOLD', 'be the anchor'], pull: ['pull', 'PULL', 'bring them up'], swing: ['left', 'SWING', 'left, then right'], launch: ['jump', 'JUMP', 'as they swing up'], grab: ['hold', 'HOLD', 'grab it in the air'], ghost: ['point', 'POINT', 'tap to show a spot'] }
 const KEYCAP = { hold: 'S↓', pull: 'E.', left: 'A←', right: 'D→', jump: 'W↑', point: 'E.' }, noPad = matchMedia('(hover:hover) and (pointer:fine)'), knows = (() => { try { return JSON.parse(store('climb-knows')) || {} } catch { return {} } })()
 const sign = { id: '', i: 0, t: 0, out: 0, next: '', nextT: 0, gone: 0, miss: 0, rest: {}, times: {}, pic: null, key: '' }, feel = [0, 1].map(() => ({ hung: 0, reel: 0, peak: 0, lock: 0, held: 0, grip: 0, let: 0 }))
 function learned(id) { if (knows[id]) return; knows[id] = 1; keep('climb-knows', JSON.stringify(knows)); if (sign.id !== id || sign.out) return; sign.out = .001; const y = signY() + 36; shine(VW / 2 + cam.x, y + cam.y, 18, ['#ffd870', '#fff6dc', '#7df0c0']); for (const [n, k] of [12, 16, 19, 24].entries()) pluck(k, n * .07, .12) }

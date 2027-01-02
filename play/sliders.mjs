@@ -58,6 +58,7 @@ const GROUPS = {
     leap: ['Strength of a jump off a ring or net', 0, 1.5, .01],
     rest: ['Grip you get back each second you hang', 0, 5, .1, s],
     grip: ['How long you can hold a net', .2, 10, .1, s],
+    ringReach: ['The same, for a ring', 6, 36, 1, px],
     reach: ['How close a hand must be to grab', 6, 36, 1, px] // farther than this, a hand grabs through rock and pulls you into it
   },
   'Getting onto ledges': {

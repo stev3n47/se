@@ -11,8 +11,8 @@ function rewind() { S = opening(cur); was = mark(); tk = 0; reel = 0; souls.leng
 function climb(quiet) {
   const run = cur.run, want = Math.min(run.n + OUTRO * 60, Math.max(0, Math.floor((clock - WAIT) * 60)))
   while (tk < want) {
-    const old = S.p.map(p => ({ on: p.on, hold: p.hold, vx: p.vx, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); (run.tick ?? PX.tick)(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
-    S.p.forEach((p, i) => { const up = was.p[i][1] - p.y, m = duo[i]; if (up > 11) { m.oy += up; m.ox += was.p[i][0] - p.x; was.p[i] = [p.x, p.y]; m.vault = .2 } else { const dx = p.x - was.p[i][0] - p.vx / 60, dy = p.y - was.p[i][1] - p.vy / 60; if (Math.abs(dx) + Math.abs(dy) > 7 && !p.on) { m.ox -= dx; m.oy -= dy; was.p[i] = [p.x - p.vx / 60, p.y - p.vy / 60] } } }) // over the lip of a ledge: they climb it, they don't pop up
+    const old = S.p.map(p => ({ on: p.on, hold: p.hold, wind: p.wind, vx: p.vx, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); (run.tick ?? PX.tick)(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
+    S.p.forEach((p, i) => { const up = was.p[i][1] - p.y, m = duo[i]; if (up > 11 || p.hold === 1 && !old[i].on && Math.abs(was.p[i][0] - p.x) > 7) { m.oy += up; m.ox += was.p[i][0] - p.x; was.p[i] = [p.x, p.y]; m.vault = .2 } else { const dx = p.x - was.p[i][0] - p.vx / 60, dy = p.y - was.p[i][1] - p.vy / 60; if (Math.abs(dx) + Math.abs(dy) > 7 && !p.on) { m.ox -= dx; m.oy -= dy; was.p[i] = [p.x - p.vx / 60, p.y - p.vy / 60] } } }) // over the lip of a ledge: they climb it, they don't pop up
     if (quiet) continue
     const caught = S.p.findIndex((_, i) => PX.hangs(cur.G, S, i) && !before[i] && calmFor > 20); calmFor = S.tight ? 0 : calmFor + 1
     if (caught >= 0) { const f = S.p[caught], hard = clamp(Math.abs(f?.vy ?? 0) / 500, .15, 1); flash = 1; punch = Math.max(punch, hard * .9); kick.vy += 30 + hard * 70; sfx('rope', hard); buzz(8 + hard * 14 | 0) }
@@ -34,6 +34,7 @@ function climb(quiet) {
         else if (p.hold === 4) { const [x, y] = gripAt(p); slow = .05; punch = Math.max(punch, .6); shine(x, y, 6, ['#fff6dc', '#ffe0a0']); sfx('rope', .4); buzz(12) } else if (p.hold === 5) { const x = p.x + p.side * 9; for (let n = 0; n < 7; n++) bit(x, p.y - rnd(20, 38), -p.side * rnd(5, 50), rnd(-40, 10), rnd(.3, .7), '#f4f0e6', rnd(1, 3) | 0, 90, 'dust'); m.v -= 3; kick.vx += p.side * 40; sfx('land', .3); buzz(14) } else { sfx('step'); buzz(5) } }
       if (p.hold === 5 && p.arm < PX.FEEL.strain && tk % 16 === 0) bit(p.x - p.side * 6, p.y - 46, -p.side * rnd(10, 50), -rnd(20, 60), .5, '#c8ecff', 2, 300, 'drop') // it starts to hurt
       if (p.hold === 5 && p.arm < PX.FEEL.slip) { if (tk % 5 === 0) bit(p.x + p.side * 9, p.y - 34, -p.side * rnd(5, 30), rnd(0, 20), .4, cur.look.dust[1], 2, 200, 'dust'); if (tk % 12 === 0) { sfx('step'); buzz(4) } }
+      if (p.wind > 0 && !(o.wind > 0)) { m.v -= 5; puff(p.x, p.y, 3, 30); sfx('rope', .3); buzz(10) } // crouched: they spring when the swing is right
       if (p.hold === 1 && !o.hold) { puff(p.x, p.y, 2, 24); sfx('step') } })
     const fast = S.p.find((p, i) => p.hold === 4 || PX.hangs(cur.G, S, i)); if (fast && Math.abs(fast.vx) > 230 && tk - passed > 34) { passed = tk; sfx('whoosh') }
   }
@@ -62,7 +63,7 @@ function dress(i, dt) {
   m.x = x; m.y = y; m.down += dt; if (hung || p.hold > 1) ; else if (p.hold === 1) { if (Math.abs(o.x - p.x) > 8) m.d = o.x > p.x ? 'R' : 'L' } else if (p.on ? Math.abs(p.vx) > 8 : true) m.d = p.face > 0 ? 'R' : 'L'
   const load = p.on && !p.hold && !o.on && Math.abs(p.vx) < PX.FEEL.slide + 9 && PX.hangs(cur.G, S, 1 - i) // on your feet with your partner's weight on the rope: heels in
   if (load && Math.abs(o.x - p.x) > 8) m.d = o.x > p.x ? 'R' : 'L'
-  m.vault -= dt; let k = m.vault > 0 || p.way ? 'grip' : tk > run.n + 8 && p.on ? 'cheer' : load ? 'brace' : p.hold === 1 ? (reel > 0 ? 'haul' : 'brace') : p.hold === 2 ? 'hang' : p.hold === 3 ? 'grip' : p.hold === 5 ? 'cling' : p.hold === 4 || hung ? 'swing' : !p.on && Math.abs(p.vx) > 190 ? 'tumble' : !p.on ? (p.vy < -110 ? 'rise' : p.vy < 110 ? 'apex' : 'fall') : Math.abs(p.vx) > 14 ? 'run' : m.down < .2 ? 'land' : 'idle'
+  m.vault -= dt; let k = m.vault > 0 || p.way ? 'grip' : tk > run.n + 8 && p.on ? 'cheer' : load ? 'brace' : p.wind > 0 ? 'land' : p.hold === 1 ? (reel > 0 ? 'haul' : 'brace') : p.hold === 2 ? 'hang' : p.hold === 3 ? 'grip' : p.hold === 5 ? 'cling' : p.hold === 4 || hung ? 'swing' : !p.on && Math.abs(p.vx) > 190 ? 'tumble' : !p.on ? (p.vy < -110 ? 'rise' : p.vy < 110 ? 'apex' : 'fall') : Math.abs(p.vx) > 14 ? 'run' : m.down < .2 ? 'land' : 'idle'
   const loose = p.dead ? ragdoll(p, o, m, i, x, y, dt) : null; if (loose) k = loose.k
   if (k !== m.k && !(p.dead || k in SNAP || p.hold > 1 || m.vault > 0)) { if (k !== m.next) { m.next = k; m.wait = 0 } m.wait += dt; if (m.wait < .05) k = m.k } else m.next = ''
   if (k !== m.k) { if (k === 'cheer' && !i) { sfx('cheer'); shine(x, y - 40, 16, ['#ffd870', '#f07ca0', '#7df0c0', '#ffffff']) } m.k = k; m.t = 0 } m.t += dt; let n

@@ -30,7 +30,7 @@ Sizes are in body heights, so the two games can be compared. Theirs come from st
 
 ## What changed
 
-- **The launch.** One of you holds, the other hangs and builds up a swing. Jump while holding lets go and jumps at once, and the swing carries you both. From a cliff it crosses 5 tiles with about 400 ms to get the timing right. From a tiny foothold it can cross 10.
+- **The launch.** One of you holds, the other hangs and builds up a swing. Jump while holding lets go and jumps at once, and the swing carries you both. From a cliff it crosses 5 tiles with about 750 ms to get the timing right. Press a little early and you crouch until the swing is right. From a tiny foothold it can cross 10.
 - **Kicking off walls.** A swing beside a cliff used to stop dead. Now you kick off and keep nearly all your speed, off the underside of a ledge too. I couldn't tell what theirs does here, so this one is our choice.
 - **Jumping together.** Four tiles up, or three across, now needs both of you.
 - **Dragging.** If you just stand there, a falling partner used to pull you off in about half a second. After playing on real phones that felt like being thrown. Now no swing moves you while you stand still, and only a real drop drags you, slowly enough to press Hold.

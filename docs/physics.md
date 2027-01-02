@@ -10,7 +10,7 @@ To see it, open [`../preview/seed.html`](../preview/seed.html) and press **Moves
 |---|---|---|
 | Left, right | Run | Steer. While you hang, push the swing |
 | Jump | Jump. Let go early for a small jump. While anchored, let go and jump at once | While you hold a ring, net, rope or wall, leap off it |
-| Hold | Anchor. The rope can't move you | Grab a ring, net, swing rope or rock wall |
+| Hold | Anchor. The rope can't move you | Grab a ring, net, swing rope or rock wall. Just after stepping off an edge, catch it |
 | Pull | Anchor and take in the rope, hand over hand | The same, while you hold a ring, net or wall |
 
 Pressing Jump and Hold together means: jump, then grab the first thing you touch.
@@ -36,7 +36,13 @@ Hold still does what standing can't: it never slips, it lets you pull, and it st
 
 ## The launch
 
-This is the main move. One of you holds near the edge. The other steps off, hangs, and pushes left and right to build up a swing. When they're moving fastest the way you want to go, press Jump. You let go and jump, and the swing carries you both.
+This is the main move. One of you holds near the edge. The other steps off, hangs, and pushes left and right to build up a swing. As they swing up the far side, press Jump. You let go and jump, and the swing carries you both.
+
+- **The right moment** starts when they're about halfway up, and lasts half a second or more. At the bottom, where they're fastest, their weight pulls you straight down and the jump would go nowhere.
+- **A little early is fine.** Press up to .4 seconds too soon and you crouch, then spring when the swing is right. You stay put even if you let go of Hold.
+- **A tap is enough.** A launch always gets the whole jump.
+- **You catch the far edge** if your feet are up to 34 pixels too low.
+- **A bigger swing flies farther.** One swing is enough for 4 tiles at best. Wait for a second one.
 
 - **Beside a cliff** the swinger kicks off the wall each time and keeps nearly all their speed. Hanging still against it, push away from the rock to start. Let go of the stick and the swing dies down.
 - **Under a ledge** they kick off its underside the same way, back along the swing.
@@ -96,6 +102,9 @@ All of them are in `FEEL` at the top of the file, in pixels and seconds. A tile 
 | `jump` | 480 | Jump strength. About 4 tiles up |
 | `up`, `down` | 1100, 1150 | Gravity on the way up and down |
 | `coyote`, `buffer` | .09, .12 | Seconds of forgiveness after a ledge and before a landing |
+| `crouch` | .4 | Seconds an early Jump waits for your partner's swing |
+| `oops` | .2 | Seconds after stepping off an edge when Hold still catches it |
+| `reach`, `ringReach` | 18, 25 | How close a hand must be to a swing rope, and to a ring |
 | `rope` | 96 | Rope length: 4 tiles. Longer is easier, and needs less teamwork |
 | `pump` | 260 | How strongly you can push a swing |
 | `whirl` | 850 | The fastest a swing can get. This sets the speed of full circles |
@@ -136,7 +145,7 @@ From `measure`, in tiles:
 
 Straight up, a jump reaches 4 tiles, and a wall can be 7 high. That is the most the test pair can do with perfect timing. Levels ask for less: 5 tiles from a cliff, 6 from a foothold, and walls of 5 or 6.
 
-How long you have to press Jump for a level launch: about 700 ms for 4 tiles from a cliff, 400 ms for 5, and 200 ms for 6. From a foothold, about 200 ms for 6.
+How long you have to press Jump for a level launch from a cliff, with a good swing (380 pixels a second at the bottom): about 800 ms for 4 tiles, 750 ms for 5 and 400 ms for 6.
 
 With a body instead of a partner, the timing is tighter. For a level launch you have about 800 ms for 4 tiles, 270 ms for 5, 180 ms for 6 and 120 ms for 7. A plain running jump clears 3 tiles easily and 4 if you take off at the very edge.
 
@@ -171,8 +180,12 @@ With a body instead of a partner, the timing is tighter. For a level launch you 
   - Under a thin ledge, every swing died against its underside. Now you kick off it.
   - On a single block, standing without Hold, a swinging partner threw you off in 132 of 156 tries. Now no swing moves you, in 1,120 tries on five kinds of ledge.
   - After being pulled up, your jump did nothing while your partner still held. Now the rope runs free.
-  - After these, the pair still finished all 1,500 seeded levels, and a lone survivor finished all 96 tried and both hand-made levels. Two phones in the online room agreed on every step.
-- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 30 kills. It was 1 in 7 before standing still could hold a partner. In The Arch none do, because the sea is below.
+- Then launches, rings, walls and nets, tried by pretend people who see everything 50 to 170 ms late, press late on top of that, and aim a little off:
+  - **Launches.** They managed 41% (good players), 36% (normal) and 12 to 30% (beginners). Jumping at the bottom of the swing never worked, and neither did a quick tap. Now they manage about 86%, 83% and 50%. The crouch, the full jump on a tap and catching the far edge did most of that.
+  - The one who should hold often walked off the edge, pressing Hold a moment too late. Now Hold catches it.
+  - Jumping at a ring worked 75% of the time with a slightly wrong aim. With the longer reach it's 95%. Walls, swing ropes and nets were already near 100%.
+  - After all of these, the pair still finished all 1,500 seeded levels, and a lone survivor finished all 60 tried and both hand-made levels. Two phones in the online room agreed on every step.
+- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 16 kills if nobody reacts, and in the seeded levels about 1 in 40. With `deadly` at 9 tiles it would be about 1 in 6 and 1 in 22, and the test pair would still be safe. In The Arch none do, because the sea is below.
 - The same buttons gave the same result, to the last bit, in two different JavaScript engines (V8 and QuickJS), including four runs with a death and a body. It uses only add, subtract, multiply, divide and square root, because browsers can disagree on sine and cosine.
 
 **Not checked:** a real iPhone or Android, the online room, or how it feels in your hands. Good numbers can still feel wrong. Trust your thumbs over this page.

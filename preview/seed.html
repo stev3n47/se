@@ -261,7 +261,8 @@ const physics = (() => {
 //   Move and Jump work as you expect. Hold anchors you on the ground. In the air it grabs a ring, a net, a swing rope or a rock wall.
 //   A wall only holds for a moment: your hands tire, slip, and let go. Standing, a ring, or hanging from your partner rests them.
 //   The rope is short and never stretches. Hang from a partner who is holding on, push left and right, and you can swing all the way round.
-//   Jump while you are anchored lets go and jumps at once. Do it when your partner is fastest and the swing carries you both: a launch.
+//   Jump while you are anchored lets go and jumps. Do it as your partner swings up the far side and it carries you both: a launch. Press a little early and you crouch until the swing is right.
+//   Hold catches an edge you have only just stepped off, and after a launch you catch an edge you almost reach.
 //   Pull plants your feet and takes in the rope, hand over hand. Let go of Pull but keep Hold, and the rope stays that short.
 //   Fall too far and you die. Your body stays on the rope, limp, and your partner has to drag it, hang it, swing it and haul it to the end.
 //   Stand still and no swing can move you. A real drop, when the rope snaps tight, makes you slide for a while, slowly enough to press Hold.
@@ -272,13 +273,13 @@ const T = 24
 const FEEL = {
   run: 145, accel: 1500, stop: 2200, air: 950,           // speed, and how fast you reach it
   jump: 480, up: 1100, down: 1150, cut: .42, top: 760,   // jump strength, gravity rising and falling, letting go early, fastest fall
-  coyote: .09, buffer: .12,                              // a little forgiveness on both sides of a jump
+  coyote: .09, buffer: .12, crouch: .4, oops: .2,                              // a little forgiveness on both sides of a jump, how long an early Jump waits for your partner's swing, and how long after stepping off an edge Hold still catches it
   rope: 96, shortest: 34, haul: 60,                      // rope length from waist to waist (4 tiles, about 2 body heights), the shortest it gets, pull-up speed
   pump: 260, whirl: 850, swingDrag: .05, bounce: .95, thud: .85, kick: 150, late: .3, // how hard you push a swing, the fastest a swing gets at the bottom, how slowly it dies, how much speed is left after you kick off a wall, and after you just bump into it with no direction pressed, or as a body, how hard you push off rock you hang against, and how many seconds after a swing turns a push the old way doesn't slow you down yet
   sturdy: .35, drag: 300, slide: 90, jerk: 450, tow: 45, lip: 110,   // standing with a partner on the end of the rope: how easily you are moved (1 is as easily as in the air), your grip on the ground, the fastest you can be dragged, how hard a drop makes you slide for a whole second, how fast you walk while hauling them, and how fast someone climbs out around the lip of a ledge
   deadly: 264, cushion: 0, scrape: 420, lug: 95, light: 1.1, fling: 600,        // the longest fall you survive (11 tiles, about 5 body heights, just as you reach top speed), and an old idea that is off: seconds after a death when the partner lands softly. A body: how it grips the ground, how fast you can drag it, how light it is (1 is as heavy as you), how hard you can swing it
   bend: 0,                                               // 1: the rope bends around rock. 0: it passes behind, which keeps every swing the same
-  reach: 18, grip: 2.4, mantle: 11, mantleRope: 34,      // how close a hand must be, seconds on a net, how low your feet can be and still climb onto a ledge
+  reach: 18, ringReach: 25, grip: 2.4, mantle: 11, mantleRope: 34,      // how close a hand must be to a rope, and to a ring, seconds on a net, how low your feet can be and still climb onto a ledge, by yourself and on a tight rope or after a launch
   wall: 7, strain: 3.8, slip: 1.2, wallJump: 2.6, wallLeap: .85, rest: .8, // seconds you can cling to rock, how much is left when it starts to hurt and when you start to slip, what a jump from it costs, how strong that jump is, and how fast hanging from a partner rests you
   hand: 44, waist: 20, half: 8, tall: 40, leap: .94      // body
 }
@@ -296,7 +297,7 @@ function world(rows) {
   const is = (map, x, y) => { const c = Math.floor(x / T), r = Math.floor(y / T); return c < 0 || c >= w || r < 0 || r >= h ? 0 : map[r * w + c] }
   return { rows, w, h, PW: w * T, PH, at, rock: (x, y) => is(solid, x, y), net: (x, y) => is(net, x, y), water: (x, y) => is(water, x, y), rings, knots, fires, A, B, F }
 }
-const person = ([x, y], face = 1) => ({ x, y, vx: 0, vy: 0, on: 1, face, hold: 0, ref: -1, hx: 0, hy: 0, slot: 0, coyote: 0, want: 0, was: 0, let: 0, letRef: 0, grip: 0, arm: FEEL.wall, side: 0, pulled: 0, dug: 0, way: 0, out: 0, give: 0, spin: 0, turn: 0, slip: 0, loose: 0, idle: 1, dead: 0, top: y, died: 0, cutting: 0, land: 0 })
+const person = ([x, y], face = 1) => ({ x, y, vx: 0, vy: 0, on: 1, face, hold: 0, ref: -1, hx: 0, hy: 0, slot: 0, coyote: 0, want: 0, was: 0, let: 0, letRef: 0, grip: 0, arm: FEEL.wall, side: 0, pulled: 0, dug: 0, way: 0, out: 0, give: 0, spin: 0, turn: 0, slip: 0, loose: 0, idle: 1, wind: 0, step: 0, flown: 0, hop: 0, dead: 0, top: y, died: 0, cutting: 0, land: 0 })
 const begin = W => ({ t: 0, p: [person(W.A), person(W.B)], lock: 0, over: 0, hit: -999, wrap: [], knots: W.knots.map(k => ({ x: k.x, y: k.y + k.r, vx: 0, vy: 0 })), wet: 0, tight: 0, own: 0 })
 const copy = S => ({ t: S.t, p: [{ ...S.p[0] }, { ...S.p[1] }], lock: S.lock, over: S.over, hit: S.hit, wrap: S.wrap.slice(), knots: S.knots.map(k => ({ ...k })), wet: S.wet, tight: S.tight, own: S.own })
 const HELD = { ground: 1, ring: 2, net: 3, knot: 4, wall: 5 }
@@ -308,7 +309,7 @@ const hits = (W, x, y, p) => p.dead ? W.at(x - 7.9, y - .1) || W.at(x + 7.9, y -
 const allowed = (S, p, x, y, L) => { if (!S) return 1; const o = S.p[S.p[0] === p ? 1 : 0], oy = o.y - mid(o) + mid(p), d = len(o.x - x, oy - y); return S.wrap.length || d <= L + 1 || d <= len(o.x - p.x, oy - p.y) }
 function slide(W, p, dx, dy, roped, S, L) { // move, stopping at rock. A foot just below an edge still finds it. roped: on a tight rope, and how much speed a bump into rock leaves you
   if (dx) { const x = p.x + dx; if (!hits(W, x, p.y, p)) p.x = x; else { const s = dx > 0 ? 1 : -1, edge = x + s * 7.9, top = Math.floor((p.y - .1) / T) * T; let ok = 0
-      for (const Y of [top, top - T]) { const low = p.y - Y; if (low > 0 && low <= (roped ? FEEL.mantleRope : FEEL.mantle) && W.at(edge, Y + 2) && !hits(W, x + s * 3, Y, p) && allowed(S, p, x + s * 3, Y, L)) { if (!p.on && p.y - p.top > FEEL.deadly) p.land = p.vy; p.x = x + s * 3; p.y = Y; p.vy = 0; p.on = 1; ok = 1; break } }
+      for (const Y of [top, top - T]) { const low = p.y - Y; if (low > 0 && low <= (roped || p.flown ? FEEL.mantleRope : FEEL.mantle) && W.at(edge, Y + 2) && !hits(W, x + s * 3, Y, p) && allowed(S, p, x + s * 3, Y, L)) { if (!p.on && p.y - p.top > FEEL.deadly) p.land = p.vy; p.x = x + s * 3; p.y = Y; p.vy = 0; p.on = 1; ok = 1; break } }
       if (!ok) { p.x = s > 0 ? Math.floor(edge / T) * T - 7.95 : (Math.floor(edge / T) + 1) * T + 7.95; if (hits(W, p.x, p.y, p)) p.x = x - dx; if (p.vx * s > 0) p.vx = roped && abs(p.vx) > 50 ? -p.vx * roped : 0 } } }
   if (dy) { const y = p.y + dy; if (!hits(W, p.x, dy > 0 ? y + .12 : y, p)) { p.y = y; if (dy > 0) p.on = 0 } else if (dy > 0) { p.y = Math.floor((y + .02) / T) * T; if (hits(W, p.x, p.y, p)) p.y = y - dy; if (!p.on) p.land = p.vy; p.on = 1; if (p.vy > 0) p.vy = 0 } else { let ok = 0; for (const k of [3, -3, 6, -6]) if (!hits(W, p.x + k, y, p)) { p.x += k; p.y = y; ok = 1; break } if (!ok && p.vy < 0) p.vy = 0 } }
 }
@@ -348,8 +349,9 @@ function wrap(W, S, was) { // was: where the waists were a tick ago
 
 /** is climber i hanging on a tight rope from someone who is holding on */
 const hangs = (W, S, i) => { const o = S.p[1 - i]; return !S.p[i].on && !S.p[i].hold && (o.hold > 0 || steady(o)) && gap(W, S) > (S.lock || FEEL.rope) - 3 }
-// stand still with your partner hanging from you, and you are like a post, however hard they swing. Only when they drop and jerk the rope tight do you slide for a while
-const planted = (p, o) => p.on && p.idle && !p.hold && !p.dead && p.slip <= 0 && !o.on && !o.hold
+// stand still with your partner hanging from you, and you are like a post, however hard they swing. Only when they drop and jerk the rope tight do you slide for a while.
+// Someone who jumps off beside you tugs you along instead, so you never hold their jump back
+const planted = (p, o) => p.on && p.idle && !p.hold && !p.dead && p.slip <= 0 && !o.on && !o.hold && !o.hop
 // standing firm enough to hang from: on your feet, alive, and not being dragged along
 const steady = o => o.on && !o.dead && abs(o.vx) < FEEL.run + 1
 
@@ -376,13 +378,21 @@ const beside = (p, s) => s > 0 ? Math.floor((p.x + 13) / T) * T - 8.05 : (Math.f
 function grab(W, S, i) {
   const p = S.p[i], hx = p.x, hy = p.y - FEEL.hand, R = FEEL.reach
   if (!p.on) {
-    for (let k = 0; k < W.rings.length; k++) { const r = W.rings[k]; if (r.who >= 0 && r.who !== i && !S.p[1 - i].dead) continue; /* alone, you may use your partner's rings */ if (p.let > 0 && p.letRef === 100 + k) continue; if (len(r.x - hx, r.y - hy) < R) { p.hold = 2; p.ref = k; p.hx = r.x; p.hy = r.y + FEEL.hand; return 1 } }
+    if (p.step > 0) for (let d = 4; d < 34; d += 2) for (const s of [-p.face, p.face]) { const x = p.x + s * d, y = Math.floor(p.y / T) * T; if (p.y - y < 20 && W.at(x + s * 2, y + 2) && !W.at(x + s * 2, y - 2) && !hits(W, x, y, p) && allowed(S, p, x, y, FEEL.rope)) { p.x = x; p.y = y; p.vx = p.vy = p.step = 0; p.on = p.hold = 1; p.hx = x; p.hy = y; return 1 } } // you just stepped off an edge and press Hold a moment too late: you catch it
+    for (let k = 0; k < W.rings.length; k++) { const r = W.rings[k]; if (r.who >= 0 && r.who !== i && !S.p[1 - i].dead) continue; /* alone, you may use your partner's rings */ if (p.let > 0 && p.letRef === 100 + k) continue; if (len(r.x - hx, r.y - hy) < FEEL.ringReach) { p.hold = 2; p.ref = k; p.hx = r.x; p.hy = r.y + FEEL.hand; return 1 } }
     for (let k = 0; k < S.knots.length; k++) { const q = S.knots[k], o = W.knots[k]; if (p.let > 0 && p.letRef === 200 + k) continue; const taken = S.p[1 - i].hold === 4 && S.p[1 - i].ref === k ? S.p[1 - i].slot : -1, d = 1 / len(q.x - o.x, q.y - o.y)
       for (const slot of [1, 0]) { if (slot === taken) continue; const u = o.r - slot * 30, gx = o.x + (q.x - o.x) * d * u, gy = o.y + (q.y - o.y) * d * u; if (len(gx - hx, gy - hy) < R + 4) { const m = taken >= 0 ? .5 : 1, ux = (q.x - o.x) * d, uy = (q.y - o.y) * d, v = p.vx * uy - p.vy * ux; q.vx = q.vx * (1 - m) + v * uy * m; q.vy = q.vy * (1 - m) - v * ux * m; p.hold = 4; p.ref = k; p.slot = slot; return 1 } } }
     if ((W.net(p.x, p.y - 26) || W.net(p.x + 11, p.y - 26) || W.net(p.x - 11, p.y - 26)) && !(p.let > 0 && p.letRef === 300)) { p.hold = 3; p.hx = p.x; p.hy = p.y; p.grip = FEEL.grip; return 1 }
     if (p.arm > .12 && !(p.let > 0 && p.letRef === 400)) for (const s of [p.face, -p.face]) if (rocky(W, p, s)) { p.hold = 5; p.side = p.face = s; p.hx = beside(p, s); p.hy = p.y; for (let k = 0; k < 14 && !W.at(p.hx + s * 12, p.hy - FEEL.waist - 3); k++) p.hy--; return 1 }
   } else { p.hold = 1; p.hx = p.x; p.hy = p.y; return 1 }
   return 0
+}
+/** you press Jump while your partner swings from you. 1: go, the swing will carry you both. 2: not yet. At the bottom of a swing their weight pulls you straight down and the jump goes nowhere,
+ *  so a press that is a little early waits in a crouch until they are on their way up the far side. 0: nobody is swinging */
+function launching(W, S, i, x) {
+  const p = S.p[i], o = S.p[1 - i], F = FEEL, v = len(o.vx, o.vy), s = o.vx > 0 ? 1 : -1, dx = (o.x - p.x) * s, dy = o.y - mid(o) - p.y + mid(p)
+  if (o.on || o.hold || gap(W, S) < (S.lock || F.rope) - 3 || v * v + 2 * F.up * (len(dx, dy) - dy) < 40000) return 0 // 200 pixels a second at the bottom, or as much height
+  return p.hold === 1 && v > 120 && x !== -s && (p.wind || 0) < F.crouch && dy > 0 && dx < dy * 1.2 && dx > -dy * 1.2 ? 2 : 1
 }
 const REF = p => p.hold === 2 ? 100 + p.ref : p.hold === 4 ? 200 + p.ref : p.hold === 5 ? 400 : 300
 /** someone who is pulled up into the underside of a ledge: where is the nearest lip they can climb out around? Sets way (-1 left, 1 right) and out (the x to get to) */
@@ -407,14 +417,15 @@ function climbOut(W, S, i, lifted, x) {
   const g = gap(W, S); if (S.lock && g > S.lock) S.lock = min(F.rope, g); if (g > F.rope + 2) { p.x = x0; p.y = y0; p.on = 0; p.way = 0 }
 }
 function sub(W, S, inp) {
-  const F = FEEL, P = S.p
-  for (let i = 0; i < 2; i++) { const p = P[i], q = inp[i]; p.dug = 0; p.give = p.on && (P[1 - i].x - p.x) * q.x > 0 ? 1 : 0; p.want -= H; p.let -= H; p.coyote = p.on ? F.coyote : p.coyote - H; p.pulled -= H; p.slip = max(0, (p.slip || 0) - H); p.idle = q.x ? 0 : 1; if (p.on || p.hold === 2) p.arm = F.wall; const want = !p.dead && (q.hold || q.pull && (p.on || p.hold > 0) || p.hold > 0 && p.pulled > 0); if (q.x && !p.hold) p.face = q.x > 0 ? 1 : -1
+  const F = FEEL, P = S.p, spring = [0, 0]
+  for (let i = 0; i < 2; i++) { const p = P[i], q = inp[i]; p.dug = 0; p.give = p.on && (P[1 - i].x - p.x) * q.x > 0 ? 1 : 0; p.want -= H; p.let -= H; p.coyote = p.on ? F.coyote : p.coyote - H; p.pulled -= H; p.slip = max(0, (p.slip || 0) - H); p.step = p.on ? F.oops : p.vy < 0 ? 0 : max(0, (p.step || 0) - H); p.idle = q.x ? 0 : 1; if (p.on || p.hold > 1) p.flown = p.hop = 0; else if (p.hop && p.vy > 0 && p.y > P[1 - i].y + 20) p.hop = 0; if (p.on || p.hold === 2) p.arm = F.wall; if (p.want > 0 && p.hold && p.hold !== 4) { const go = launching(W, S, i, q.x); if (go === 2) { p.wind = (p.wind || 0) + H; p.want = F.buffer } else { p.wind = 0; spring[i] = go; if (go) p.flown = P[1 - i].flown = 1 } } else p.wind = 0
+    const want = !p.dead && (q.hold || p.wind > 0 || q.pull && (p.on || p.hold > 0) || p.hold > 0 && p.pulled > 0); if (q.x && !p.hold) p.face = q.x > 0 ? 1 : -1
     if (p.hold === 5) { p.arm -= H; if (p.arm < F.slip) { p.hy += 14 * H; if (!W.at(p.hx + p.side * 12, p.hy - 26) || hits(W, p.hx, p.hy, p)) p.arm = 0 } } // tired hands slide, then let go
     if (p.hold && (!want && !(p.hold === 5 && p.want > 0) || p.hold === 3 && (p.grip -= H) < 0 || p.hold === 5 && p.arm <= 0)) { p.letRef = REF(p); p.let = p.hold === 1 ? 0 : .22; if (p.hold > 1) p.coyote = p.hold === 5 && p.arm <= 0 ? 0 : F.coyote; p.hold = 0 }
-    if (p.hold === 1 && p.want > 0) { p.hold = 0; p.pulled = 0; p.coyote = F.coyote; p.on = 1 } // jump while anchored: let go and jump
+    if (p.hold === 1 && p.want > 0 && !p.wind) { p.hold = 0; p.pulled = 0; p.coyote = F.coyote; p.on = 1 } // jump while anchored: let go and jump
     if (!p.hold && want && !(p.on && p.want > 0)) grab(W, S, i) // Jump and Hold together means: jump, then grab
-    if (p.hold > 1 && p.want > 0) { // leap off whatever you are holding
-      p.want = 0; const k = p.hold; p.letRef = REF(p); p.let = k === 3 ? .16 : .3; p.hold = 0; if (k === 5) { p.arm -= F.wallJump; p.vx = q.x * p.side < 0 ? q.x * F.run : 0; p.vy = -F.jump * F.wallLeap } else if (k === 4) { p.vy = min(p.vy, 0) * .9 - F.jump * .52; p.vx += q.x * 30 } else { p.vx = q.x * F.run; p.vy = -F.jump * F.leap } p.cutting = 1; if (q.x) p.face = q.x > 0 ? 1 : -1 } }
+    if (p.hold > 1 && p.want > 0 && !p.wind) { // leap off whatever you are holding
+      p.want = 0; const k = p.hold; p.letRef = REF(p); p.let = k === 3 ? .16 : .3; p.hold = 0; if (k === 5) { p.arm -= F.wallJump; p.vx = q.x * p.side < 0 ? q.x * F.run : 0; p.vy = -F.jump * F.wallLeap } else if (k === 4) { p.vy = min(p.vy, 0) * .9 - F.jump * .52; p.vx += q.x * 30 } else { p.vx = q.x * F.run; p.vy = -F.jump * F.leap } p.cutting = spring[i] ? 0 : 1; if (q.x) p.face = q.x > 0 ? 1 : -1 } }
   // the rope is full length unless an anchor has taken some in
   const [a, b] = P, one = (a.hold ? 1 : 0) + (b.hold ? 1 : 0) === 1, k = a.hold ? 0 : 1, an = P[k]
   if (!one && !(a.hold && b.hold && a.hold !== 4 && b.hold !== 4) || one && S.own !== k) S.lock = 0; else if (!one && S.lock) S.lock = min(F.rope, max(S.lock, gap(W, S))) // both holding: the rope stays as short as it was pulled, unless tired hands slide apart
@@ -431,7 +442,7 @@ function sub(W, S, inp) {
       const w = p.vx * dy - p.vy * dx, spin = w > 0 ? 1 : -1; if (spin !== p.spin) { p.spin = spin; p.turn = F.late } else p.turn -= H // nobody changes direction at the very moment the swing does
       if (along < 0 ? p.dead || p.turn <= 0 : p.vx * p.vx + p.vy * p.vy + 2 * F.up * (d - dy) < F.whirl * F.whirl) { const f = (p.dead ? F.fling : F.pump) * H; p.vx += q.x * f * (dy / d); p.vy -= q.x * f * (dx / d) } p.vx *= 1 - F.swingDrag * H; p.vy *= 1 - F.swingDrag * H }
     else if (!p.dead && q.x && (abs(p.vx) < F.run || p.vx * q.x < 0)) p.vx = clamp(p.vx + q.x * F.air * H, -max(F.run, abs(p.vx)), max(F.run, abs(p.vx))); else if (!p.dead && !q.x && abs(p.vx) < F.run) p.vx -= clamp(p.vx, -F.air * .35 * H, F.air * .35 * H)
-    if (p.want > 0 && p.coyote > 0) { if (!p.on && p.let > 0 && p.letRef === 400) p.arm -= F.wallJump; p.want = 0; p.coyote = 0; p.vy = -F.jump; p.on = 0; p.cutting = 1 }
+    if (p.want > 0 && p.coyote > 0) { if (!p.on && p.let > 0 && p.letRef === 400) p.arm -= F.wallJump; p.want = 0; p.coyote = 0; p.vy = -F.jump; p.on = 0; p.cutting = spring[i] ? 0 : 1; p.hop = 1 } // a launch always gets the whole jump, however short the tap
     if (p.cutting && p.vy < 0 && !q.jump) { p.vy *= F.cut; p.cutting = 0 } if (p.vy >= 0) p.cutting = 0
     p.vy = min(hanging ? F.whirl : F.top, p.vy + (p.vy < 0 || hanging ? F.up : F.down) * H) }
   // swing ropes: a weight on a string, heavier when someone holds on
@@ -1034,8 +1045,8 @@ function rewind() { S = opening(cur); was = mark(); tk = 0; reel = 0; souls.leng
 function climb(quiet) {
   const run = cur.run, want = Math.min(run.n + OUTRO * 60, Math.max(0, Math.floor((clock - WAIT) * 60)))
   while (tk < want) {
-    const old = S.p.map(p => ({ on: p.on, hold: p.hold, vx: p.vx, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); (run.tick ?? PX.tick)(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
-    S.p.forEach((p, i) => { const up = was.p[i][1] - p.y, m = duo[i]; if (up > 11) { m.oy += up; m.ox += was.p[i][0] - p.x; was.p[i] = [p.x, p.y]; m.vault = .2 } else { const dx = p.x - was.p[i][0] - p.vx / 60, dy = p.y - was.p[i][1] - p.vy / 60; if (Math.abs(dx) + Math.abs(dy) > 7 && !p.on) { m.ox -= dx; m.oy -= dy; was.p[i] = [p.x - p.vx / 60, p.y - p.vy / 60] } } }) // over the lip of a ledge: they climb it, they don't pop up
+    const old = S.p.map(p => ({ on: p.on, hold: p.hold, wind: p.wind, vx: p.vx, vy: p.vy, y: p.y })), lock = S.lock, before = S.p.map((_, i) => PX.hangs(cur.G, S, i)); if (run.next) { const q = run.next(tk); if (!q) break; was = mark(); S = q } else { was = mark(); pressed = press(run, tk); (run.tick ?? PX.tick)(cur.G, S, pressed) } tk++; reel = S.lock && (S.lock < lock || !lock) ? 6 : reel - 1
+    S.p.forEach((p, i) => { const up = was.p[i][1] - p.y, m = duo[i]; if (up > 11 || p.hold === 1 && !old[i].on && Math.abs(was.p[i][0] - p.x) > 7) { m.oy += up; m.ox += was.p[i][0] - p.x; was.p[i] = [p.x, p.y]; m.vault = .2 } else { const dx = p.x - was.p[i][0] - p.vx / 60, dy = p.y - was.p[i][1] - p.vy / 60; if (Math.abs(dx) + Math.abs(dy) > 7 && !p.on) { m.ox -= dx; m.oy -= dy; was.p[i] = [p.x - p.vx / 60, p.y - p.vy / 60] } } }) // over the lip of a ledge: they climb it, they don't pop up
     if (quiet) continue
     const caught = S.p.findIndex((_, i) => PX.hangs(cur.G, S, i) && !before[i] && calmFor > 20); calmFor = S.tight ? 0 : calmFor + 1
     if (caught >= 0) { const f = S.p[caught], hard = clamp(Math.abs(f?.vy ?? 0) / 500, .15, 1); flash = 1; punch = Math.max(punch, hard * .9); kick.vy += 30 + hard * 70; sfx('rope', hard); buzz(8 + hard * 14 | 0) }
@@ -1057,6 +1068,7 @@ function climb(quiet) {
         else if (p.hold === 4) { const [x, y] = gripAt(p); slow = .05; punch = Math.max(punch, .6); shine(x, y, 6, ['#fff6dc', '#ffe0a0']); sfx('rope', .4); buzz(12) } else if (p.hold === 5) { const x = p.x + p.side * 9; for (let n = 0; n < 7; n++) bit(x, p.y - rnd(20, 38), -p.side * rnd(5, 50), rnd(-40, 10), rnd(.3, .7), '#f4f0e6', rnd(1, 3) | 0, 90, 'dust'); m.v -= 3; kick.vx += p.side * 40; sfx('land', .3); buzz(14) } else { sfx('step'); buzz(5) } }
       if (p.hold === 5 && p.arm < PX.FEEL.strain && tk % 16 === 0) bit(p.x - p.side * 6, p.y - 46, -p.side * rnd(10, 50), -rnd(20, 60), .5, '#c8ecff', 2, 300, 'drop') // it starts to hurt
       if (p.hold === 5 && p.arm < PX.FEEL.slip) { if (tk % 5 === 0) bit(p.x + p.side * 9, p.y - 34, -p.side * rnd(5, 30), rnd(0, 20), .4, cur.look.dust[1], 2, 200, 'dust'); if (tk % 12 === 0) { sfx('step'); buzz(4) } }
+      if (p.wind > 0 && !(o.wind > 0)) { m.v -= 5; puff(p.x, p.y, 3, 30); sfx('rope', .3); buzz(10) } // crouched: they spring when the swing is right
       if (p.hold === 1 && !o.hold) { puff(p.x, p.y, 2, 24); sfx('step') } })
     const fast = S.p.find((p, i) => p.hold === 4 || PX.hangs(cur.G, S, i)); if (fast && Math.abs(fast.vx) > 230 && tk - passed > 34) { passed = tk; sfx('whoosh') }
   }
@@ -1085,7 +1097,7 @@ function dress(i, dt) {
   m.x = x; m.y = y; m.down += dt; if (hung || p.hold > 1) ; else if (p.hold === 1) { if (Math.abs(o.x - p.x) > 8) m.d = o.x > p.x ? 'R' : 'L' } else if (p.on ? Math.abs(p.vx) > 8 : true) m.d = p.face > 0 ? 'R' : 'L'
   const load = p.on && !p.hold && !o.on && Math.abs(p.vx) < PX.FEEL.slide + 9 && PX.hangs(cur.G, S, 1 - i) // on your feet with your partner's weight on the rope: heels in
   if (load && Math.abs(o.x - p.x) > 8) m.d = o.x > p.x ? 'R' : 'L'
-  m.vault -= dt; let k = m.vault > 0 || p.way ? 'grip' : tk > run.n + 8 && p.on ? 'cheer' : load ? 'brace' : p.hold === 1 ? (reel > 0 ? 'haul' : 'brace') : p.hold === 2 ? 'hang' : p.hold === 3 ? 'grip' : p.hold === 5 ? 'cling' : p.hold === 4 || hung ? 'swing' : !p.on && Math.abs(p.vx) > 190 ? 'tumble' : !p.on ? (p.vy < -110 ? 'rise' : p.vy < 110 ? 'apex' : 'fall') : Math.abs(p.vx) > 14 ? 'run' : m.down < .2 ? 'land' : 'idle'
+  m.vault -= dt; let k = m.vault > 0 || p.way ? 'grip' : tk > run.n + 8 && p.on ? 'cheer' : load ? 'brace' : p.wind > 0 ? 'land' : p.hold === 1 ? (reel > 0 ? 'haul' : 'brace') : p.hold === 2 ? 'hang' : p.hold === 3 ? 'grip' : p.hold === 5 ? 'cling' : p.hold === 4 || hung ? 'swing' : !p.on && Math.abs(p.vx) > 190 ? 'tumble' : !p.on ? (p.vy < -110 ? 'rise' : p.vy < 110 ? 'apex' : 'fall') : Math.abs(p.vx) > 14 ? 'run' : m.down < .2 ? 'land' : 'idle'
   const loose = p.dead ? ragdoll(p, o, m, i, x, y, dt) : null; if (loose) k = loose.k
   if (k !== m.k && !(p.dead || k in SNAP || p.hold > 1 || m.vault > 0)) { if (k !== m.next) { m.next = k; m.wait = 0 } m.wait += dt; if (m.wait < .05) k = m.k } else m.next = ''
   if (k !== m.k) { if (k === 'cheer' && !i) { sfx('cheer'); shine(x, y - 40, 16, ['#ffd870', '#f07ca0', '#7df0c0', '#ffffff']) } m.k = k; m.t = 0 } m.t += dt; let n
