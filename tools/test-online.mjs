@@ -132,8 +132,8 @@ console.log('stopping and carrying on')
   ok(w.join(w.extra('stranger five').i) === 'full' && w.room.seats[1].token === b.id, 'a place with a note waiting for you isn’t given to anyone else')
 }
 { // a fall that kills, seen from both phones
-  const w = new World_({ delay: 45, jitter: 30, seed: 5 }); w.join(0, true); w.join(1); w.run(300); w.say(w.phones[0], { k: 'open', level: LV['rope-toy'] }); w.run(1500); const S = w.room.M.S
-  S.p[0].x = 21.5 * 24; S.p[0].y = S.p[0].top = 10 * 24; S.p[0].on = 0; S.p[1].x = 19 * 24; S.p[1].y = S.p[1].top = w.room.M.W.PH - 14 * 24; S.p[1].on = 0; w.room.flush(true); w.run(200); for (const p of w.phones) p.link.stats.wrong = 0; let died = [0, 0]
+  const w = new World_({ delay: 45, jitter: 30, seed: 5 }); w.join(0, true); w.join(1); w.run(300); w.say(w.phones[0], { k: 'open', level: LV['rope-toy'] }); w.run(1500); const S = w.room.M.S;
+  [14, 11].forEach((h, i) => { S.p[i].x = (21.6 + i) * 24; S.p[i].y = S.p[i].top = w.room.M.W.PH - h * 24; S.p[i].on = 0 }); /* down the pit, one from 13 tiles and one from 10 */ w.room.flush(true); w.run(200); for (const p of w.phones) p.link.stats.wrong = 0; let died = [0, 0]
   w.run(4000, () => { w.phones.forEach((p, i) => { if (p.V.S.p.some(q => q.dead)) died[i] = 1 }) }); ok(died[0] && died[1] || w.room.M.life > 0, 'both phones see the fall')
   ok(w.phones.every(p => p.link.stats.wrong === 0), 'and agree about it')
 }

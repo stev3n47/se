@@ -106,7 +106,8 @@ export class Pair {
   }
   rings(a, b, via, i, s) { // one holds, the other swings underneath, turn by turn
     const W = this.W, R = v => v.kind === 'wall' ? v : W.rings[v.id], got = via[0].kind === 'wall' ? 5 : 2; let who = i
-    if (!this.take(tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => R(via[0]).x, 1), follow(S, 1 - who, a, s, false)), S => S.p[who].hold === got, 200), got === 5 ? 'cling' : 'grab ring')) return false
+    if (!this.take(tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => R(via[0]).x, 1), follow(S, 1 - who, a, s, false)), S => S.p[who].hold === got, 200), got === 5 ? 'cling' : 'grab ring')
+      && !this.take(tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => R(via[0]).x, 1), { x: s, jump: false, hold: false }), S => S.p[who].hold === got && hangs(W, S, 1 - who), 200), 'go along')) return false // too far for the rope? Then the partner runs off the ledge with them
     let from = [a, via[0]]; const slipped = S => got === 5 && !S.p[i].hold, sw = [], free0 = [{ off: 0, hold: 0, stop: slipped }]; for (const off of [3, 16]) for (const hold of [0, 9, 30]) sw.push({ off, hold, stop: slipped })
     for (let n = 1; n <= via.length; n++) { // the free one swings past the holder to the next ring, or to the far side
       const free = 1 - who, to = via[n] ?? b, ground = from[0].kind === 'ledge' ? from[0] : null

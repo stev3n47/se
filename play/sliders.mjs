@@ -26,7 +26,10 @@ const GROUPS = {
   'Pulling up': {
     haul: ['How fast Pull takes in the rope', 10, 200, 5],
     tow: ['How fast you haul them by walking back', 0, 145, 5],
+    sturdy: ['On your feet, how easily the rope moves you. Lower is firmer', 0, 1, .05],
     drag: ['How well your feet grip when they fall', 0, 1500, 10],
+    slide: ['The fastest they can drag you over the ground', 0, 400, 10],
+    lip: ['How fast you climb out around a ledge', 20, 300, 10],
     shortest: ['Shortest the rope gets', 20, 90, 1, px]
   },
   'Running and jumping': {

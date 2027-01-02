@@ -56,7 +56,9 @@ function dress(i, dt) {
   const p = S.p[i], o = S.p[1 - i], m = duo[i], u = clamp((clock - WAIT) * 60 - tk, 0, 1), moved = playing || dt > .5, x = mix(was.p[i][0], p.x, u), y = mix(was.p[i][1], p.y, u), run = cur.run
   const hung = PX.hangs(cur.G, S, i); if (moved) { m.far += Math.abs(x - m.x); m.vx = p.vx; m.vy = p.vy } else m.vx = m.vy = 0
   m.x = x; m.y = y; m.down += dt; if (hung || p.hold > 1) ; else if (p.hold === 1) { if (Math.abs(o.x - p.x) > 8) m.d = o.x > p.x ? 'R' : 'L' } else if (p.on ? Math.abs(p.vx) > 8 : true) m.d = p.face > 0 ? 'R' : 'L'
-  m.vault -= dt; let k = m.vault > 0 ? 'grip' : tk > run.n + 8 && p.on ? 'cheer' : p.hold === 1 ? (reel > 0 ? 'haul' : 'brace') : p.hold === 2 ? 'hang' : p.hold === 3 ? 'grip' : p.hold === 5 ? 'cling' : p.hold === 4 || hung ? 'swing' : !p.on && Math.abs(p.vx) > 190 ? 'tumble' : !p.on ? (p.vy < -110 ? 'rise' : p.vy < 110 ? 'apex' : 'fall') : Math.abs(p.vx) > 14 ? 'run' : m.down < .2 ? 'land' : 'idle'
+  const load = p.on && !p.hold && !o.on && Math.abs(p.vx) < PX.FEEL.slide + 9 && PX.hangs(cur.G, S, 1 - i) // on your feet with your partner's weight on the rope: heels in
+  if (load && Math.abs(o.x - p.x) > 8) m.d = o.x > p.x ? 'R' : 'L'
+  m.vault -= dt; let k = m.vault > 0 || p.way ? 'grip' : tk > run.n + 8 && p.on ? 'cheer' : load ? 'brace' : p.hold === 1 ? (reel > 0 ? 'haul' : 'brace') : p.hold === 2 ? 'hang' : p.hold === 3 ? 'grip' : p.hold === 5 ? 'cling' : p.hold === 4 || hung ? 'swing' : !p.on && Math.abs(p.vx) > 190 ? 'tumble' : !p.on ? (p.vy < -110 ? 'rise' : p.vy < 110 ? 'apex' : 'fall') : Math.abs(p.vx) > 14 ? 'run' : m.down < .2 ? 'land' : 'idle'
   const loose = p.dead ? ragdoll(p, o, m, i, x, y, dt) : null; if (loose) k = loose.k
   if (k !== m.k && !(p.dead || k in SNAP || p.hold > 1 || m.vault > 0)) { if (k !== m.next) { m.next = k; m.wait = 0 } m.wait += dt; if (m.wait < .05) k = m.k } else m.next = ''
   if (k !== m.k) { if (k === 'cheer' && !i) { sfx('cheer'); shine(x, y - 40, 16, ['#ffd870', '#f07ca0', '#7df0c0', '#ffffff']) } m.k = k; m.t = 0 } m.t += dt; let n

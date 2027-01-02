@@ -41,6 +41,21 @@ const maps = ['tide-line', 'the-arch', 'rope-toy'].map(id => { const rows = fs.r
       for (const d of ['l', 'r']) { const S = begin(W); put(S, 0, x, y); put(S, 1, x + dx, y + dy, 0); if (gap(W, S) > 97) continue; tries++; for (let n = 0; n < 240 && !S.wet; n++) { tick(W, S, [K(d), K('')]); worst = Math.max(worst, gap(W, S) - FEEL.rope) } } } }
   ok(tries > 5000 && worst < 15, `walk away while your partner is stuck under a ledge: the rope is at most ${worst.toFixed(1)} px too long (${tries} tries all over the maps)`)
 }
+{ // pulled up from under a ledge: you climb out around its edge, whatever the ledge looks like and wherever your partner stands
+  const deg = [-60, -40, -20, 0, 20, 40, 60], box = (l, r, t, b) => (x, y) => x >= l && x <= r && y >= t && y <= b, top = 20 * T, edge = 20 * T; let tries = 0, up = 0; const left = []
+  for (const [name, ...parts] of [['cliff', box(5, 19, 20, 41)], ['thin ledge', box(10, 19, 20, 20)], ['small ledge', box(17, 19, 20, 20)], ['slab', box(8, 19, 20, 21)], ['overhang', box(5, 19, 20, 20), box(5, 17, 21, 41)], ['deep overhang', box(5, 19, 20, 21), box(5, 16, 22, 41)]]) {
+    const W = world(Array.from({ length: 44 }, (_, y) => Array.from({ length: 40 }, (_, x) => y > 41 || parts.some(f => f(x, y)) ? '#' : y === 41 && x < 3 && x ? 'AB'[x - 1] : '.').join('')))
+    for (const back of [0, 16, 36, 64]) for (const a of deg) for (const [push, dead] of [['', 0], ['r', 0], ['l', 0], ['', 1]]) { const S = begin(W), x = edge - 7.9 - back, t = a * Math.PI / 180; if (!W.at(x - 7, top + 4) && !W.at(x + 7, top + 4)) continue
+      put(S, 0, x, top); put(S, 1, x + Math.sin(t) * 92, top + Math.cos(t) * 92, 0); if (inRock(W, S.p[1])) continue; S.p[1].dead = dead; for (let n = 0; n < 60; n++) tick(W, S, [K('h'), K(push)])
+      tries++; let n = 0; while (n < 420 && !(S.p[1].on && S.p[1].y < top + 2)) { tick(W, S, [K('p'), K(push)]); n++ } if (n < 420) up++; else left.push(name) } }
+  ok(tries > 300 && up === tries, `pulling someone up always gets them onto the ledge (${up} of ${tries})${left.length ? ', stuck at: ' + [...new Set(left)].join(', ') : ''}`)
+}
+{ // let go of Hold in the middle of their swing: you stay on your feet, and a fall drags you slowly enough to press Hold
+  const W = world(Array.from({ length: 60 }, (_, y) => Array.from({ length: 70 }, (_, x) => y > 57 || x < 30 && y > 19 ? '#' : y === 19 && x > 2 && x < 5 ? 'AB'[x - 3] : '.').join(''))), top = 20 * T, edge = 30 * T, side = (v, x) => K(Math.abs(v) < 20 ? 'r' : v > 0 ? 'r' : 'l'); let off = 0, tries = 0, fast = 0, soon = 99
+  for (const back of [10, 40, 70]) for (let n0 = 60; n0 < 600; n0 += 11) { const S = begin(W); put(S, 0, edge - 7.9 - back, top); put(S, 1, edge + 14, top + Math.sqrt(94 * 94 - (22 + back) ** 2), 0); for (let n = 0; n < n0; n++) tick(W, S, [K('h'), side(S.p[1].vx)]); tries++; for (let n = 0; n < 120; n++) tick(W, S, [K(''), side(S.p[1].vx)]); if (!S.p[0].on) off++ }
+  for (const back of [0, 10, 20, 40, 60, 80]) { const S = begin(W); put(S, 0, edge - 7.9 - back, top); put(S, 1, Math.min(edge + 9, edge - back + 24), top); for (let n = 1; n < 400; n++) { tick(W, S, [K(''), K(S.p[1].on ? 'r' : '')]); if (S.p[0].on) fast = Math.max(fast, Math.abs(S.p[0].vx)); else { soon = Math.min(soon, n / 60); break } } }
+  ok(!off && fast < 95 && soon > .8, `a partner's swing never throws you off your feet (${off} of ${tries}), and one who falls drags you at ${fast.toFixed(0)} px a second at most, ${soon === 99 ? 'never off the edge' : 'off the edge after ' + soon.toFixed(1) + ' s at the earliest'}`)
+}
 { // random hands on every map: nothing breaks, and the rope stays about as long as it is
   const R = dice(21); let steps = 0, nan = 0, rock = 0, far = 0, worst = 0
   for (const [, W] of maps) for (let k = 0; k < 14; k++) { const S = begin(W), f = W.fires[Math.floor(R() * W.fires.length)], q = ['', ''], till = [0, 0]; if (f) S.p.forEach((p, i) => put(S, i, f[0] + i * 4, f[1]))

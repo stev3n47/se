@@ -23,7 +23,15 @@ It is 4 tiles long, about two body heights, and hardly stretches. **That's short
 
 It passes straight behind rock instead of catching on it, which keeps every swing the same. If you'd rather it bent around corners, set `bend` to 1 in `FEEL`. The levels haven't been checked that way.
 
-If your partner falls and you just stand there, you slide off after them in about half a second. Hold within about 0.4 seconds to save you both.
+**On your feet you are about three times as heavy as in the air.** So if you just stand there:
+
+- A partner who hangs or swings can't throw you off. They can swing from you even if you don't press Hold.
+- A partner who falls and jerks the rope tight drags you toward the edge, at 90 pixels a second at most. You have about a second to press Hold.
+- If you walk toward them, you go along with them. That's how you follow a partner who jumps too far for the rope.
+
+Hold still does what standing can't: it never slips, it lets you pull, and it starts a launch.
+
+**Nobody gets stuck under a ledge.** Whoever is pulled up into the underside of one climbs out around its nearest edge and up onto it. Pushing left or right picks the side. If the rope is too short to get around, the one who pulls shuffles toward the edge first. It works when you walk backward to haul them up, and for a body too.
 
 ## The launch
 
@@ -65,7 +73,7 @@ If they're holding on to something, nothing moves until they let go.
 The body stays on the rope for the rest of the level.
 
 - **It's limp.** It slides, flops once when it lands, hangs from its harness and passes under low gaps. It weighs about as much as you do.
-- **You can walk** at about two thirds of full speed while it slides behind you. If it slips over an edge it drags you off after about 0.8 seconds, so hold or keep walking.
+- **You can walk** at about two thirds of full speed while it slides behind you. If it slips over an edge it can drag you after it, so hold or keep walking.
 - **You can jump freely** while the rope is slack. Once it's tight you're lifting the body too, so pull it close before a big jump.
 - **You can still launch.** Hold near the edge with the body hanging, and your left and right now swing the body. Jump, and its weight carries you. This is how you cross gaps alone.
 - **Pull works from a ring or a wall,** not only from the ground. You can also use the rings that belonged to your partner.
@@ -89,7 +97,10 @@ All of them are in `FEEL` at the top of the file, in pixels and seconds. A tile 
 | `pump` | 260 | How strongly you can push a swing |
 | `whirl` | 850 | The fastest a swing can get. This sets the speed of full circles |
 | `bounce` | .85 | How much speed is left after kicking off a wall |
-| `drag` | 260 | How well your feet grip when a falling partner pulls you |
+| `sturdy` | .35 | How easily the rope moves you when you're on your feet. 1 is as easily as in the air, and lower is firmer |
+| `drag` | 300 | How well your feet grip when a falling partner pulls you |
+| `slide` | 90 | The fastest a partner can drag you over the ground |
+| `lip` | 110 | How fast you climb out around the edge of a ledge |
 | `haul`, `tow` | 60, 45 | How fast you bring them up by pulling, and by walking back |
 | `wall` | 7 | Seconds you can cling to rock |
 | `strain`, `slip` | 3.8, 1.2 | Seconds left when it starts to hurt, and when you start to slip |
@@ -146,7 +157,11 @@ With a body instead of a partner, the timing is tighter. For a level launch you 
   - A deadly fall didn't kill if it ended by sliding onto the edge of a ledge.
 - After those repairs, 11 million steps of random buttons: never inside rock, and more than 10 pixels of stretch in about 1 step in 7,000.
 - One more, fixed after that: if one of you walked away while the other hung stuck under a ledge, the rope kept getting longer, in the worst corner of our maps by 6 tiles. Now you can't walk on once the rope is 4 pixels too long. In 9,912 tries all over the maps, it was never more than 12 pixels too long.
-- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 14 kills one of you, and the same again kills you both. In The Arch none do, because the sea is below.
+- Two more, found by playing on real phones:
+  - Pulled up under a ledge, a climber's head jammed against it. In 364 tries with six kinds of ledge, 239 got stuck. Now none do.
+  - Letting go of Hold during a swing threw you off your feet, 150 times out of 150. Now it never does.
+  - After these two, the pair still finished all 1,500 seeded levels, and a lone survivor finished all 120 tried. Two phones in the real online room agreed on every step.
+- Tide Line takes the pair about 85 seconds, and The Arch about 42. They never miss, so expect to take much longer. In Tide Line about 1 mid-air slip in 50 kills. It was 1 in 7 before standing still could hold a partner. In The Arch none do, because the sea is below.
 - The same buttons gave the same result, to the last bit, in two different JavaScript engines (V8 and QuickJS), including four runs with a death and a body. It uses only add, subtract, multiply, divide and square root, because browsers can disagree on sine and cosine.
 
 **Not checked:** a real iPhone or Android, the online room, or how it feels in your hands. Good numbers can still feel wrong. Trust your thumbs over this page.

@@ -264,7 +264,9 @@ const physics = (() => {
 //   Jump while you are anchored lets go and jumps at once. Do it when your partner is fastest and the swing carries you both: a launch.
 //   Pull plants your feet and takes in the rope, hand over hand. Let go of Pull but keep Hold, and the rope stays that short.
 //   Fall too far and you die. Your body stays on the rope, limp, and your partner has to drag it, hang it, swing it and haul it to the end.
-//   If you just stand there, a partner who falls drags you off the edge in half a second. Hold to stop it, or walk away from the edge to haul them up.
+//   On your feet you are about three times as heavy as in the air. So standing still holds a partner who hangs or swings gently. A hard swing or a long fall
+//   makes you slide, slowly enough to press Hold. Walk toward your partner and you go along with them. Walk away from the edge to haul them up.
+//   Nobody gets stuck under a ledge: whoever is being pulled up climbs out around its lip.
 const T = 24
 const FEEL = {
   run: 145, accel: 1500, stop: 2200, air: 950,           // speed, and how fast you reach it
@@ -272,7 +274,7 @@ const FEEL = {
   coyote: .09, buffer: .12,                              // a little forgiveness on both sides of a jump
   rope: 96, shortest: 34, haul: 60,                      // rope length from waist to waist (4 tiles, about 2 body heights), the shortest it gets, pull-up speed
   pump: 260, whirl: 850, swingDrag: .05, bounce: .85,    // how hard you push a swing, the fastest a swing gets at the bottom, how slowly it dies, how much speed is left after you kick off a wall
-  drag: 260, tow: 45,                                    // standing with a partner on the end of the rope: your grip on the ground, and how fast you can walk while hauling them
+  sturdy: .35, drag: 300, slide: 90, tow: 45, lip: 110,   // standing with a partner on the end of the rope: how easily you are moved (1 is as easily as in the air), your grip on the ground, the fastest you can be dragged, how fast you walk while hauling them, and how fast someone climbs out around the lip of a ledge
   deadly: 264, cushion: 0, scrape: 420, lug: 95, light: 1.1, fling: 600,        // the longest fall you survive (11 tiles, about 5 body heights, just as you reach top speed), and an old idea that is off: seconds after a death when the partner lands softly. A body: how it grips the ground, how fast you can drag it, how light it is (1 is as heavy as you), how hard you can swing it
   bend: 0,                                               // 1: the rope bends around rock. 0: it passes behind, which keeps every swing the same
   reach: 18, grip: 2.4, mantle: 11, mantleRope: 34,      // how close a hand must be, seconds on a net, how low your feet can be and still climb onto a ledge
@@ -293,7 +295,7 @@ function world(rows) {
   const is = (map, x, y) => { const c = Math.floor(x / T), r = Math.floor(y / T); return c < 0 || c >= w || r < 0 || r >= h ? 0 : map[r * w + c] }
   return { rows, w, h, PW: w * T, PH, at, rock: (x, y) => is(solid, x, y), net: (x, y) => is(net, x, y), water: (x, y) => is(water, x, y), rings, knots, fires, A, B, F }
 }
-const person = ([x, y], face = 1) => ({ x, y, vx: 0, vy: 0, on: 1, face, hold: 0, ref: -1, hx: 0, hy: 0, slot: 0, coyote: 0, want: 0, was: 0, let: 0, letRef: 0, grip: 0, arm: FEEL.wall, side: 0, pulled: 0, dug: 0, dead: 0, top: y, died: 0, cutting: 0, land: 0 })
+const person = ([x, y], face = 1) => ({ x, y, vx: 0, vy: 0, on: 1, face, hold: 0, ref: -1, hx: 0, hy: 0, slot: 0, coyote: 0, want: 0, was: 0, let: 0, letRef: 0, grip: 0, arm: FEEL.wall, side: 0, pulled: 0, dug: 0, way: 0, out: 0, give: 0, dead: 0, top: y, died: 0, cutting: 0, land: 0 })
 const begin = W => ({ t: 0, p: [person(W.A), person(W.B)], lock: 0, over: 0, hit: -999, wrap: [], knots: W.knots.map(k => ({ x: k.x, y: k.y + k.r, vx: 0, vy: 0 })), wet: 0, tight: 0, own: 0 })
 const copy = S => ({ t: S.t, p: [{ ...S.p[0] }, { ...S.p[1] }], lock: S.lock, over: S.over, hit: S.hit, wrap: S.wrap.slice(), knots: S.knots.map(k => ({ ...k })), wet: S.wet, tight: S.tight, own: S.own })
 const HELD = { ground: 1, ring: 2, net: 3, knot: 4, wall: 5 }
@@ -344,7 +346,9 @@ function wrap(W, S, was) { // was: where the waists were a tick ago
 }
 
 /** is climber i hanging on a tight rope from someone who is holding on */
-const hangs = (W, S, i) => !S.p[i].on && !S.p[i].hold && S.p[1 - i].hold > 0 && gap(W, S) > (S.lock || FEEL.rope) - 3
+const hangs = (W, S, i) => { const o = S.p[1 - i]; return !S.p[i].on && !S.p[i].hold && (o.hold > 0 || steady(o)) && gap(W, S) > (S.lock || FEEL.rope) - 3 }
+// standing firm enough to hang from: on your feet, alive, and not being dragged along
+const steady = o => o.on && !o.dead && abs(o.vx) < FEEL.run + 1
 
 const q0 = x => x || 0
 /** back on your feet beside your partner, who has to be standing: at the end, or at a campfire if the game allows it */
@@ -378,9 +382,30 @@ function grab(W, S, i) {
   return 0
 }
 const REF = p => p.hold === 2 ? 100 + p.ref : p.hold === 4 ? 200 + p.ref : p.hold === 5 ? 400 : 300
+/** someone who is pulled up into the underside of a ledge: where is the nearest lip they can climb out around? Sets way (-1 left, 1 right) and out (the x to get to) */
+function findLip(W, S, i, x) {
+  const p = S.p[i], a = S.p[1 - i], ay = a.y - mid(a) - p.y + mid(p); let best = 1e9, short = 0; p.way = 0
+  for (const s of x < 0 ? [-1, 1] : [1, -1]) for (let n = 0, c = Math.floor((p.x - s * 7.9) / T); n < 5; n++, c += s) {
+    const X = s > 0 ? (c + 1) * T + 7.95 : c * T - 7.95, far = abs(X - p.x); if ((X - p.x) * s < -.1) continue
+    let free = !hits(W, X, p.y, p); for (let d = 6; free && d < far; d += 6) if (hits(W, p.x + s * d, p.y, p)) free = 0
+    if (!free) break; if (hits(W, X, p.y - 5, p)) continue // still rock overhead
+    const long = len(X - a.x, ay) > FEEL.rope + 1 ? 200 : 0, cost = far + long - (x === s ? 30 : 0); if (cost < best) { best = cost; p.way = s; p.out = X; short = long } break } // the side they push toward wins if it is about as near
+  if (short && p.way) { const X = a.hx + p.way * FEEL.tow * H; if (a.hold === 1 && W.at(X + p.way * 7.9, a.y + 2) && !hits(W, X, a.y, a)) a.hx = X; p.way = 0 } // the rope is too short to get around: whoever pulls shuffles toward the edge
+  return p.way
+}
+/** and the climb itself: out from under the ledge, up past its edge, and onto it. lifted: is the partner still pulling? */
+function climbOut(W, S, i, lifted, x) {
+  const p = S.p[i], a = S.p[1 - i], F = FEEL; if (!lifted || p.on || p.hold || a.y > p.y - 8) { p.way = 0; return }
+  if (!p.way && !(hits(W, p.x, p.y - 1.5, p) && findLip(W, S, i, x))) return
+  const s = p.way, x0 = p.x, y0 = p.y, go = F.lip * H; p.vx = p.vy = 0; p.top = p.y
+  if (abs(p.out - p.x) > .01) { const X = p.x + clamp(p.out - p.x, -go, go); if (hits(W, X, p.y, p)) { p.way = 0; return } p.x = X }
+  else { const Y = p.y - go, top = Math.floor((p.y - .1) / T) * T; if (hits(W, p.x, Y, p)) { p.way = 0; return } p.y = Y // up, until the feet are level with the top
+    if (Y <= top && W.at(p.x - s * 11, top + 2) && !hits(W, p.x - s * 4, top, p)) { p.x -= s * 4; p.y = top; p.on = 1; p.way = 0 } }
+  const g = gap(W, S); if (S.lock && g > S.lock) S.lock = min(F.rope, g); if (g > F.rope + 2) { p.x = x0; p.y = y0; p.on = 0; p.way = 0 }
+}
 function sub(W, S, inp) {
   const F = FEEL, P = S.p
-  for (let i = 0; i < 2; i++) { const p = P[i], q = inp[i]; p.dug = 0; p.want -= H; p.let -= H; p.coyote = p.on ? F.coyote : p.coyote - H; p.pulled -= H; if (p.on || p.hold === 2) p.arm = F.wall; const want = !p.dead && (q.hold || q.pull && (p.on || p.hold > 0) || p.hold > 0 && p.pulled > 0); if (q.x && !p.hold) p.face = q.x > 0 ? 1 : -1
+  for (let i = 0; i < 2; i++) { const p = P[i], q = inp[i]; p.dug = 0; p.give = p.on && (P[1 - i].x - p.x) * q.x > 0 ? 1 : 0; p.want -= H; p.let -= H; p.coyote = p.on ? F.coyote : p.coyote - H; p.pulled -= H; if (p.on || p.hold === 2) p.arm = F.wall; const want = !p.dead && (q.hold || q.pull && (p.on || p.hold > 0) || p.hold > 0 && p.pulled > 0); if (q.x && !p.hold) p.face = q.x > 0 ? 1 : -1
     if (p.hold === 5) { p.arm -= H; if (p.arm < F.slip) { p.hy += 14 * H; if (!W.at(p.hx + p.side * 12, p.hy - 26) || hits(W, p.hx, p.hy, p)) p.arm = 0 } } // tired hands slide, then let go
     if (p.hold && (!want && !(p.hold === 5 && p.want > 0) || p.hold === 3 && (p.grip -= H) < 0 || p.hold === 5 && p.arm <= 0)) { p.letRef = REF(p); p.let = p.hold === 1 ? 0 : .22; if (p.hold > 1) p.coyote = p.hold === 5 && p.arm <= 0 ? 0 : F.coyote; p.hold = 0 }
     if (p.hold === 1 && p.want > 0) { p.hold = 0; p.pulled = 0; p.coyote = F.coyote; p.on = 1 } // jump while anchored: let go and jump
@@ -391,10 +416,12 @@ function sub(W, S, inp) {
   const [a, b] = P, one = (a.hold ? 1 : 0) + (b.hold ? 1 : 0) === 1, k = a.hold ? 0 : 1, an = P[k]
   if (!one && !(a.hold && b.hold && a.hold !== 4 && b.hold !== 4) || one && S.own !== k) S.lock = 0; else if (!one && S.lock) S.lock = min(F.rope, max(S.lock, gap(W, S))) // both holding: the rope stays as short as it was pulled, unless tired hands slide apart
   if (one && an.hold !== 4 && inp[k].pull) { an.pulled = .14; const g = gap(W, S); if (g > F.shortest) { S.own = k; S.lock = min(S.lock || F.rope, max(F.shortest, g - 6, min(S.lock || F.rope, g) - F.haul * H)) } }
+  const L0 = S.lock || F.rope, tight = gap(W, S) > L0 - 1.5
+  for (let i = 0; i < 2; i++) { const p = P[i], o = P[1 - i], x = inp[1 - i].x; climbOut(W, S, i, (tight || p.way) && (o.hold && o.hold !== 4 && inp[1 - i].pull || o.on && !o.hold && !o.dead && x && (o.x - p.x) * x > 0), inp[i].x) }
   const L = S.lock || F.rope, taut = gap(W, S) > L - 1.5
-  for (let i = 0; i < 2; i++) { const p = P[i], q = inp[i]; if (p.hold && p.hold !== 4) { p.vx = p.vy = 0; p.x += clamp(p.hx - p.x, -2, 2); p.y += clamp(p.hy - p.y, -2.5, 2.5); if (p.hold > 1) p.on = 0; continue } if (p.hold === 4) continue
-    const o = P[1 - i], hanging = !p.on && taut && o.hold; if (hanging) p.arm = min(F.wall, p.arm + F.rest * H)
-    if (p.on) { const load = taut && !o.on && !o.hold && o.y > p.y + 8, away = (p.x - o.x) * q.x > 0, v = load && away && gap(W, S) > L + 4 ? 0 : q.x * (load && away ? F.tow : F.run), r = (q.x ? F.accel : load ? F.drag : F.stop) * H; p.dug = load && away ? 1 : 0; if (p.dead) p.vx -= clamp(p.vx, -F.scrape * H, F.scrape * H); else p.vx += clamp((taut && o.dead && o.on && away ? clamp(v, -F.lug, F.lug) : v) - p.vx, -r, r) }
+  for (let i = 0; i < 2; i++) { const p = P[i], q = inp[i]; if (p.way) continue; if (p.hold && p.hold !== 4) { p.vx = p.vy = 0; p.x += clamp(p.hx - p.x, -2, 2); p.y += clamp(p.hy - p.y, -2.5, 2.5); if (p.hold > 1) p.on = 0; continue } if (p.hold === 4) continue
+    const o = P[1 - i], hanging = !p.on && taut && (o.hold || steady(o)); if (hanging) p.arm = min(F.wall, p.arm + F.rest * H)
+    if (p.on) { const load = taut && !o.on && !o.hold && o.y > p.y + 8, pulled = taut && !o.on && !p.dead, away = (p.x - o.x) * q.x > 0, v = o.way || load && away && gap(W, S) > L + 4 ? 0 : q.x * (load && away ? F.tow : F.run), r = q.x ? F.accel * H : pulled ? 0 : F.stop * H; p.dug = load && away ? 1 : 0; if (p.dead) p.vx -= clamp(p.vx, -F.scrape * H, F.scrape * H); else p.vx += clamp((taut && o.dead && o.on && away ? clamp(v, -F.lug, F.lug) : v) - p.vx, -r, r) }
     else if (hanging) { const [px, py] = pivot(S, i), dx = p.x - px, dy = p.y - mid(p) - py, d = len(dx, dy) || 1, along = (p.vx * dy - p.vy * dx) / d * q.x // pushing always works along the circle, so holding one way takes you right round
       if (along < 0 || p.vx * p.vx + p.vy * p.vy + 2 * F.up * (d - dy) < F.whirl * F.whirl) { const f = (p.dead ? F.fling : F.pump) * H; p.vx += q.x * f * (dy / d); p.vy -= q.x * f * (dx / d) } p.vx *= 1 - F.swingDrag * H; p.vy *= 1 - F.swingDrag * H }
     else if (!p.dead && q.x && (abs(p.vx) < F.run || p.vx * q.x < 0)) p.vx = clamp(p.vx + q.x * F.air * H, -max(F.run, abs(p.vx)), max(F.run, abs(p.vx))); else if (!p.dead && !q.x && abs(p.vx) < F.run) p.vx -= clamp(p.vx, -F.air * .35 * H, F.air * .35 * H)
@@ -406,15 +433,18 @@ function sub(W, S, inp) {
     const dx = q.x - o.x, dy = q.y - o.y, d = len(dx, dy) || 1, ux = dx / d, uy = dy / d; q.vy += F.up * H; if (on) { const f = F.pump * push / on * H; q.vx += f * uy; q.vy -= f * ux } const drag = 1 - (on ? F.swingDrag : .9) * H; q.vx *= drag; q.vy *= drag
     const v = q.vx * ux + q.vy * uy; q.vx -= v * ux; q.vy -= v * uy; q.x += q.vx * H; q.y += q.vy * H; const ex = q.x - o.x, ey = q.y - o.y, e = len(ex, ey) || 1; const qx = q.x - q.vx * H, qy = q.y - q.vy * H; q.x = o.x + ex / e * o.r; q.y = o.y + ey / e * o.r
     for (const p of P) if (p.hold === 4 && p.ref === j && hits(W, ...seat(W, S, p), p)) { q.x = qx; q.y = qy; q.vx *= -.3; q.vy *= -.3; break } }
-  rope(W, S, L); if (one && taut) stiff(W, S, 1 - k, inp[1 - k].x, L)
-  for (let i = 0; i < 2; i++) { const p = P[i]; if (p.hold && p.hold !== 4) continue; if (p.hold === 4) { ride(W, S, p); continue } slide(W, p, p.vx * H, 0, taut && (P[1 - i].hold || p.dead), S, L); slide(W, p, 0, p.vy * H, 0) }
+  rope(W, S, L)
+  for (let i = 0; i < 2; i++) { const p = P[i], o = P[1 - i]; if (!taut || !p.on || p.hold || p.dead || o.on) continue // on your feet, your grip on the ground works against the rope
+    const s = o.x > p.x ? 1 : -1, v = p.vx * s; if (!inp[i].x) p.vx -= clamp(p.vx, -F.drag * H, F.drag * H); if (v > F.slide && inp[i].x * s <= 0) p.vx = s * F.slide }
+  if (one && taut) stiff(W, S, 1 - k, inp[1 - k].x, L)
+  for (let i = 0; i < 2; i++) { const p = P[i]; if (p.way || p.hold && p.hold !== 4) continue; if (p.hold === 4) { ride(W, S, p); continue } slide(W, p, p.vx * H, 0, taut && (P[1 - i].hold || p.dead), S, L); slide(W, p, 0, p.vy * H, 0) }
   stretch(W, S, L)
   for (const p of P) if (p.on && !p.hold && !hits(W, p.x, p.y + 1.5, p)) p.on = 0 // the rope can lift you off your feet
 }
 const seat = (W, S, p) => { const o = W.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r; return [o.x + (q.x - o.x) * u, o.y + (q.y - o.y) * u + FEEL.hand] } // where the feet of someone on a swing rope are
 function ride(W, S, p) { const o = W.knots[p.ref], q = S.knots[p.ref], u = 1 - p.slot * 30 / o.r, [x, y] = seat(W, S, p), nx = p.x + clamp(x - p.x, -5, 5), ny = p.y + clamp(y - p.y, -5, 5), in_ = hits(W, p.x, p.y, p); if (in_ || !hits(W, nx, p.y, p)) p.x = nx; if (in_ || !hits(W, p.x, ny, p)) p.y = ny; p.vx = q.vx * u; p.vy = q.vy * u; p.on = 0 }
 // how easily someone moves along the rope: not at all when anchored, only along the arc when on a swing rope
-function ease(W, S, p, nx, ny) { if (p.hold === 4) { const o = W.knots[p.ref], q = S.knots[p.ref], t = ((q.y - o.y) * nx - (q.x - o.x) * ny) / o.r; return t * t * .6 } return p.hold || p.dug ? 0 : p.dead ? FEEL.light : 1 }
+function ease(W, S, p, nx, ny) { if (p.hold === 4) { const o = W.knots[p.ref], q = S.knots[p.ref], t = ((q.y - o.y) * nx - (q.x - o.x) * ny) / o.r; return t * t * .6 } return p.hold || p.dug || p.way ? 0 : p.dead ? FEEL.light : p.on && !p.give ? FEEL.sturdy : 1 }
 function pushAlong(W, S, p, nx, ny, v) { if (p.hold === 4) { const o = W.knots[p.ref], q = S.knots[p.ref], tx = (q.y - o.y) / o.r, ty = -(q.x - o.x) / o.r, k = (tx * nx + ty * ny) * v; q.vx += tx * k; q.vy += ty * k } else { p.vx += nx * v; p.vy += ny * v } }
 function rope(W, S, L) { // stop them moving apart once the rope is tight. Each one is pulled toward the next point on the rope
   const room = max(0, L - gap(W, S)) / H // the speed that would use up the last of the slack in this step
@@ -427,8 +457,8 @@ function stiff(W, S, i, x, L) { // above someone who is holding on, the rope sta
   const v = (p.vx * dx + p.vy * dy) / d - (L - d) * 8; if (v < 0) { p.vx -= v * dx / d; p.vy -= v * dy / d }
 }
 function stretch(W, S, L) { // take back any stretch, gently, without passing through rock
-  const over = min(4, gap(W, S) - L); if (over <= 0) return; const w = (S.p[0].hold || S.p[0].dug ? 0 : 1) + (S.p[1].hold || S.p[1].dug ? 0 : 1); if (!w) return
-  for (const i of [0, 1]) { const p = S.p[i]; if (p.hold || p.dug) continue; const q = pivot(S, i), dx = q[0] - p.x, dy = q[1] - p.y + mid(p), d = len(dx, dy); if (d < 1) continue; slide(W, p, dx / d * over / w, 0, 1, S, L); slide(W, p, 0, dy / d * over / w, 1) }
+  const over = min(4, gap(W, S) - L); if (over <= 0) return; const firm = i => S.p[i].hold || S.p[i].dug || S.p[i].way || S.p[i].on && !S.p[i].give && !S.p[i].dead && !S.p[1 - i].on && !S.p[1 - i].hold, w = (firm(0) ? 0 : 1) + (firm(1) ? 0 : 1); if (!w) return
+  for (const i of [0, 1]) { const p = S.p[i]; if (firm(i)) continue; const q = pivot(S, i), dx = q[0] - p.x, dy = q[1] - p.y + mid(p), d = len(dx, dy); if (d < 1) continue; slide(W, p, dx / d * over / w, 0, 1, S, L); slide(W, p, 0, dy / d * over / w, 1) }
 }
 
 return { T, FEEL, world, begin, copy, HELD, points, pivot, gap, hangs, revive, tick }
@@ -542,7 +572,8 @@ class Pair {
   }
   rings(a, b, via, i, s) { // one holds, the other swings underneath, turn by turn
     const W = this.W, R = v => v.kind === 'wall' ? v : W.rings[v.id], got = via[0].kind === 'wall' ? 5 : 2; let who = i
-    if (!this.take(tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => R(via[0]).x, 1), follow(S, 1 - who, a, s, false)), S => S.p[who].hold === got, 200), got === 5 ? 'cling' : 'grab ring')) return false
+    if (!this.take(tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => R(via[0]).x, 1), follow(S, 1 - who, a, s, false)), S => S.p[who].hold === got, 200), got === 5 ? 'cling' : 'grab ring')
+      && !this.take(tryAll(W, this.S, HOP, (S, m, o) => both(who, hop(S, who, m, o, a, s, () => R(via[0]).x, 1), { x: s, jump: false, hold: false }), S => S.p[who].hold === got && hangs(W, S, 1 - who), 200), 'go along')) return false // too far for the rope? Then the partner runs off the ledge with them
     let from = [a, via[0]]; const slipped = S => got === 5 && !S.p[i].hold, sw = [], free0 = [{ off: 0, hold: 0, stop: slipped }]; for (const off of [3, 16]) for (const hold of [0, 9, 30]) sw.push({ off, hold, stop: slipped })
     for (let n = 1; n <= via.length; n++) { // the free one swings past the holder to the next ring, or to the far side
       const free = 1 - who, to = via[n] ?? b, ground = from[0].kind === 'ledge' ? from[0] : null
@@ -1039,7 +1070,9 @@ function dress(i, dt) {
   const p = S.p[i], o = S.p[1 - i], m = duo[i], u = clamp((clock - WAIT) * 60 - tk, 0, 1), moved = playing || dt > .5, x = mix(was.p[i][0], p.x, u), y = mix(was.p[i][1], p.y, u), run = cur.run
   const hung = PX.hangs(cur.G, S, i); if (moved) { m.far += Math.abs(x - m.x); m.vx = p.vx; m.vy = p.vy } else m.vx = m.vy = 0
   m.x = x; m.y = y; m.down += dt; if (hung || p.hold > 1) ; else if (p.hold === 1) { if (Math.abs(o.x - p.x) > 8) m.d = o.x > p.x ? 'R' : 'L' } else if (p.on ? Math.abs(p.vx) > 8 : true) m.d = p.face > 0 ? 'R' : 'L'
-  m.vault -= dt; let k = m.vault > 0 ? 'grip' : tk > run.n + 8 && p.on ? 'cheer' : p.hold === 1 ? (reel > 0 ? 'haul' : 'brace') : p.hold === 2 ? 'hang' : p.hold === 3 ? 'grip' : p.hold === 5 ? 'cling' : p.hold === 4 || hung ? 'swing' : !p.on && Math.abs(p.vx) > 190 ? 'tumble' : !p.on ? (p.vy < -110 ? 'rise' : p.vy < 110 ? 'apex' : 'fall') : Math.abs(p.vx) > 14 ? 'run' : m.down < .2 ? 'land' : 'idle'
+  const load = p.on && !p.hold && !o.on && Math.abs(p.vx) < PX.FEEL.slide + 9 && PX.hangs(cur.G, S, 1 - i) // on your feet with your partner's weight on the rope: heels in
+  if (load && Math.abs(o.x - p.x) > 8) m.d = o.x > p.x ? 'R' : 'L'
+  m.vault -= dt; let k = m.vault > 0 || p.way ? 'grip' : tk > run.n + 8 && p.on ? 'cheer' : load ? 'brace' : p.hold === 1 ? (reel > 0 ? 'haul' : 'brace') : p.hold === 2 ? 'hang' : p.hold === 3 ? 'grip' : p.hold === 5 ? 'cling' : p.hold === 4 || hung ? 'swing' : !p.on && Math.abs(p.vx) > 190 ? 'tumble' : !p.on ? (p.vy < -110 ? 'rise' : p.vy < 110 ? 'apex' : 'fall') : Math.abs(p.vx) > 14 ? 'run' : m.down < .2 ? 'land' : 'idle'
   const loose = p.dead ? ragdoll(p, o, m, i, x, y, dt) : null; if (loose) k = loose.k
   if (k !== m.k && !(p.dead || k in SNAP || p.hold > 1 || m.vault > 0)) { if (k !== m.next) { m.next = k; m.wait = 0 } m.wait += dt; if (m.wait < .05) k = m.k } else m.next = ''
   if (k !== m.k) { if (k === 'cheer' && !i) { sfx('cheer'); shine(x, y - 40, 16, ['#ffd870', '#f07ca0', '#7df0c0', '#ffffff']) } m.k = k; m.t = 0 } m.t += dt; let n
