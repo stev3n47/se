@@ -11,6 +11,8 @@ const LOOK = {
   glass: { css: ['#0f4438', '#1b6450', '#ffd76a', '#1d2a10', '#dfeee8', '#9dbfb4'], dir: 'glass', mote: '#fffbd0', deep: [14, 62, 52], mini: '#5fc08a', haze: [204, 234, 214], dust: ['#e6f4a8', '#b8e078', '#78be58'], vine: ['#104c36', '#1c7042', '#3c964a', '#b8e078'], leaf: ['#b8e078', '#78be58', '#ffb4b8'] } }
 const LIGHT = { dawn: [255, 222, 214], day: [255, 255, 255], gold: [255, 214, 166], dusk: [196, 162, 212], night: [104, 116, 178] }
 const SHAPE = { climb: 'climb to the top', crossing: 'cross to the far side', dive: 'go down, then back up', switchback: 'floor by floor' }, LANDNAME = { sea: 'The sea stack', wreck: 'The wreck', town: 'Harbour town', glass: 'The glasshouse' }
+/** whose picture each climber wears: the first one, and the second */
+const cast = ['fox', 'otter']
 const IMG = {}, ready = Promise.all(Object.entries(ART).map(([k, src]) => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = src; IMG[k] = i })))
 const glow = (rgb, r = 64) => { const c = mk(r * 2, r * 2), x = c.getContext('2d'), q = x.createRadialGradient(r, r, 0, r, r, r); q.addColorStop(0, hex(rgb, 1)); q.addColorStop(.35, hex(rgb, .5)); q.addColorStop(1, hex(rgb, 0)); x.fillStyle = q; x.fillRect(0, 0, r * 2, r * 2); return c }
 const WARM = glow([255, 176, 92]), GOLD = glow([255, 214, 128]), COOL = glow([150, 190, 255]), MOON = glow([190, 214, 255])

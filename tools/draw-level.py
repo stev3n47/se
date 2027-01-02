@@ -27,7 +27,7 @@ SHEET = json.load(open(os.path.join(ART, 'sheets.json'))); SHEET.update(json.loa
 LAND = S.get('land', 'sea'); land = None if LAND == 'sea' else f'lands/{LAND}/'
 night = '_evening' if S.get('look') in ('evening', 'dusk', 'night') and not land else ''
 at = lambda x, h: ('#' if 0 <= x < W and G[0][x] == '#' else '.') if h >= H else '#' if x < 0 or x >= W or h < 0 else G[H - 1 - h][x]
-rock = lambda x, h: at(x, h) == '#'
+rock = lambda x, h: at(x, h) in '#S'
 Y = lambda h: PH - h * T
 water = max([h for h in range(H) if '~' in G[H - 1 - h]], default=-1) + 1
 im = Image.new('RGBA', (PW, PH), INK + (255,)); rnd = random.Random(8)

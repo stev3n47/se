@@ -77,6 +77,11 @@ const maps = ['tide-line', 'the-arch', 'rope-toy'].map(id => { const rows = fs.r
   const W = world(Array.from({ length: 24 }, (_, y) => Array.from({ length: 40 }, (_, x) => y > 20 || y === 16 && x < 15 || y === 18 && x > 20 && x < 24 ? '#' : y === 20 && x > 3 && x < 6 ? 'AB'[x - 4] : '.').join(''))), up = at => { const S = begin(W); put(S, 0, at, 21 * T); put(S, 1, at - 30, 21 * T); let top = 1e9; for (let n = 0; n < 60; n++) { tick(W, S, [K(n > 1 && n < 28 ? 'jr' : 'r'), K('')]); top = Math.min(top, S.p[0].y) } return 21 * T - top > 70 ? 1 : 0 }
   const out = [-20, -14, -8, -2, 4].map(d => up(15 * T + d)), far = up(15 * T - 60); ok(out.slice(1).every(Boolean) && !far, `a jump slips out around a ledge over your head from up to 14 px under its end (${out.join(' ')}), and not from deep below it`)
 }
+{ // wet kelp: you slide on when you let go, a hanging partner pulls you along, and Hold stops all of it
+  const on = c => world(Array.from({ length: 40 }, (_, y) => Array.from({ length: 60 }, (_, x) => y > 37 ? '#' : y > 11 && x < 30 ? (y === 12 ? c : '#') : y === 11 && x > 7 && x < 10 ? 'AB'[x - 8] : '.').join(''))), glide = c => { const W = on(c), S = begin(W); put(S, 0, 300, 12 * T); put(S, 1, 280, 12 * T); for (let n = 0; n < 60; n++) tick(W, S, [K('r'), K('r')]); const x = S.p[0].x; for (let n = 0; n < 90; n++) tick(W, S, [K(''), K('')]); return S.p[0].x - x }
+  const pulled = (c, k) => { const W = on(c), S = begin(W); put(S, 0, 30 * T - 40, 12 * T); put(S, 1, 30 * T + 10, 12 * T + 78, 0); let n = 0; for (; n < 600 && S.p[0].on; n++) tick(W, S, [K(k), K('')]); return S.p[0].on ? 99 : n / 60 }
+  const a = glide('#'), b = glide('S'), t = pulled('S', ''); ok(a < 8 && b > 25 && b < 60 && pulled('#', '') === 99 && t < 6 && t > .8 && pulled('S', 'h') === 99, `on wet kelp you slide on for ${b.toFixed(0)} px (${a.toFixed(0)} on rock), and a hanging partner pulls you off in ${t.toFixed(1)} s unless you hold`)
+}
 { // stand still, without Hold, on all kinds of ledge while your partner swings as hard as they can. Only a real drop that snaps the rope tight may move you
   let swept = 0, off = 0, tries = 0; const top = 20 * T, edge = 30 * T
   for (const [x0, thick] of [[10, 38], [25, 1], [25, 3], [27, 1], [29, 1]]) { const W = world(Array.from({ length: 60 }, (_, y) => Array.from({ length: 70 }, (_, x) => y > 57 || x >= x0 && x < 30 && y > 19 && y < 20 + thick ? '#' : y === 57 && x > 2 && x < 5 ? 'AB'[x - 3] : '.').join('')))
@@ -93,7 +98,8 @@ const maps = ['tide-line', 'the-arch', 'rope-toy'].map(id => { const rows = fs.r
 }
 { // random hands on every map: nothing breaks, and the rope stays about as long as it is
   const R = dice(21); let steps = 0, nan = 0, rock = 0, far = 0, worst = 0
-  for (const [, W] of maps) for (let k = 0; k < 14; k++) { const S = begin(W), f = W.fires[Math.floor(R() * W.fires.length)], q = ['', ''], till = [0, 0]; if (f) S.p.forEach((p, i) => put(S, i, f[0] + i * 4, f[1]))
+  const wet = world(maps[1][1].rows.map((r, j, all) => [...r].map((c, x) => c === '#' && all[j - 1]?.[x] !== '#' ? 'S' : c).join(''))) // the same map, with wet kelp on everything
+  for (const [, W] of [...maps, ['wet', wet]]) for (let k = 0; k < 14; k++) { const S = begin(W), f = W.fires[Math.floor(R() * W.fires.length)], q = ['', ''], till = [0, 0]; if (f) S.p.forEach((p, i) => put(S, i, f[0] + i * 4, f[1]))
     for (let n = 0; n < 4000 && !S.over && !S.wet; n++) { for (const i of [0, 1]) if (n >= till[i]) { till[i] = n + 3 + Math.floor(R() * R() * 90); q[i] = (R() < .75 ? R() < .5 ? 'r' : 'l' : '') + (R() < .4 ? 'j' : '') + (R() < .45 ? 'h' : '') + (R() < .15 ? 'p' : '') } tick(W, S, [K(q[0]), K(q[1])]); steps++
       const g = S.over ? 0 : gap(W, S) - (S.lock || FEEL.rope); worst = Math.max(worst, g); if (g > 10) far++; for (const p of S.p) { if (!Number.isFinite(p.x + p.y + p.vx + p.vy)) nan++; if (!p.dead && inRock(W, p)) rock++ } } }
   ok(steps > 20000 && !nan && !rock && worst < 24 && far < steps / 1000, `random buttons for ${steps} steps: always real numbers, never inside rock, rope at most ${worst.toFixed(1)} px too long`)

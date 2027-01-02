@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { Room, goodLevel, BOOK, PICS, PAGE } from '../online/room.mjs'
 import { Link } from '../online/link.mjs'
 import { pack, peek, unpack, tidy, thin, RATE, LONG_ } from '../online/voice.mjs'
-import { toBits, openMatch, stepMatch, isCode, CODE, ahead, skip, STUCK, LONG, AGAIN, copyMatch, progress, survey, uncork, tidyNote, NOTE } from '../online/match.mjs'
+import { CLIMBERS, casting, toBits, openMatch, stepMatch, isCode, CODE, ahead, skip, STUCK, LONG, AGAIN, copyMatch, progress, survey, uncork, tidyNote, NOTE } from '../online/match.mjs'
 import { Pair, buttons } from '../levels/lib/climber.mjs'
 import { build } from '../levels/lib/core.mjs'
 import { dice as roll } from '../levels/lib/seed.mjs'
@@ -264,4 +264,9 @@ for (const [name, net] of [['two homes', { delay: 30, jitter: 20 }], ['mobile da
   w.run(80000, () => { for (const p of w.phones) { const h = p.link.get(p.tk); if (h && p.V && h.life === p.V.life && p.tk % 4 === 0) for (const who of [0, 1]) off[who].push(Math.hypot(p.V.S.p[who ? 1 - p.seat : p.seat].x - h.S.p[who ? 1 - p.seat : p.seat].x, p.V.S.p[who ? 1 - p.seat : p.seat].y - h.S.p[who ? 1 - p.seat : p.seat].y)) } })
   const share = (o, px) => (o.filter(v => v > px).length / o.length * 100).toFixed(1); console.log(`  ${name}: your own climber is being corrected by more than 8 px ${share(off[0], 8)}% of the time, your partner ${share(off[1], 8)}%`)
 }
+console.log('who you play as')
+{ const all = Object.keys(CLIMBERS), odd = [undefined, null, '', 'fox', 'otter', 'robin', 'kit', 'constructor', 7, {}], bad_ = []; for (const a of odd) for (const b of odd) { const c = casting([a, b]); if (c.length !== 2 || c[0] === c[1] || !c.every(k => all.includes(k)) || all.includes(a) && c[0] !== a || all.includes(b) && a !== b && c[1] !== b) bad_.push([a, b, c]) }
+  ok(!bad_.length && casting([]).join() === 'fox,otter' && casting(['', 'fox']).join() === 'otter,fox', `two different climbers, whatever the two of you asked for (${odd.length ** 2} ways)${bad_.length ? ': ' + JSON.stringify(bad_[0]) : ''}`)
+  let kept; const R = new Room({ send() {}, save: (d, more) => { kept = { ...kept, ...JSON.parse(JSON.stringify(d)), ...more } } }), A = 'a'.repeat(32), B = 'b'.repeat(32); R.join(0, A, 1000, 0, ''); R.join(1, B, 1000, 0, '', 'kit'); const one = R.cast().join(); R.hear(0, { k: 'look', look: 'kit' }, 2000); const two = R.cast().join(); R.hear(0, { k: 'look', look: 'robin' }, 3000); const back = new Room({ send() {}, save() {} }, kept)
+  ok(one === 'fox,kit' && two === 'fox,kit' && back.cast().join() === 'robin,kit', 'the room remembers who is who, and never makes you two the same') }
 console.log(bad ? `\n${bad} failed` : '\nall ok'); process.exit(bad ? 1 : 0)

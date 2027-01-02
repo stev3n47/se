@@ -50,8 +50,8 @@ button{border:0;cursor:pointer;min-height:44px}
 .page.on{display:block}
 .page>*{max-width:460px;margin-inline:auto}
 .page h1{font:800 34px/1 Gabarito,system-ui,sans-serif;margin:0;flex:1}
-#menu header,#type header,#notes header,#album header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-#menu header button,#type header button,#notes header button,#album header button,#form button{background:var(--mid);border-radius:14px;padding:0 16px;font-weight:600}
+#menu header,#type header,#notes header,#album header,#cast header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+#menu header button,#type header button,#notes header button,#album header button,#cast header button,#form button{background:var(--mid);border-radius:14px;padding:0 16px;font-weight:600}
 #form{display:flex;gap:8px;margin-bottom:12px}
 #word{flex:1;height:48px;padding:0 16px;border:0;border-radius:14px;background:var(--mid);user-select:text;-webkit-user-select:text}
 #word::placeholder{color:var(--soft)}
@@ -74,6 +74,8 @@ button{border:0;cursor:pointer;min-height:44px}
 [data-screen=room] #d-room,[data-screen=camp] #d-room,[data-screen=summit] #d-room{display:grid;grid-template-columns:1fr 1fr}#r-main{grid-column:1/3}#r-card{display:none}.four #r-card{display:block}.four #r-main{grid-column:auto}
 #d-room .wide:not(#r-main) span,.four #r-main span,#sheet .half span{font-size:18px}
 #pad,#quit,#level{display:none}[data-screen=climb] #pad{display:grid}[data-screen=climb] #quit,[data-screen=climb] #level,[data-screen=room] #level,[data-screen=camp] #level,[data-screen=start][data-camp] #level{display:inline-flex;align-items:center;gap:8px}
+#looks{display:none}[data-screen=start] #looks,[data-screen=room] #looks,[data-screen=camp] #looks{display:inline-flex;align-items:center;gap:7px;padding-left:9px!important}#looks i{flex:none;width:24px;height:28px;margin:-2px 0;background:var(--me) center/contain no-repeat;image-rendering:pixelated}
+#cast h2{font:800 20px/1.2 Gabarito,system-ui,sans-serif;margin:20px 0 10px}#cast p{color:var(--soft);font-size:16px;line-height:1.4;margin:18px 0}.who{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.who button{display:grid;justify-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;background:var(--mid);box-shadow:inset 0 0 0 3px #0000;transition:transform .16s cubic-bezier(.23,1,.32,1),box-shadow .16s}.who button:active{transform:scale(.96)}.who button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--hot);cursor:default}.who button:disabled{opacity:.38}.who canvas{width:63px;height:99px;image-rendering:pixelated}.who small{font-size:16px;font-weight:700;color:var(--ink)}
 #level i{flex:none;width:18px;height:18px;background:var(--icon) 0 0/100% 100%;image-rendering:pixelated}
 #sound{margin-left:auto}
 /* the room's words, under the hanging letters */
@@ -90,7 +92,7 @@ button{border:0;cursor:pointer;min-height:44px}
 .key.teach{animation:teach 1s ease-in-out infinite alternate}@keyframes teach{from{filter:none}to{filter:brightness(1.12) drop-shadow(0 0 9px var(--hot))}}
 @media (prefers-reduced-motion:reduce){.key.teach{animation:none;filter:drop-shadow(0 0 8px var(--hot))}}
 /* the postcard */
-#notes,#album{z-index:10}#card{z-index:11;text-align:center}#card.on{display:grid;align-content:center;justify-items:center;gap:12px}
+#notes,#album,#cast{z-index:10}#card{z-index:11;text-align:center}#card.on{display:grid;align-content:center;justify-items:center;gap:12px}
 #card img{display:block;max-width:min(100%,420px);max-height:calc(100dvh - 190px);border-radius:3px;box-shadow:0 14px 34px #000a;transform:rotate(-1.6deg);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto;animation:drop .34s cubic-bezier(.22,1,.36,1)}@keyframes drop{from{opacity:0;transform:translateY(26px) rotate(3deg)}}
 #card p{margin:0;color:var(--soft);font-size:14px;min-height:20px}#card div{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:420px;justify-items:center}#card .wide span{font-size:18px}
 @media(orientation:landscape) and (max-height:520px){#card{padding-block:12px}#card.on{grid-template-columns:auto 250px;justify-content:center;gap:6px 30px}#card img{grid-row:1/3;max-height:calc(100dvh - 40px)}#card p{align-self:end}#card div{align-self:start;grid-template-columns:1fr}}
@@ -158,8 +160,8 @@ button{border:0;cursor:pointer;min-height:44px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}#card img{animation:none!important}}
 </style>
 <main id="stage"><div id="glass">
-  <canvas id="view" role="img" aria-label="The game: a fox and an otter on one rope"></canvas>
-  <div id="tools"><button id="level" type="button"><i aria-hidden="true"></i><span>Pause</span></button><button id="fresh" type="button" hidden>Update the game</button><button id="sound" type="button" aria-pressed="false">Sound</button><button id="quit" type="button">Hold to give up</button></div>
+  <canvas id="view" role="img" aria-label="The game: two climbers on one rope"></canvas>
+  <div id="tools"><button id="level" type="button"><i aria-hidden="true"></i><span>Pause</span></button><button id="fresh" type="button" hidden>Update the game</button><button id="looks" type="button"><i aria-hidden="true"></i><span>Climbers</span></button><button id="sound" type="button" aria-pressed="false">Sound</button><button id="quit" type="button">Hold to give up</button></div>
   <div id="room" role="status"><h1>Room</h1><b></b><small></small></div><div id="held" role="status"><b></b><small></small><button class="wide" id="h-call" type="button" data-skin="hold" hidden><span>Call</span></button></div><p id="say" role="status"></p><p id="tip" role="status"></p><div id="note" class="letter" role="status"><small></small><canvas hidden></canvas><em></em><span></span><b></b><i></i></div><div id="count" aria-hidden="true"></div><button class="wide" id="offer" type="button" data-skin="left" inert><span>Skip ahead<small>to the next campfire</small></span></button>
   <div id="calls" role="group" aria-label="Say something quickly" inert><button class="wide" type="button" data-skin="pull"><span>I’ll anchor</span></button><button class="wide" type="button" data-skin="hold"><span>You anchor</span></button><button class="wide" type="button" data-skin="left"><span>Sorry</span></button><button class="wide" type="button" data-skin="left"><span>Cheer</span></button></div>
   <p id="wait">Setting up the box</p>
@@ -176,7 +178,7 @@ button{border:0;cursor:pointer;min-height:44px}
 </div>
 <section id="sheet" tabindex="-1" role="dialog" aria-label="Pause" inert><div>
   <header><h2></h2><button id="p-notes" type="button">Notes</button><button id="p-help" type="button" aria-label="How to play">Help</button></header>
-  <ul id="help2" hidden><li data-pic="keys" class="keys"><i aria-hidden="true"></i><span><b>Keys</b>Fox: A and D to move, W jump, S hold, E pull. Otter: the arrows, with up to jump, down to hold and full stop to pull. On two phones, either set moves your own climber. Q counts down, 5 is a hug, Escape pauses, and hold R to give up.</span></li><li data-pic="hold"><i aria-hidden="true"></i><span><b>Hold</b>Stand firm on the ground, or grab a ring, a net, a rope or a wall.</span></li><li data-pic="pull"><i aria-hidden="true"></i><span><b>Pull</b>Take in the rope and bring your partner up.</span></li><li data-pic="jump"><i aria-hidden="true"></i><span><b>Launch</b>Hold while your partner swings. As they swing up the far side, press Jump.</span></li><li data-pic="ghost"><i aria-hidden="true"></i><span><b>A long fall</b>It kills. Whoever is left drags the body, and the other is a ghost: fly around, and tap the picture to point.</span></li><li data-pic="say"><i aria-hidden="true"></i><span><b>A quick word</b><span><span class="touch">The speech button says</span><span class="click">1 to 4 say</span> one over your head.</span></span></li><li data-pic="hug"><i aria-hidden="true"></i><span><b>A hug</b>Stand close for a moment. When the heart comes up, you both tap it.</span></li><li data-pic="note"><i aria-hidden="true"></i><span><b>Bottles</b>Reach one and a note comes out. Write each other some under Notes, with a photo or your voice if you like.</span></li><li data-pic="camp"><i aria-hidden="true"></i><span><b>Your camp</b>Every climb you finish brings something back to it.</span></li><li data-pic="far"><i aria-hidden="true"></i><span><b>The rope on the right</b>It shows how far you are, with a knot for every campfire. Stuck for a while? Then you can skip a stretch.</span></li></ul>
+  <ul id="help2" hidden><li data-pic="keys" class="keys"><i aria-hidden="true"></i><span><b>Keys</b><span data-n="0">Fox</span>: A and D to move, W jump, S hold, E pull. <span data-n="1">Otter</span>: the arrows, with up to jump, down to hold and full stop to pull. On two phones, either set moves your own climber. Q counts down, 5 is a hug, Escape pauses, and hold R to give up.</span></li><li data-pic="hold"><i aria-hidden="true"></i><span><b>Hold</b>Stand firm on the ground, or grab a ring, a net, a rope or a wall.</span></li><li data-pic="pull"><i aria-hidden="true"></i><span><b>Pull</b>Take in the rope and bring your partner up.</span></li><li data-pic="jump"><i aria-hidden="true"></i><span><b>Launch</b>Hold while your partner swings. As they swing up the far side, press Jump.</span></li><li data-pic="ghost"><i aria-hidden="true"></i><span><b>A long fall</b>It kills. Whoever is left drags the body, and the other is a ghost: fly around, and tap the picture to point.</span></li><li data-pic="say"><i aria-hidden="true"></i><span><b>A quick word</b><span><span class="touch">The speech button says</span><span class="click">1 to 4 say</span> one over your head.</span></span></li><li data-pic="hug"><i aria-hidden="true"></i><span><b>A hug</b>Stand close for a moment. When the heart comes up, you both tap it.</span></li><li data-pic="note"><i aria-hidden="true"></i><span><b>Bottles</b>Reach one and a note comes out. Write each other some under Notes, with a photo or your voice if you like.</span></li><li data-pic="camp"><i aria-hidden="true"></i><span><b>Your camp</b>Every climb you finish brings something back to it.</span></li><li data-pic="far"><i aria-hidden="true"></i><span><b>The rope on the right</b>It shows how far you are, with a knot for every campfire. Stuck for a while? Then you can skip a stretch.</span></li></ul>
   <button class="plain" id="p-report" type="button" hidden>Copy a play report</button>
   <button class="wide" id="p-go" type="button" data-skin="hold"><span>Carry on</span></button>
   <button class="wide" id="p-new" type="button" data-skin="pull" hidden><span>Update the game<small>Your climb is kept</small></span></button>
@@ -191,7 +193,7 @@ button{border:0;cursor:pointer;min-height:44px}
 </div></section>
 <section id="news" class="page" role="dialog" aria-label="New in the game">
   <header><h1>New in the game</h1></header>
-  <ul><li data-pic="far"><i aria-hidden="true"></i><span><b>Easier swings</b>Push away from the cliff to kick off it. Pushing a little late is fine now.</span></li><li data-pic="jump"><i aria-hidden="true"></i><span><b>Better launches</b>Jump as your partner swings up the far side. Too early, and you crouch until it’s right. A quick tap works too.</span></li><li data-pic="hold"><i aria-hidden="true"></i><span><b>Firmer feet</b>Stand still, and no swing can move you, even on a tiny ledge. Hold for a hard fall.</span></li><li data-pic="pull"><i aria-hidden="true"></i><span><b>Pulling up works</b>No more getting stuck under a ledge. Once you’re up, you can jump right away.</span></li><li data-pic="hug"><i aria-hidden="true"></i><span><b>A hug</b>Stand close for a moment, by the fire or in a climb. When the heart comes up, you both tap it.</span></li><li data-pic="note"><i aria-hidden="true"></i><span><b>Your voice in a bottle</b>Under Notes, up to ten seconds. Your partner finds it on the way up.</span></li><li data-pic="camp"><i aria-hidden="true"></i><span><b>Your camp</b>Every climb you finish brings something back to it.</span></li></ul>
+  <ul><li data-pic="me"><i aria-hidden="true"></i><span><b>Pick your climber</b>Tap Climbers at the top. Your partner sees it too.</span></li><li data-pic="far"><i aria-hidden="true"></i><span><b>Easier swings</b>Push away from the cliff to kick off it. A little late is fine.</span></li><li data-pic="jump"><i aria-hidden="true"></i><span><b>Better launches</b>Jump as your partner swings up the far side. A tap is enough.</span></li><li data-pic="hold"><i aria-hidden="true"></i><span><b>Firmer feet</b>Stand still, and no swing can move you. Hold for a hard fall.</span></li></ul>
   <button class="wide" id="w-ok" type="button" data-skin="hold"><span>Good to know</span></button>
 </section>
 <section id="type" class="page" aria-label="Type a code">
@@ -216,11 +218,16 @@ button{border:0;cursor:pointer;min-height:44px}
   <p id="a-how"></p>
   <div id="a-list"></div>
 </section>
+<section id="cast" class="page" aria-label="Who you play as">
+  <header><h1>Who’s climbing?</h1><button type="button">Back</button></header>
+  <div id="c-who"></div>
+  <p id="c-how"></p>
+</section>
 <section id="menu" class="page" aria-label="Levels">
   <header><h1>Where to?</h1><button id="b-album" type="button" hidden>Postcards</button><button id="close" type="button">Back</button></header>
   <form id="form"><input id="word" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your word" placeholder="Any word makes a world"><button>Build</button></form>
   <div id="list"></div>
-  <p id="help"><span class="keys"><span class="solo"><b>Fox:</b> A D to move, W jump, S hold, E pull. <b>Otter:</b> arrows, with up to jump, down to hold and full stop to pull. </span><span class="duo"><b>Keys:</b> A D or the arrows to move, W or up to jump, S or down to hold, E or full stop to pull. </span>Q counts down. 1 to 4 say something, 5 is a hug. Hold R to give up. </span><span class="solo">A controller plays whoever <span class="touch">touch</span><span class="click">the keyboard</span> doesn’t.<span class="touch"> Alone? Press Hold, then You: the one you leave keeps holding.</span></span></p>
+  <p id="help"><span class="keys"><span class="solo"><b data-n="0">Fox</b>: A D to move, W jump, S hold, E pull. <b data-n="1">Otter</b>: arrows, with up to jump, down to hold and full stop to pull. </span><span class="duo"><b>Keys:</b> A D or the arrows to move, W or up to jump, S or down to hold, E or full stop to pull. </span>Q counts down. 1 to 4 say something, 5 is a hug. Hold R to give up. </span><span class="solo">A controller plays whoever <span class="touch">touch</span><span class="click">the keyboard</span> doesn’t.<span class="touch"> Alone? Press Hold, then You: the one you leave keeps holding.</span></span></p>
   <button class="plain" id="m-report" type="button" hidden>Copy a play report</button>
 </section>
 <script>

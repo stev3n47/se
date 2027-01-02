@@ -31,6 +31,15 @@ Needs Python with numpy, opencv-python and Pillow, plus gcc. It writes temporary
 
 - `PIXEL_SNAPPER`: [Pixel Snapper](https://github.com/Hugo-Dz/spritefusion-pixel-snapper), which limits the colours in the hazy background.
 
+## Put a new person in the game
+
+1. Add a line to `PEOPLE` in `people.py`. `python3 people.py` shows it in a few seconds.
+2. `python3 export2.py people <name>` draws every move.
+3. Add the name to `CLIMBERS` in [`../online/match.mjs`](../online/match.mjs), the picture to the game's list in [`../preview/seed/build.py`](../preview/seed/build.py), and the box around the head to `HEAD` in [`../preview/seed/game.js`](../preview/seed/game.js).
+4. `python3 ../preview/seed/build.py`.
+
+Everything in this repo is public, and so is every picture in the game.
+
 ## Adding small extras with sprite-gen
 
 [`sprite-gen pixel-draw`](https://github.com/aldegad/sprite-gen) has Claude draw new pixel art on the grid itself. It runs on your Claude subscription when Claude Code is signed in on the same computer. It is made for 8 to 48 px, so it suits icons, items and small props. The climbers are larger than that.

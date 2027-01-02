@@ -1,6 +1,6 @@
 // The online room: the referee. It runs both climbers and the rope, and each phone only sends button presses.
 // Nothing in here knows about Cloudflare, so tools/test-online.mjs can run it with a fake bad connection.
-import { openMatch, stepMatch, goBack, skip, ahead, opened, tidyNote, trim, END, STUCK } from './match.mjs'
+import { CLIMBERS, casting, openMatch, stepMatch, goBack, skip, ahead, opened, tidyNote, trim, END, STUCK } from './match.mjs'
 import { peek } from './voice.mjs'
 
 const MS = 1000 / 60
@@ -25,14 +25,14 @@ export function goodLevel(l) {
   const w = l.rows[0]?.length ?? 0, all = l.rows.join(''), { land, look, props, hang, hung } = l.set
   if (land !== undefined && !LANDS.includes(land) || look !== undefined && !LOOKS.includes(look) || [props, hang, hung].some(q => q !== undefined && !(Array.isArray(q) && q.length < 2000 && q.every(Array.isArray)))) return false // the other phone has to be able to draw it, too
   return l.rows.length > 7 && l.rows.length <= 400 && w > 7 && w <= 400 && l.rows.every(r => typeof r === 'string' && r.length === w)
-    && /^[.#PN~O12IZCFABM+]+$/.test(all) && all.split('A').length === 2 && all.split('B').length === 2
+    && /^[.#PSN~O12IZCFABM+]+$/.test(all) && all.split('A').length === 2 && all.split('B').length === 2
 }
 
 export class Room {
   /** send(seat, message), save(data) and saved: what save() stored last time. put(n, bytes) and drop(n) keep and forget the photo of note n. ring(token, address, message, done) sends an alert, and says whether it was taken. Seat 2 is the door: a phone that waits there says it is one of you, with a new phone */
   constructor({ send, save, put = () => {}, drop = () => {}, ring = () => {}, now = 0 }, saved) {
     Object.assign(this, { send, save, put, drop, ring }); this.bells = saved?.bells ?? {} // who wants alerts, and where they go
-    this.seats = [0, 1].map(i => ({ token: saved?.tokens?.[i] ?? '', here: false, away: false, ready: 0, heard: 0, left: saved?.at ?? 0, ms: 0, early: 99, q: [], b: 0, log: [], skip: false, said: 0, wrote: 0, fly: 0, point: 0, called: -1e9, hug: -1e9, tz: saved?.tz?.[i] ?? null }))
+    this.seats = [0, 1].map(i => ({ token: saved?.tokens?.[i] ?? '', here: false, away: false, ready: 0, heard: 0, left: saved?.at ?? 0, ms: 0, early: 99, q: [], b: 0, log: [], skip: false, said: 0, wrote: 0, fly: 0, point: 0, called: -1e9, hug: -1e9, tz: saved?.tz?.[i] ?? null, look: saved?.looks?.[i] ?? '' }))
     // Notes belong to the two phones that were here, not to the seats: whoever takes a seat later never gets to see them
     this.notes = saved?.notes ?? []; this.book = saved?.book ?? []; this.tops = saved?.tops ?? []; this.count = saved?.count ?? 0; this.fat = true // the opened notes and the finished climbs are saved on their own, and only when they change
     this.door = saved?.door ?? null // { i, token, n, rang }: a new phone that says it is the climber of seat i
@@ -77,8 +77,12 @@ export class Room {
     const s = this.seats[i], o = this.seats[1 - i], b = this.bells[o.token]; if (!b || !this.absent(o, now) || now - s.called < CALL) return
     s.called = now; this.ring(o.token, b.sub, { from: i, what: 'call' }, ok => this.send(i, { k: 'called', ok: !!ok }))
   }
-  join(i, token, now, tz, v) {
-    const s = this.seats[i], o = this.seats[1 - i]
+  /** who sits where looks like whom */
+  cast() { return casting(this.seats.map(s => s.look)) }
+  /** climber i wants to be somebody else. Not who the other one is already */
+  become(i, look) { if (!Object.hasOwn(CLIMBERS, String(look)) || this.cast()[1 - i] === look) return false; const c = this.cast(); this.seats[1 - i].look ||= c[1 - i]; this.seats[i].look = look; return true }
+  join(i, token, now, tz, v, look) {
+    const s = this.seats[i], o = this.seats[1 - i]; if (look) this.become(i, look)
     if (this.climbing && !o.here && now - this.last > MEET) this.climbing = false // both were away for a while: meet in the room first
     if (s.token && s.token !== token) this.move(s.token, token); if (this.bells[token]) this.bells[token].told = 0
     if (!s.token) for (const q of this.notes) if (!q.to) q.to = token // written while you were still alone in here
@@ -93,13 +97,13 @@ export class Room {
     s.here = s.skip = false; s.left = this.last = now; s.ready = 0
     this.hold(now); this.tellSeats(); this.keep(now)
   }
-  about() { return { here: this.seats.map(s => s.here), used: this.seats.map(s => !!s.token), vs: this.seats.map(s => s.here ? s.v ?? '' : null), climbing: this.climbing, saved: !!this.M && !this.M.done, name: this.level?.name ?? '', asks: this.seats.map(s => s.skip), clocks: this.seats.map(s => s.token ? s.tz : null), notes: this.seats.map(s => s.token ? this.notes.filter(q => q.by === s.token).length : 0), rings: this.seats.map(s => !!this.bells[s.token]), door: this.door && [this.door.i, this.door.n], tz: this.zone() } }
+  about() { return { looks: this.cast(), here: this.seats.map(s => s.here), used: this.seats.map(s => !!s.token), vs: this.seats.map(s => s.here ? s.v ?? '' : null), climbing: this.climbing, saved: !!this.M && !this.M.done, name: this.level?.name ?? '', asks: this.seats.map(s => s.skip), clocks: this.seats.map(s => s.token ? s.tz : null), notes: this.seats.map(s => s.token ? this.notes.filter(q => q.by === s.token).length : 0), rings: this.seats.map(s => !!this.bells[s.token]), door: this.door && [this.door.i, this.door.n], tz: this.zone() } }
   /** one clock for both of you, in minutes from UTC: the later one. So a new day only begins once it is midnight for both */
   zone() { const z = this.seats.filter(s => s.token && s.tz !== null).map(s => s.tz); return z.length ? Math.min(...z) : null }
   tellSeats() { this.all({ k: 'seats', ...this.about(), ms: this.seats.map(s => s.ms) }) }
   all(m) { this.seats.forEach((s, i) => { if (s.here) this.send(i, m) }) }
   plain() { if (!this.M) return null; const { W, ...m } = this.M; return m }
-  keep(now) { this.kept = this.T; const more = this.fat ? { book: this.book, tops: this.tops } : null; this.fat = false; this.save({ tokens: this.seats.map(s => s.token), level: this.level, n: this.n, climbing: this.climbing, mark: this.plain(), at: now, notes: this.notes, count: this.count, bells: this.bells, door: this.door, tz: this.seats.map(s => s.tz) }, more) }
+  keep(now) { this.kept = this.T; const more = this.fat ? { book: this.book, tops: this.tops } : null; this.fat = false; this.save({ tokens: this.seats.map(s => s.token), level: this.level, n: this.n, climbing: this.climbing, mark: this.plain(), at: now, notes: this.notes, count: this.count, bells: this.bells, door: this.door, tz: this.seats.map(s => s.tz), looks: this.seats.map(s => s.look) }, more) }
 
   // ---- notes in bottles, and the climbs you finished
   /** what this phone may know: its own notes that still wait, and what was opened or finished while it was here. Never a waiting note of the other one, only how many there are */
@@ -137,6 +141,7 @@ export class Room {
     if (m.k === 'ping') { s.ms = Math.min(9999, m.ms | 0); return this.send(i, { k: 'pong', x: m.x, ms: this.seats[1 - i].ms }) }
     if (m.k === 'say') { if (Number.isInteger(m.s) && m.s >= 0 && m.s < 4 && now - s.said > 250 && this.seats[1 - i].here) { s.said = now; this.send(1 - i, { k: 'say', s: m.s }) } return } // a quick signal for your partner
     if (m.k === 'hug') return this.hug(i, now)
+    if (m.k === 'look') { if (this.become(i, m.look)) this.keep(now); return this.tellSeats() }
     if (m.k === 'fly' || m.k === 'point') { // where a dead climber's ghost is, or what it points at. Only your partner's phone draws it, the climb never hears of it
       const at = [m.x, m.y].every(v => Number.isFinite(v) && Math.abs(v) < 2e4), home = m.k === 'fly' && m.x === undefined
       if ((at || home) && this.on(now) && this.M.S.p[i].dead && now - s[m.k] > (m.k === 'fly' ? 60 : 250)) { s[m.k] = now; this.send(1 - i, home ? { k: 'fly' } : { k: m.k, x: Math.round(m.x), y: Math.round(m.y) }) } return
@@ -226,7 +231,7 @@ export class Room {
   }
   /** the climb is done: it goes on the list, and both phones to the summit */
   finish(now) {
-    this.flush(true); const { falls, saves } = this.M.N, top = { id: this.level.id, name: this.level.name, falls, saves, got: opened(this.M.got), of: this.M.got.length, at: now }; this.tops = trim([...this.tops, { ...top, land: String(this.level.set?.land ?? '').slice(0, 12), who: this.seats.map(s => s.token) }], TOPS, t => t.land); this.fat = true; this.climbing = false; this.M = null; this.all({ k: 'end', ...top }); this.tellSeats(); this.keep(now)
+    this.flush(true); const { falls, saves } = this.M.N, top = { id: this.level.id, name: this.level.name, falls, saves, got: opened(this.M.got), of: this.M.got.length, at: now, cast: this.cast() }; this.tops = trim([...this.tops, { ...top, land: String(this.level.set?.land ?? '').slice(0, 12), who: this.seats.map(s => s.token) }], TOPS, t => t.land); this.fat = true; this.climbing = false; this.M = null; this.all({ k: 'end', ...top }); this.tellSeats(); this.keep(now)
   }
   /** tell each phone what happened since last time, what its partner has already pressed for the next steps, and how early its own presses arrive */
   flush(full) {

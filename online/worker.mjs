@@ -2,7 +2,7 @@
 // The game page itself is a plain file next to it (see wrangler.jsonc). All the rules are in room.mjs.
 import { DurableObject } from 'cloudflare:workers'
 import { Room as Game, PICS } from './room.mjs'
-import { isCode } from './match.mjs'
+import { isCode, CLIMBERS } from './match.mjs'
 import { goodSub, makeKeys, sign, seal } from './push.mjs'
 
 const DAY = 86400e3, KEEP = 60 * DAY, LONG = 400 * DAY // a room nobody has opened for this long is deleted. A room with notes or finished climbs in it stays much longer
@@ -35,7 +35,7 @@ export class Room extends DurableObject {
   /** the signed pass for a push service. The same one is used for half a day: they don't like a new one every time */
   async pass(audience, contact) { const at = `pass:${audience}`, old = await this.ctx.storage.get(at), now = Date.now() / 1000 | 0; if (old && old.till > now + 600 && old.contact === contact) return old.pass; const till = now + 12 * 3600, pass = await sign(await this.keys(), audience, contact, till); await this.ctx.storage.put(at, { pass, till, contact }); return pass }
   async ring(token, sub, { from, what, photo, voice }) { // who, which room, and whether it is a note, a photo, a call or a new phone. Never what a note says
-    const Authorization = await this.env.ROOMS.get(this.env.ROOMS.idFromName('alerts')).pass(new URL(sub.endpoint).origin, this.home), body = await seal(sub, JSON.stringify({ from: from ? 'Otter' : 'Fox', what, photo, voice, room: this.code })), call = what === 'call' // a call that comes a quarter of an hour late is no use
+    const Authorization = await this.env.ROOMS.get(this.env.ROOMS.idFromName('alerts')).pass(new URL(sub.endpoint).origin, this.home), body = await seal(sub, JSON.stringify({ from: CLIMBERS[this.game.cast()[from ? 1 : 0]], what, photo, voice, room: this.code })), call = what === 'call' // a call that comes a quarter of an hour late is no use
     const r = await fetch(sub.endpoint, { method: 'POST', headers: { Authorization, TTL: call ? '900' : '172800', Urgency: call ? 'high' : 'normal', Topic: what, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream' }, body, redirect: 'manual' })
     if (r.status === 404 || r.status === 410) this.game.unbell(token, Date.now()) // that phone doesn't want them any more
     return r.ok
@@ -68,10 +68,10 @@ export class Room extends DurableObject {
         if (typeof i === 'string') {
           const door = this.game.door, was = m.was === 0 || m.was === 1 ? m.was : door?.token === m.who ? door.i : -1 // it says who it was, or it said so earlier
           if (i === 'full' && was >= 0 && this.game.knock(was, m.who, now)) { const old = this.socks[2]; this.socks[2] = ws; if (old) try { old.close(1000, 'door') } catch {} return ws.send(JSON.stringify({ k: 'door', i: was })) }
-          ws.send(JSON.stringify({ k: 'no', why: i, lost: this.game.lost(now) })); return ws.close(1000, i)
+          ws.send(JSON.stringify({ k: 'no', why: i, lost: this.game.lost(now), looks: this.game.cast() })); return ws.close(1000, i)
         }
         const old = this.socks[i]; if (old) { this.socks[i] = null; try { old.send(JSON.stringify({ k: 'no', why: 'moved' })); old.close(1000, 'moved') } catch {} }
-        me = i; this.socks[i] = ws; this.game.join(i, m.who, now, m.tz, m.v)
+        me = i; this.socks[i] = ws; this.game.join(i, m.who, now, m.tz, m.v, m.look)
       }
       this.pace()
     })

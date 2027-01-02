@@ -30,6 +30,8 @@ It passes straight behind rock instead of catching on it, which keeps every swin
 
 Hold still does what standing can't: it never slips, it lets you pull, and it starts a launch.
 
+**On wet kelp you slide.** You start running slowly, and glide on for about 1.7 tiles when you let go. Standing still doesn't hold a partner there: they pull you off within a second. Hold works as always. Kelp is the letter `S` in a map, and grows on one to four ledges of every random wreck level.
+
 **Once you're up, the rope runs free again.** After a pull the rope stays short, so your partner can rest. As soon as you stand on your own feet and jump or walk off, it's full length, even if they still press Hold. Only pressing Pull keeps you in.
 
 **Nobody gets stuck under a ledge.** Whoever is pulled up into the underside of one climbs out around its nearest edge and up onto it. Pushing left or right picks the side. If the rope is too short to get around, the one who pulls shuffles toward the edge first. It works when you walk backward to haul them up, and for a body too.
@@ -106,6 +108,7 @@ All of them are in `FEEL` at the top of the file, in pixels and seconds. A tile 
 | `oops` | .2 | Seconds after stepping off an edge when Hold still catches it |
 | `duck` | 20 | How far your head can be under the end of a ledge and still slip out around it when you jump and steer outward |
 | `reach`, `ringReach` | 18, 25 | How close a hand must be to a swing rope, and to a ring |
+| `skate`, `glide` | .4, .12 | On wet kelp: how much of your start and of your stop is left |
 | `rope` | 96 | Rope length: 4 tiles. Longer is easier, and needs less teamwork |
 | `pump` | 260 | How strongly you can push a swing |
 | `whirl` | 850 | The fastest a swing can get. This sets the speed of full circles |

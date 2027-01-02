@@ -4,8 +4,8 @@ const BEND = [[/grass|pinks|fern|flower$|tall/, 1, 1], [/coral|pot$|mushroom/, 1
 const thing = (n, x, y, f) => { const k = n.includes('hanging') ? [0, -1, 1] : BEND.find(q => q[0].test(n)); return { n, x, y, f, a: 0, v: 0, bend: k?.[1] ?? 0, soft: k?.[2] ?? 0, hop: 0, hv: 0 } }
 const HAND = [[1, 3, 5, 4, .85], [1, 0, 1, 3, .85], [3, -1, 1, 4, .85], [5, 0, 1, 3, .85], [-1, 3, 2, 2, .85], [-2, -2, 10, 10, .10]]
 function bake(lv) {
-  const { rows, set } = lv, H = rows.length, W = rows[0].length, look = LOOK[set.land], at = (x, y) => x < 0 || x >= W || y < 0 ? '#' : y >= H ? (rows[0][x] === '#' ? '#' : '.') : rows[H - 1 - y][x], rock = (x, y) => at(x, y) === '#'
-  const c = mk(W * T, H * T), x2 = c.getContext('2d'), Y = h => (H - h) * T, ground = IMG[look.dir ? look.dir + '/ground' : 'ground'], inside = IMG[look.dir ? look.dir + '/inside' : 'inside'], b = { c, W, H, Y, at, rock, lights: [], things: [], fires: [], birds: [], vines: [], lines: [], bottles: [], set, look, land: set.land }
+  const { rows, set } = lv, H = rows.length, W = rows[0].length, look = LOOK[set.land], at = (x, y) => x < 0 || x >= W || y < 0 ? '#' : y >= H ? (rows[0][x] === '#' ? '#' : '.') : rows[H - 1 - y][x], rock = (x, y) => at(x, y) === '#' || at(x, y) === 'S'
+  const c = mk(W * T, H * T), x2 = c.getContext('2d'), Y = h => (H - h) * T, ground = IMG[look.dir ? look.dir + '/ground' : 'ground'], inside = IMG[look.dir ? look.dir + '/inside' : 'inside'], b = { c, W, H, Y, at, rock, wet: [], lights: [], things: [], fires: [], birds: [], vines: [], lines: [], bottles: [], set, look, land: set.land }
   const rope = mk(8, 4), rx = rope.getContext('2d'); rx.fillStyle = '#1a1424'; rx.fillRect(0, 0, 5, 4); rx.fillStyle = '#a88458'; rx.fillRect(1, 0, 3, 4); rx.fillStyle = '#f0d9a2'; rx.fillRect(1, 1, 2, 1)
   const find = k => { const o = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (k.includes(at(x, y))) o.push([x, y, at(x, y)]); return o }
   // beams: short planks hung on threads from whatever is above, like everything else in a toy theatre
@@ -18,6 +18,7 @@ function bake(lv) {
     if (deep) x2.drawImage(inside, k * T, 0, T, 42, x * T, Y(h + 1) - 12, T, 42); else x2.drawImage(ground, k * T, m * 42, T, 42, x * T, Y(h + 1) - 12, T, 42)
     if (set.land === 'town' && m === 15 && ['1,1', '3,1', '0,3', '2,3'].includes(x % 4 + ',' + h % 4)) b.lights.push([x * T + 12, Y(h) - 6, 44, GOLD, .55])
   }
+  for (const [x, y] of find('S')) if (!rock(x, y + 1)) wetKelp(x2, x, Y(y + 1), !rock(x - 1, y) && 'L' || '', !rock(x + 1, y) && 'R' || '', b)
   for (const [l, r, h] of set.hung ?? []) for (const q of [l * T + 7, (r + 1) * T - 8]) { let u = h; const c = Math.floor(q / T); while (u < H && !rock(c, u)) u++; const sky = u >= H, from = sky ? 0 : Y(u) - 6; x2.fillStyle = sky ? 'rgba(255,255,255,.42)' : '#1a1424'; x2.fillRect(q, from, sky ? 1 : 3, Y(h) - 6 - from); if (!sky) { x2.fillStyle = '#a88458'; x2.fillRect(q + 1, from, 1, Y(h) - 6 - from) } } // hanging rocks hang from something too
   for (const [x, y] of find('+')) { const s = rock(x + 1, y) ? 1 : -1, X = s > 0 ? (x + 1) * T : x * T - 1; for (const [dx, dy] of [[4, 5], [8, 15]]) for (const [px, py, w, h, a] of HAND) { x2.fillStyle = `rgba(255,252,240,${a})`; x2.fillRect(s > 0 ? X + dx + px - 2 : X - dx - px - w + 3, Y(y + 1) + dy + py - 4, w, h) } } // chalk hands on a good spot
   for (const [x, y] of find('N')) x2.drawImage(IMG.net, 0, 0, 32, 24, x * T - 4, Y(y + 1), 32, 24)
@@ -52,4 +53,12 @@ function bake(lv) {
   }
   b.G = PX.world(rows); b.run = { keys: lv.keys, n: lv.keys.length / 4, end: WAIT + lv.keys.length / 240 + OUTRO, start: lv.start, lone: lv.lone }; return b
 }
-const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12I'.includes(k) ? '#e8f4ff' : k === '+' ? '#fff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }
+/** wet kelp over the top of a ledge: dark straps that lie flat, hang over the ends, and shine */
+const KELP = ['#0b2a30', '#125046', '#1f7a5c', '#3aa878', '#8fe0b0', '#eafff2']
+function wetKelp(c, x, top, l, r, b) {
+  const X = x * T, box = (k, ...q) => { c.fillStyle = KELP[k]; c.fillRect(...q) }; box(0, X, top - 4, T, 12); box(1, X, top - 3, T, 9); box(2, X, top - 3, T, 5); box(3, X, top - 3, T, 2)
+  for (let i = 0; i < 4; i++) { const q = spot(x, top, 20 + i), w = 7 + q * 7 | 0, px = X + i * 6 + (spot(x, top, 30 + i) * 4 | 0) - 1, n = 5 + spot(x, top, 40 + i) * 9 | 0; box(0, px - 1, top + 4, 5, n + 1); box(i % 2 ? 1 : 2, px, top + 3, 3, n); box(3, px, top + 3, 1, n - 2); box(4, px + w % 3, top - 2, 2 + w % 4, 1) } // straps over the front
+  for (const [on, s] of [[l, -1], [r, 1]]) if (on) for (let i = 0; i < 3; i++) { const px = s < 0 ? X - 2 + i * 2 : X + T - 1 - i * 2, n = 14 + spot(x, top, 50 + i) * 12 | 0; box(0, px - 1, top - 1, 4, n + 1); box(1 + i % 2, px, top - 2, 2, n); box(4, px, top - 2, 1, 3) } // and the long ones at an open end
+  for (let i = 0; i < 2; i++) box(5, X + 3 + spot(x, top, 60 + i) * 16 | 0, top - 3, 3, 1); b.wet.push([X, top])
+}
+const thumb = lv => { const H = lv.rows.length, W = lv.rows[0].length, c = mk(W, H), x = c.getContext('2d'); lv.rows.forEach((r, j) => { for (let i = 0; i < W; i++) { const k = r[i]; x.fillStyle = k === 'S' ? '#3aa878' : k === '#' ? LOOK[lv.set.land].mini : k === 'P' || k === 'N' ? '#d8b070' : k === '~' ? '#2f7ba0' : 'CF'.includes(k) ? '#ff9a3c' : 'O12I'.includes(k) ? '#e8f4ff' : k === '+' ? '#fff' : k === 'M' ? '#7df0c0' : '#0000'; x.fillRect(i, j, 1, 1) } }); return c }

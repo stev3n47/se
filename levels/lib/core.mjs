@@ -1,6 +1,6 @@
 // The rules of a map: what you can stand on, which moves are possible, and whether a level can be finished.
 // Plain functions with no files and no packages, so the game, the tools and the seeds all share them.
-const SOLID = new Set(['#', 'P'])
+const SOLID = new Set(['#', 'P', 'S']) // S is wet: you slide on it
 // Z is a beam that ropes and rings hang from. It doesn't block anyone
 const RINGS = { O: null, 1: 'one', 2: 'two' }
 

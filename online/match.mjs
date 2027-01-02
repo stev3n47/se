@@ -6,6 +6,10 @@ import { T, FEEL, world, begin, tick, copy, hangs } from '../levels/lib/physics.
 export const OVER = 96, END = 204
 /** falls on one stretch before the game offers to skip to the next campfire. LONG: steps on one stretch that count the same, for when you can't even get high enough to fall (4 minutes). AGAIN: then it offers once more every 2 minutes */
 export const STUCK = 5, LONG = 4 * 3600, AGAIN = 2 * 3600
+/** who you can play as, and what the game calls them. The first two are who you are until you choose */
+export const CLIMBERS = { fox: 'Fox', otter: 'Otter', robin: 'Robin', kit: 'Kit' }
+/** who the two of you are, from what each asked for. Never both the same: then the second one keeps what is free */
+export const casting = want => { const all = Object.keys(CLIMBERS), c = [want[0], want[1]].map(w => typeof w === 'string' && Object.hasOwn(CLIMBERS, w) ? w : ''); if (c[0] && c[0] === c[1]) c[1] = ''; return c.map((w, i) => w || [all[i], ...all].find(k => k !== c[1 - i] && (i === 0 || c[0] || k !== all[0]))) }
 /** room codes: no vowels, so a code is never a word, and no 0, 1 or I to mix up */
 export const CODE = 'BCDFGHJKLMNPQRSTVWXZ'
 export const isCode = c => c.length === 5 && [...c].every(k => CODE.includes(k))

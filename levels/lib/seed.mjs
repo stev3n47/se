@@ -54,9 +54,18 @@ export function makeLevel(plan, D, climb = true) {
     }
     last = { shape, rows: made.rows(), set: made.set, tries: t + 1, tell: r.tell, bad: r.bad }
     if (!r.bad.length && climb) { const L = build(last.rows, last.set, D), pair = new Pair(world(last.rows), L, dice(`${plan.seed}/pair`)); if (pair.run()) last.pair = pair; else last.bad = [`the test pair got stuck: ${pair.why}`] }
-    if (!last.bad.length) return last
+    if (!last.bad.length) return plan.land === 'wreck' && climb ? kelp(last, plan, D) : last
   }
   return last
+}
+/** wet kelp on a few ledges of the wreck: you slide, and only Hold stops you. Never where you start, rest or finish, and only where the test pair still gets through */
+function kelp(made, plan, D) {
+  const d = dice(`${plan.seed}/kelp`), L = build(made.rows, made.set, D), H = made.rows.length, want = 1 + Math.round(plan.hard / 34); let n = 0
+  const all = made.set.route.map(([x, h]) => L.nodeAt(x, h)).filter((q, i, a) => q?.type === 'ledge' && a.indexOf(q) === i), free = q => { const w = q.x1 - q.x0 + 1; if (w < 3 || w > 14) return false; for (let x = q.x0; x <= q.x1; x++) if ('ABCFM'.includes(made.rows[H - 1 - q.h][x])) return false; return true }
+  for (const q of d.shuffle(all.slice(2, -2).filter(free))) { if (n >= want) break
+    const rows = made.rows.map((r, j) => j === H - q.h ? r.slice(0, q.x0) + r.slice(q.x0, q.x1 + 1).replace(/#/g, 'S') + r.slice(q.x1 + 1) : r), pair = new Pair(world(rows), build(rows, made.set, D), dice(`${plan.seed}/pair`))
+    if (pair.run()) { made = { ...made, rows, pair, kelp: ++n } } }
+  return made
 }
 
 function attempt(plan, D, d) {

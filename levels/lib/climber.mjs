@@ -13,7 +13,7 @@ const still = { x: 0, jump: false, hold: false }, reel = { x: 0, jump: false, ho
 
 // ---- how to do each move. Every function returns the buttons for one climber, this instant
 // left and right are on or off, like the buttons on a phone. On the ground they let go early enough to stop on the spot
-const steer = (p, x) => { if (p.on) { const d = x - p.x, v = p.vx; return abs(d) < 2 || d * v > 0 && abs(d) < v * v / 4400 + 1.5 ? 0 : sign(d) } const d = x - (p.x + p.vx * .10); return abs(d) < 4 ? 0 : sign(d) }
+const steer = (p, x) => { if (p.on) { const d = x - p.x, v = p.vx; return abs(d) < (p.ice ? 5 : 2) || d * v > 0 && abs(d) < v * v / (p.ice ? 2 * FEEL.stop * FEEL.glide : 4400) + 1.5 ? 0 : sign(d) } const d = x - (p.x + p.vx * .10); return abs(d) < 4 ? 0 : sign(d) }
 /** run up, jump near the edge, steer to a spot. o: off (px before the edge), hold (how long to hold jump), run (run-up), aim (where to land), grab */
 function hop(S, i, m, o, a, s, spot, grab) {
   const p = S.p[i]; m.t = (m.t ?? 0) + 1

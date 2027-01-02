@@ -39,6 +39,8 @@ const GROUPS = {
   'Running and jumping': {
     run: ['Top speed', 60, 300, 5],
     accel: ['How fast you reach it', 200, 4000, 50],
+    skate: ['How much of that is left on wet kelp', 0, 1, .05],
+    glide: ['How much of your stop is left on wet kelp', 0, 1, .01],
     stop: ['How fast you stop', 200, 4000, 50],
     air: ['Steering in the air', 0, 3000, 50],
     jump: ['Jump strength', 240, 800, 10],
